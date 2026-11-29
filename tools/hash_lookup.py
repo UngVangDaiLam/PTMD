@@ -1,11 +1,14 @@
-"""Tool `hash_lookup`: SHA-256 của gói và các file chính; tra VirusTotal, MalwareBazaar, OSV.
+"""Tool `hash_lookup`: SHA-256 của gói và các file chính; tra VirusTotal, MalwareBazaar, AlienVault OTX,
+OSV và PyPI.
 
 RÀNG BUỘC (CLAUDE.md mục 2, slide bài 2 mục 2.5):
-- VirusTotal và MalwareBazaar: CHỈ gửi chuỗi hash SHA-256. Module này không có code
+- VirusTotal, MalwareBazaar và OTX: CHỈ gửi chuỗi hash SHA-256. Module này không có code
   upload file; không có endpoint /files POST nào.
-- OSV: chỉ gửi tên gói + phiên bản (thông tin công khai), không gửi nội dung.
+- OSV và PyPI: chỉ gửi tên gói + phiên bản (thông tin công khai), không gửi nội dung.
+  PyPI trả 404 nghĩa là gói không còn trên PyPI (thường là bị gỡ vì độc) hoặc chưa từng tồn tại.
 - Có cache trên đĩa (ghi ngày tra), tôn trọng 4 req/phút của VT free (đếm cả giữa các lần chạy).
-- API key chỉ đọc từ biến môi trường VT_API_KEY, MALWAREBAZAAR_API_KEY.
+- API key chỉ đọc từ biến môi trường VT_API_KEY, MALWAREBAZAAR_API_KEY, OTX_API_KEY. Thiếu key thì
+  dịch vụ đó ghi "skipped", không lỗi. PyPI và OSV không cần key.
 """
 
 from __future__ import annotations
@@ -24,10 +27,11 @@ from tools.common import main_code_files, sha256_file
 NAME = "hash_lookup"
 DESCRIPTION = (
     "Tính SHA-256 của gói và các file mã chính; tra VirusTotal (chỉ bằng hash), MalwareBazaar, "
-    "OSV (mã MAL- = gói độc đã biết). Trả số engine phát hiện, nhãn đề xuất, họ, ngày thấy lần đầu. "
-    "VT 0 phát hiện KHÔNG có nghĩa là sạch."
+    "AlienVault OTX (pulse cộng đồng, họ mã độc), OSV (mã MAL- = gói độc đã biết), PyPI (gói còn hay đã bị gỡ). "
+    "Trả số engine phát hiện, nhãn đề xuất, họ, ngày thấy lần đầu. "
+    "VT 0 phát hiện KHÔNG có nghĩa là sạch. Nhãn OTX do cộng đồng gắn, độ tin cậy thấp."
 )
-INPUT_SCHEMA = {"name": "tên gói (tuỳ chọn, cho OSV)", "version": "phiên bản (tuỳ chọn)",
+INPUT_SCHEMA = {"name": "tên gói (tuỳ chọn, cho OSV và PyPI)", "version": "phiên bản (tuỳ chọn)",
                 "include_files": "true để tra cả hash file mã chính (tốn lượt VT)"}
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -35,6 +39,10 @@ DEFAULT_CACHE = PROJECT_ROOT / ".cache" / "hash_lookup"
 VT_URL = "https://www.virustotal.com/api/v3/files/{}"
 MB_URL = "https://mb-api.abuse.ch/api/v1/"
 OSV_URL = "https://api.osv.dev/v1/query"
+OTX_URL = "https://otx.alienvault.com/api/v1/indicators/file/{}/general"
+PYPI_URL = "https://pypi.org/pypi/{}/json"
+PYPI_VERSION_URL = "https://pypi.org/pypi/{}/{}/json"
+PYPI_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,200}$")
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 HTTP_TIMEOUT = 30
 
@@ -188,6 +196,62 @@ def osv_lookup(name: str, version: str | None) -> dict:
     return {"found": bool(vulns), "count": len(vulns), "malicious_ids": mal[:10], "known_malicious": bool(mal),
             "vulns": items}
 
+def otx_lookup(sha256: str, api_key: str) -> dict:
+    """Pulse OTX do cộng đồng tạo nên rất nhiễu: chỉ giữ số pulse, họ và kỹ thuật ATT&CK hay gặp nhất."""
+    if not SHA256_RE.match(sha256):
+        return {"error": "chỉ tra bằng SHA-256"}
+    r = _http("GET", OTX_URL.format(sha256), headers={"X-OTX-API-KEY": api_key})
+    if r.status_code in (401, 403):
+        return {"error": f"OTX từ chối API key (HTTP {r.status_code}), kiểm tra OTX_API_KEY trong .env"}
+    if r.status_code == 404:
+        return {"found": False, "note": "OTX chưa có hash này (không có nghĩa là sạch)"}
+    if r.status_code != 200:
+        return {"error": f"OTX HTTP {r.status_code}"}
+    pi = r.json().get("pulse_info") or {}
+    pulses = pi.get("pulses") or []
+    count = int(pi.get("count") or len(pulses))
+    if not count:
+        return {"found": False, "note": "OTX chưa có pulse nào cho hash này (không có nghĩa là sạch)"}
+
+    def top(values: list[str], n: int) -> list[str]:
+        freq: dict[str, int] = {}
+        for v in values:
+            if v:
+                freq[v] = freq.get(v, 0) + 1
+        return [k for k, _ in sorted(freq.items(), key=lambda kv: (-kv[1], kv[0]))][:n]
+
+    families = top([str(f.get("display_name") or "").strip() for p in pulses
+                    for f in (p.get("malware_families") or [])], 8)
+    attack = top([str(a.get("id") or "") for p in pulses for a in (p.get("attack_ids") or [])], 8)
+    return {"found": True, "pulse_count": count, "families": families, "attack_ids": attack,
+            "pulse_names": [str(p.get("name") or "")[:100] for p in pulses[:3]],
+            "note": "nhãn do cộng đồng gắn, chỉ dùng làm nguồn phụ"}
+
+
+def pypi_lookup(name: str, version: str | None) -> dict:
+    """Gói còn trên PyPI không. 404 thường nghĩa là đã bị PyPI gỡ (gói độc) hoặc chưa từng có."""
+    if not PYPI_NAME_RE.match(name) or (version and not PYPI_NAME_RE.match(version)):
+        return {"error": "tên gói hoặc phiên bản không hợp lệ"}
+    url = PYPI_VERSION_URL.format(name, version) if version else PYPI_URL.format(name)
+    r = _http("GET", url, headers={"accept": "application/json"})
+    if r.status_code == 404:
+        return {"on_pypi": False,
+                "note": "không có trên PyPI: đã bị gỡ (hay gặp với gói độc) hoặc chưa từng tồn tại"}
+    if r.status_code != 200:
+        return {"error": f"PyPI HTTP {r.status_code}"}
+    j = r.json()
+    info = j.get("info") or {}
+    out: dict = {"on_pypi": True, "latest_version": info.get("version"), "yanked": bool(info.get("yanked"))}
+    releases = j.get("releases")
+    if isinstance(releases, dict):
+        out["release_count"] = len(releases)
+        uploads = sorted(str(f.get("upload_time_iso_8601") or f.get("upload_time") or "")
+                         for files in releases.values() for f in (files or []))
+        uploads = [u for u in uploads if u]
+        if uploads:
+            out["first_upload"] = uploads[0][:10]
+    return out
+
 
 # ---------------- tool ----------------
 
@@ -200,6 +264,7 @@ def run(input: dict) -> dict:
                           int(input.get("_vt_rpm", 4)), sleep=input.get("_sleep", time.sleep))
     vt_key = os.environ.get("VT_API_KEY", "")
     mb_key = os.environ.get("MALWAREBAZAAR_API_KEY", "")
+    otx_key = os.environ.get("OTX_API_KEY", "")
 
     files = []
     if root.is_dir():
@@ -235,6 +300,7 @@ def run(input: dict) -> dict:
             else {"skipped": "chưa đặt VT_API_KEY"}
         entry["malwarebazaar"] = cached("mb", h, lambda h=h: mb_lookup(h, mb_key)) if mb_key \
             else {"skipped": "chưa đặt MALWAREBAZAAR_API_KEY"}
+        entry["otx"] = cached("otx", h, lambda h=h: otx_lookup(h, otx_key)) if otx_key             else {"skipped": "chưa đặt OTX_API_KEY"}
         out["lookups"][label] = entry
 
     name, version = input.get("name"), input.get("version")
@@ -246,8 +312,11 @@ def run(input: dict) -> dict:
         key = f"{name}=={version or '*'}"
         out["osv"] = cached("osv", key, lambda: osv_lookup(str(name), str(version) if version else None))
         out["osv"]["query"] = key
+        out["pypi"] = cached("pypi", key, lambda: pypi_lookup(str(name), str(version) if version else None))
+        out["pypi"]["query"] = key
     else:
         out["osv"] = {"skipped": "không có tên gói"}
+        out["pypi"] = {"skipped": "không có tên gói"}
     return out
 
 
@@ -265,8 +334,8 @@ def main(argv: list[str] | None = None) -> int:
     import tempfile
 
     ap = argparse.ArgumentParser(prog="python -m tools.hash_lookup")
-    ap.add_argument("--sha256", default="", help="SHA-256 cần tra (VT + MalwareBazaar)")
-    ap.add_argument("--name", help="tên gói PyPI cần tra OSV")
+    ap.add_argument("--sha256", default="", help="SHA-256 cần tra (VT + MalwareBazaar + OTX)")
+    ap.add_argument("--name", help="tên gói PyPI cần tra OSV và PyPI")
     ap.add_argument("--version")
     ap.add_argument("--cache-dir", default=str(DEFAULT_CACHE))
     ap.add_argument("--no-cache", action="store_true")

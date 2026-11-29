@@ -33,8 +33,8 @@ class Resp:
 class FakeHTTP:
     """Trả phản hồi theo dịch vụ; ghi lại mọi lời gọi."""
 
-    def __init__(self, vt=None, mb=None, osv=None) -> None:
-        self.routes = {"virustotal": vt, "abuse.ch": mb, "osv.dev": osv}
+    def __init__(self, vt=None, mb=None, osv=None, otx=None, pypi=None) -> None:
+        self.routes = {"virustotal": vt, "abuse.ch": mb, "osv.dev": osv, "alienvault": otx, "pypi.org": pypi}
         self.calls: list[tuple[str, str, dict]] = []
 
     def __call__(self, method, url, **kw):
@@ -54,6 +54,7 @@ class FakeHTTP:
 def keys(monkeypatch):
     monkeypatch.setenv("VT_API_KEY", "k-vt")
     monkeypatch.setenv("MALWAREBAZAAR_API_KEY", "k-mb")
+    monkeypatch.delenv("OTX_API_KEY", raising=False)
 
 
 def args(tmp_path: Path, **kw) -> dict:
@@ -256,3 +257,74 @@ def test_cli_check(tmp_path, keys, monkeypatch, capsys):
     assert out["package_sha256"] == SHA and out["osv"]["known_malicious"] and "files" not in out
     assert f.count("virustotal") == 1 and f.count("abuse.ch") == 1
     assert hash_lookup.main(["--sha256", "abc"]) == 2
+
+
+# ---------------- AlienVault OTX ----------------
+
+OTX_BODY = {"pulse_info": {"count": 3, "pulses": [
+    {"name": "PyPI stealer wave", "malware_families": [{"display_name": "W4SP"}],
+     "attack_ids": [{"id": "T1195.002"}, {"id": "T1552.001"}]},
+    {"name": "x" * 300, "malware_families": [{"display_name": "W4SP"}, {"display_name": "Generic"}],
+     "attack_ids": [{"id": "T1195.002"}]},
+    {"name": "third", "malware_families": [], "attack_ids": []}]}}
+
+
+def test_otx_found_summarised(tmp_path, keys, monkeypatch):
+    monkeypatch.setenv("OTX_API_KEY", "k-otx")
+    f = install(monkeypatch, FakeHTTP(vt=Resp(404), mb=Resp(200, {"query_status": "hash_not_found"}),
+                                      osv=Resp(200, {}), otx=Resp(200, OTX_BODY), pypi=Resp(404)))
+    otx = hash_lookup.run(args(tmp_path))["lookups"]["package"]["otx"]
+    assert otx["found"] and otx["pulse_count"] == 3
+    assert otx["families"][0] == "W4SP" and otx["attack_ids"][0] == "T1195.002"
+    assert max(len(n) for n in otx["pulse_names"]) <= 100
+    otx_calls = [c for c in f.calls if "alienvault" in c[1]]
+    assert otx_calls[0][1].endswith(f"/file/{SHA}/general")
+    assert otx_calls[0][2]["headers"]["X-OTX-API-KEY"] == "k-otx"
+    assert "data" not in otx_calls[0][2] and "files" not in otx_calls[0][2]   # chỉ gửi hash
+    hash_lookup.run(args(tmp_path))
+    assert f.count("alienvault") == 1                                       # lần 2 lấy cache
+
+
+@pytest.mark.parametrize("resp,key,needle", [
+    (Resp(200, {"pulse_info": {"count": 0, "pulses": []}}), "found", False),
+    (Resp(403), "error", "OTX_API_KEY"),
+    (Resp(502), "error", "OTX HTTP 502"),
+])
+def test_otx_empty_and_errors(tmp_path, keys, monkeypatch, resp, key, needle):
+    monkeypatch.setenv("OTX_API_KEY", "k-otx")
+    install(monkeypatch, FakeHTTP(vt=Resp(404), mb=Resp(200, {"query_status": "hash_not_found"}),
+                                  osv=Resp(200, {}), otx=resp, pypi=Resp(404)))
+    otx = hash_lookup.run(args(tmp_path))["lookups"]["package"]["otx"]
+    assert otx[key] is needle if isinstance(needle, bool) else needle in otx[key]
+
+
+def test_otx_skipped_without_key(tmp_path, keys, monkeypatch):
+    f = install(monkeypatch, FakeHTTP(vt=Resp(404), mb=Resp(200, {"query_status": "hash_not_found"}),
+                                      osv=Resp(200, {}), pypi=Resp(404)))
+    out = hash_lookup.run(args(tmp_path))
+    assert "OTX_API_KEY" in out["lookups"]["package"]["otx"]["skipped"] and f.count("alienvault") == 0
+
+
+# ---------------- PyPI ----------------
+
+def test_pypi_removed_package(tmp_path, monkeypatch):
+    f = install(monkeypatch, FakeHTTP(osv=Resp(200, {}), pypi=Resp(404)))
+    out = hash_lookup.run(args(tmp_path, _package_sha256="", version=None))
+    assert out["pypi"]["on_pypi"] is False and "bị gỡ" in out["pypi"]["note"]
+    assert [c[1] for c in f.calls if "pypi.org" in c[1]] == ["https://pypi.org/pypi/demo-pkg/json"]
+
+
+def test_pypi_present_with_version(tmp_path, monkeypatch):
+    body = {"info": {"version": "1.0", "yanked": False}, "releases": {
+        "0.9": [{"upload_time_iso_8601": "2020-01-02T00:00:00Z"}], "1.0": [{"upload_time": "2021-05-06T00:00:00"}]}}
+    f = install(monkeypatch, FakeHTTP(osv=Resp(200, {}), pypi=Resp(200, body)))
+    out = hash_lookup.run(args(tmp_path, _package_sha256=""))
+    assert out["pypi"]["on_pypi"] and out["pypi"]["release_count"] == 2
+    assert out["pypi"]["first_upload"] == "2020-01-02" and out["pypi"]["query"] == "demo-pkg==1.0"
+    assert any(c[1] == "https://pypi.org/pypi/demo-pkg/1.0/json" for c in f.calls)
+
+
+def test_pypi_rejects_bad_name(tmp_path, monkeypatch):
+    f = install(monkeypatch, FakeHTTP(osv=Resp(200, {}), pypi=Resp(404)))
+    out = hash_lookup.run(args(tmp_path, _package_sha256="", name="../../evil", version=None))
+    assert "không hợp lệ" in out["pypi"]["error"] and f.count("pypi.org") == 0

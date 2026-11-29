@@ -34,7 +34,7 @@ python -m eval.run_eval --mock --sets benign --runs 1
 Mỗi báo cáo có `stats.ram_peak_mb` (agent + tiến trình con như guarddog/semgrep, đo bằng `psutil`)
 và `stats.llm_ram_mb` / `stats.llm_vram_mb` (bộ nhớ mô hình theo `ollama ps`).
 
-Kiểm tra VT key và kết nối VirusTotal / MalwareBazaar / OSV bằng hash và tên gói công khai (không gửi file):
+Kiểm tra key và kết nối VirusTotal / MalwareBazaar / OTX / OSV / PyPI bằng hash và tên gói công khai (không gửi file):
 
 ```bash
 python -m tools.hash_lookup --sha256 <sha256 công khai> --name <tên gói> --no-cache
@@ -60,7 +60,7 @@ Mẫu DataDog là zip có mật khẩu: đặt `extract.sample_zip_password: inf
 | `semgrep_scan` | Semgrep với rule local `rules/semgrep/` (`--metrics=off`) |
 | `read_file` | đọc đoạn file có số dòng, kèm IOC trong đoạn |
 | `decode_string` | giải base64/hex/zlib/rot13… nhiều lớp, không bao giờ chạy kết quả |
-| `hash_lookup` | SHA-256; VirusTotal (chỉ hash), MalwareBazaar, OSV; cache + 4 req/phút |
+| `hash_lookup` | SHA-256; VirusTotal (chỉ hash), MalwareBazaar, OTX, OSV, PyPI (gói đã bị gỡ chưa); cache + 4 req/phút |
 | `fuzzy_similarity` | ssdeep + TLSH so với chỉ mục mẫu đã biết họ |
 | `ml_classify` | TF-IDF + Random Forest dự đoán loại hành vi |
 | `yara_generate_test` | biên dịch luật YARA, chạy trên bộ độc và bộ sạch, trả TPR/FPR |

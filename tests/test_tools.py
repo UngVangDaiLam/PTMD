@@ -270,6 +270,8 @@ def http_log(monkeypatch):
             return FakeResp(200, {"query_status": "hash_not_found"})
         if "osv.dev" in url:
             return FakeResp(200, {"vulns": [{"id": "MAL-2024-1234", "summary": "Malicious code in evil-pkg0"}]})
+        if "pypi.org" in url:
+            return FakeResp(404, {})   # gói đã bị gỡ khỏi PyPI
         return FakeResp(500, {})
 
     monkeypatch.setattr(hash_lookup, "_http", fake)
@@ -279,6 +281,7 @@ def http_log(monkeypatch):
 def test_hash_lookup(tmp_path, http_log, monkeypatch):
     monkeypatch.setenv("VT_API_KEY", "test-key")
     monkeypatch.setenv("MALWAREBAZAAR_API_KEY", "test-key")
+    monkeypatch.delenv("OTX_API_KEY", raising=False)
     root = write_pkg(tmp_path / "pkg", {"setup.py": "from setuptools import setup\nsetup(name='evil-pkg0')\n"})
     sha = "a" * 64
     args = {"path": str(root), "_package_sha256": sha, "_cache_dir": str(tmp_path / "cache"),
@@ -290,6 +293,7 @@ def test_hash_lookup(tmp_path, http_log, monkeypatch):
     assert out["lookups"]["package"]["malwarebazaar"] == {"found": False, "queried_at": vt["queried_at"]} or \
         out["lookups"]["package"]["malwarebazaar"]["found"] is False
     assert out["osv"]["known_malicious"] and out["osv"]["malicious_ids"] == ["MAL-2024-1234"]
+    assert out["pypi"]["on_pypi"] is False
     assert out["files"][0]["file"] == "setup.py" and len(out["files"][0]["sha256"]) == 64
 
     # chỉ gửi hash / tên gói: VT dùng GET với URL chứa đúng hash, không có body file
@@ -308,6 +312,7 @@ def test_hash_lookup(tmp_path, http_log, monkeypatch):
 def test_hash_lookup_no_keys_and_offline(tmp_path, http_log, monkeypatch):
     monkeypatch.delenv("VT_API_KEY", raising=False)
     monkeypatch.delenv("MALWAREBAZAAR_API_KEY", raising=False)
+    monkeypatch.delenv("OTX_API_KEY", raising=False)
     out = hash_lookup.run({"path": str(tmp_path), "_package_sha256": "b" * 64, "_cache_dir": str(tmp_path / "c"),
                            "name": "x", "_offline": True})
     assert "skipped" in out["lookups"]["package"]["virustotal"]

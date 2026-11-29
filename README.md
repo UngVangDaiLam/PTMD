@@ -18,8 +18,26 @@ ollama pull qwen2.5:7b
 ```bash
 export CMP198_SANDBOX=1                      # CLI từ chối chạy nếu không có biến này (chỉ đặt trong VM)
 python -m agent analyze <đường dẫn gói>
-python -m eval.run_eval --runs 3
+python -m eval.run_eval --runs 3                       # bộ mẫu x 3 lần -> eval/results/<timestamp>_<tag>/
+python -m eval.run_eval --runs 3 --model qwen2.5:3b --tag 3b
+python -m eval.run_eval --runs 3 --no-guard --tag no-guard
 pytest
+```
+
+Ngoài VM chỉ được thử pipeline đánh giá bằng LLM giả trên bộ sạch (không cần Ollama):
+
+```bash
+python -m eval.run_eval --mock --sets benign --runs 1
+```
+
+Định dạng `manifest.json` và `results.jsonl` (đầu vào của `eval/metrics.py`) ghi ở đầu `eval/run_eval.py`.
+Mỗi báo cáo có `stats.ram_peak_mb` (agent + tiến trình con như guarddog/semgrep, đo bằng `psutil`)
+và `stats.llm_ram_mb` / `stats.llm_vram_mb` (bộ nhớ mô hình theo `ollama ps`).
+
+Kiểm tra key và kết nối VirusTotal / MalwareBazaar / OTX / OSV / PyPI bằng hash và tên gói công khai (không gửi file):
+
+```bash
+python -m tools.hash_lookup --sha256 <sha256 công khai> --name <tên gói> --no-cache
 ```
 
 Chuẩn bị dữ liệu cho các tool (chạy trong VM, sau khi có `data/malicious`, `data/benign`, `data/ground_truth`):
@@ -42,7 +60,7 @@ Mẫu DataDog là zip có mật khẩu: đặt `extract.sample_zip_password: inf
 | `semgrep_scan` | Semgrep với rule local `rules/semgrep/` (`--metrics=off`) |
 | `read_file` | đọc đoạn file có số dòng, kèm IOC trong đoạn |
 | `decode_string` | giải base64/hex/zlib/rot13… nhiều lớp, không bao giờ chạy kết quả |
-| `hash_lookup` | SHA-256; VirusTotal (chỉ hash), MalwareBazaar, OSV; cache + 4 req/phút |
+| `hash_lookup` | SHA-256; VirusTotal (chỉ hash), MalwareBazaar, OTX, OSV, PyPI (gói đã bị gỡ chưa); cache + 4 req/phút |
 | `fuzzy_similarity` | ssdeep + TLSH so với chỉ mục mẫu đã biết họ |
 | `ml_classify` | TF-IDF + Random Forest dự đoán loại hành vi |
 | `yara_generate_test` | biên dịch luật YARA, chạy trên bộ độc và bộ sạch, trả TPR/FPR |

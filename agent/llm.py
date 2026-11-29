@@ -57,6 +57,26 @@ class OllamaClient:
             completion_tokens=int(data.get("eval_count", 0) or 0),
         )
 
+    def memory_usage(self) -> dict | None:
+        """Bộ nhớ của mô hình đang nạp, theo `GET /api/ps` của Ollama (MB).
+
+        `size` là tổng bộ nhớ mô hình, `size_vram` là phần nằm trên GPU; phần còn lại nằm trong RAM.
+        Trả None nếu Ollama không trả lời hoặc mô hình đã bị gỡ khỏi bộ nhớ.
+        """
+        try:
+            r = requests.get(f"{self.host}/api/ps", timeout=5)
+            r.raise_for_status()
+            models = r.json().get("models", []) or []
+        except (requests.RequestException, ValueError):
+            return None
+        for m in models:
+            if m.get("name") == self.model or m.get("model") == self.model:
+                size, vram = int(m.get("size", 0) or 0), int(m.get("size_vram", 0) or 0)
+                mb = 1024 * 1024
+                return {"ram_mb": round((size - vram) / mb, 1), "vram_mb": round(vram / mb, 1),
+                        "total_mb": round(size / mb, 1)}
+        return None
+
     @classmethod
     def from_config(cls, cfg: dict) -> "OllamaClient":
         llm = cfg.get("llm", {})

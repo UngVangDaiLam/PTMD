@@ -22,6 +22,7 @@ from pathlib import Path
 
 from agent import prompts
 from agent.llm import LLM
+from agent.memory import PeakMemory, llm_memory
 from tools.registry import Registry
 from tools.safe_extract import ExtractionError, Limits, extracted
 
@@ -160,17 +161,20 @@ class ReactAgent:
         log_path, fh = self._open_log(pkg)
         try:
             sha = sha256_file(package_path) if package_path.is_file() else ""
-            try:
-                with extracted(package_path, self.cfg.temp_root, self.cfg.limits, self.cfg.zip_password) as ex:
-                    report = self._loop(ex.root, package_path.name, fh, ex.warnings, sha)
-                    report["package"]["files_count"] = len(ex.files)
-            except ExtractionError as e:
-                self._log(fh, step=0, thought="", action="safe_extract", action_input={"file": package_path.name},
-                          observation_summary=f"error: {e}", tokens=0, ms=0)
-                report = self._empty_report(unknowns=[f"không giải nén được gói: {e}"])
-                report["verdict"] = {"label": "suspicious", "confidence": "low"}
+            with PeakMemory() as mem:
+                try:
+                    with extracted(package_path, self.cfg.temp_root, self.cfg.limits, self.cfg.zip_password) as ex:
+                        report = self._loop(ex.root, package_path.name, fh, ex.warnings, sha)
+                        report["package"]["files_count"] = len(ex.files)
+                except ExtractionError as e:
+                    self._log(fh, step=0, thought="", action="safe_extract", action_input={"file": package_path.name},
+                              observation_summary=f"error: {e}", tokens=0, ms=0)
+                    report = self._empty_report(unknowns=[f"không giải nén được gói: {e}"])
+                    report["verdict"] = {"label": "suspicious", "confidence": "low"}
             report["package"]["sha256"] = sha
             report["stats"]["seconds"] = round(time.perf_counter() - t_start, 2)
+            report["stats"].update(mem.result())
+            report["stats"].update(llm_memory(self.llm))
             report["log_file"] = str(log_path)
         finally:
             fh.close()
@@ -286,7 +290,9 @@ class ReactAgent:
             "yara_rule": "", "yara_test": {"tpr": None, "fpr": None},
             "unknowns": list(unknowns or []),
             "stats": {"steps": 0, "tool_calls": 0, "tool_errors": 0, "format_errors": 0,
-                      "unsupported_claims": 0, "tokens": 0, "seconds": 0},
+                      "unsupported_claims": 0, "tokens": 0, "seconds": 0,
+                      "ram_peak_mb": None, "ram_agent_peak_mb": None, "ram_source": "none",
+                      "llm_ram_mb": None, "llm_vram_mb": None},
         }
 
     @classmethod

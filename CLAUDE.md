@@ -26,7 +26,7 @@ Trích xuất IOC và phân loại họ không có trong tên đề tài nhưng 
 1. **Không gửi file mẫu lên LLM đám mây** (ChatGPT, Gemini, Claude API…). Mô hình chỉ nhận **đặc trưng đã trích** (JSON rút gọn), không nhận file.
 2. **Agent không được chạy lệnh ngoài máy ảo cô lập.** Toàn bộ phân tích chạy trong VM.
 3. **Không nộp agent thiếu nhật ký chạy thật.** Mọi lần chạy đều phải ghi log ra file.
-4. **VirusTotal chỉ tra bằng hash SHA-256.** Tuyệt đối không upload file (slide bài 2, mục 2.5).
+4. **VirusTotal chỉ tra bằng hash SHA-256.** Tuyệt đối không upload file (slide bài 2, mục 2.5). Các dịch vụ tra cứu khác (OTX, MalwareBazaar) cũng chỉ nhận hash; OSV và PyPI chỉ nhận tên gói + phiên bản.
 5. Mô hình: SLM chạy local qua **Ollama** (mặc định `qwen2.5:7b`; máy yếu dùng `qwen2.5:3b`). Nếu dùng LLM qua API thì chỉ gửi đặc trưng và ghi chi phí token vào báo cáo.
 
 ### Quy tắc an toàn khi xử lý mẫu (bắt buộc trong code)
@@ -83,7 +83,7 @@ gói PyPI ──► [Giải nén an toàn] ──► thư mục tạm
 | `semgrep_scan` | `semgrep --config rules/ --json <path>` | Bộ rule tự viết + rule cộng đồng |
 | `read_file` | Đọc một file trong gói (giới hạn số dòng) | Dùng khi cần xem đoạn mã cụ thể |
 | `decode_string` | Giải base64/hex/zlib/rot13 một chuỗi | Không bao giờ thực thi kết quả |
-| `hash_lookup` | SHA-256 của gói và từng file; tra VirusTotal (API v3, chỉ hash), MalwareBazaar, OSV (`api.osv.dev`, mã `MAL-`) | Cache kết quả, ghi ngày tra. Tôn trọng giới hạn 4 req/phút của VT free |
+| `hash_lookup` | SHA-256 của gói và từng file; tra VirusTotal (API v3, chỉ hash), AlienVault OTX (chỉ hash), OSV (`api.osv.dev`, mã `MAL-`), PyPI JSON API (gói còn hay đã bị gỡ); MalwareBazaar tuỳ chọn | Cache kết quả, ghi ngày tra. Tôn trọng giới hạn 4 req/phút của VT free. Lấy key: `docs/HUONG-DAN-API-KEY.md` |
 | `fuzzy_similarity` | ssdeep / TLSH của file mã chính, so với mẫu đã biết họ | Gom biến thể cùng họ |
 | `ml_classify` | Mô hình học máy (TF-IDF trên token mã + Random Forest) dự đoán loại hành vi | Đúng hướng "mô hình phân loại là 1 công cụ của agent" |
 | `yara_generate_test` | Agent đề xuất luật → biên dịch → chạy trên bộ độc và bộ sạch → trả TPR/FPR | Luật lỗi cú pháp thì trả lỗi để agent sửa |
@@ -91,6 +91,8 @@ gói PyPI ──► [Giải nén an toàn] ──► thư mục tạm
 ## 4. Phân loại họ / loại hành vi
 
 - Kết luận họ dựa trên **đồng thuận nhiều nguồn**: nhãn VirusTotal gom bằng AVClass, OSV, độ giống ssdeep/TLSH, hành vi quan sát được, dự đoán của `ml_classify`. Luôn ghi mức tin cậy (cao / trung bình / thấp) và nguồn.
+- Nhãn họ của AlienVault OTX do cộng đồng gắn, rất nhiễu: chỉ tính khi trùng với nguồn khác, không bao giờ là nguồn duy nhất.
+- Bằng chứng mạnh cho verdict: OSV có mã `MAL-` cho đúng tên gói; gói không còn trên PyPI (`pypi.on_pypi = false`) là tín hiệu hỗ trợ (cũng có thể do gói chưa từng tồn tại), cần kết hợp với hành vi trong mã.
 - VirusTotal 0 engine báo **không có nghĩa là sạch**, chỉ là chưa có dữ liệu.
 - Mẫu PyPI hay chỉ có nhãn chung chung, nên luôn gán thêm **loại hành vi**: `stealer`, `downloader_dropper`, `reverse_shell`, `cryptominer`, `dependency_confusion_beacon`, `other`.
 
@@ -172,7 +174,7 @@ Kèm bảng **agent nói / thực tế / đúng-sai** cho từng nhận định.
 │   ├── typosquat.py
 │   ├── guarddog_tool.py
 │   ├── semgrep_tool.py
-│   ├── hash_lookup.py       # VT (hash only), MalwareBazaar, OSV, có cache
+│   ├── hash_lookup.py       # VT + OTX (hash only), OSV, PyPI, MalwareBazaar tuỳ chọn, có cache
 │   ├── fuzzy.py
 │   ├── ml_classify.py
 │   └── yara_tool.py
@@ -191,7 +193,7 @@ Kèm bảng **agent nói / thực tế / đúng-sai** cho từng nhận định.
 ## 10. Quy ước code
 
 - Python ≥ 3.11 (khuyến nghị 3.12 để có `tarfile` filter). Type hints, mỗi tool là một hàm `run(input: dict) -> dict` trả JSON rút gọn.
-- Bí mật (VirusTotal API key) chỉ đọc từ biến môi trường, có `.env.example`, **không commit `.env`**.
+- Bí mật (VirusTotal, OTX API key) chỉ đọc từ biến môi trường, có `.env.example`, **không commit `.env`**.
 - `.gitignore` phải chặn: `data/malicious/`, `data/injection/`, `.env`, `__pycache__/`, file nén mẫu.
 - Mỗi lần chạy ghi `logs/<timestamp>_<package>.jsonl`: mỗi dòng là một bước `{step, thought, action, action_input, observation_summary, tokens, ms}`.
 - CLI: `python -m agent analyze <đường dẫn gói>` và `python -m eval.run_eval --runs 3`.
@@ -202,7 +204,7 @@ Kèm bảng **agent nói / thực tế / đúng-sai** cho từng nhận định.
 |---|---|---|
 | 1 | Môi trường VM, Ollama, bộ mẫu + đáp án; `safe_extract`, `read_metadata`, `guarddog_tool`; vòng ReAct gọi được ≥ 2 tool | Buổi 4: agent gọi được ≥ 2 công cụ |
 | 2 | Semgrep + rule tự viết, typosquat, `read_file`, `decode_string`; schema báo cáo | |
-| 3 | `hash_lookup` (VT/OSV/MalwareBazaar), fuzzy hash, phân loại họ; chạy ≥ 3 mẫu có nhật ký | Buổi 6: chạy ≥ 3 mẫu, có nhật ký |
+| 3 | `hash_lookup` (VT/OTX/OSV/PyPI), fuzzy hash, phân loại họ; chạy ≥ 3 mẫu có nhật ký | Buổi 6: chạy ≥ 3 mẫu, có nhật ký |
 | 4 | `ml_classify`, `yara_generate_test`, lớp chống prompt injection, `run_eval` + `metrics` | |
 | 5 | Chạy đánh giá 3 lần, so sánh phương án, báo cáo, slide, video demo, dọn GitHub | Buổi 8: hoàn chỉnh + bảng đánh giá; Báo cáo: demo + vấn đáp |
 
@@ -211,7 +213,7 @@ Kèm bảng **agent nói / thực tế / đúng-sai** cho từng nhận định.
 ## 12. Phân công
 
 - **Thành viên A:** vòng ReAct, prompt, client Ollama, xuất báo cáo.
-- **Thành viên B:** các tool (GuardDog, Semgrep, hash/VT/OSV, fuzzy hash, YARA), rule Semgrep.
+- **Thành viên B:** các tool (GuardDog, Semgrep, hash/VT/OTX/OSV, fuzzy hash, YARA), rule Semgrep.
 - **Thành viên C:** dữ liệu và đáp án, mô hình học máy, bộ thử prompt injection, script đánh giá.
 
 ## 13. Việc Claude Code có thể làm trước

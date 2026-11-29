@@ -286,6 +286,8 @@ def main(argv: list[str] | None = None) -> int:
         out = run({"path": empty, "_package_sha256": sha, "name": a.name, "version": a.version,
                    "_cache_dir": fresh if a.no_cache else a.cache_dir})
     out.pop("files", None)
+    if hasattr(sys.stdout, "reconfigure"):  # console Windows mặc định cp1252, không in được tiếng Việt
+        sys.stdout.reconfigure(encoding="utf-8")
     print(json.dumps(out, ensure_ascii=False, indent=2))
     return 0
 

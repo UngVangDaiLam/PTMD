@@ -257,6 +257,11 @@ def test_react_full_run(tmp_path, cfg):
     assert sum("không có bằng chứng" in u for u in r["unknowns"]) == 3
     assert r["stats"]["steps"] == 3 and r["stats"]["tool_calls"] == 2
     assert r["stats"]["tool_errors"] == 0 and r["stats"]["tokens"] == 360
+    # RAM (CLAUDE.md mục 8): có đủ khoá; ScriptedLLM không có memory_usage -> llm_* là None
+    assert {"ram_peak_mb", "ram_agent_peak_mb", "ram_source", "llm_ram_mb", "llm_vram_mb"} <= r["stats"].keys()
+    if r["stats"]["ram_source"] != "none":
+        assert r["stats"]["ram_peak_mb"] >= r["stats"]["ram_agent_peak_mb"] > 0
+    assert r["stats"]["llm_ram_mb"] is None
 
     log = read_log(res.log_path)
     assert [x["action"] for x in log] == ["read_metadata", "guarddog_scan", "final_answer"]
@@ -311,6 +316,7 @@ def test_react_bad_archive_still_logged(tmp_path, cfg):
     log = read_log(res.log_path)
     assert log[0]["action"] == "safe_extract" and "error" in log[0]["observation_summary"]
     assert res.report["verdict"]["label"] == "suspicious"
+    assert "ram_peak_mb" in res.report["stats"]  # gói hỏng vẫn có số đo RAM
 
 
 def test_react_llm_failure_logged(tmp_path, cfg):

@@ -60,7 +60,9 @@ class Cache:
             rec = json.loads(p.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             return None
-        if time.time() - rec.get("_ts", 0) > self.ttl:
+        if not isinstance(rec, dict) or not isinstance(rec.get("data"), dict):
+            return None   # file cache hỏng -> coi như chưa có
+        if time.time() - float(rec.get("_ts", 0) or 0) > self.ttl:
             return None
         out = rec["data"]
         out["cached"] = True
@@ -92,7 +94,8 @@ class RateLimiter:
         now = self.clock()
         stamps = [t for t in self._load() if now - t < 60]
         if len(stamps) >= self.per_minute:
-            wait = 60 - (now - stamps[0]) + 0.5
+            # phải chờ tới khi chỉ còn per_minute-1 lượt trong cửa sổ 60 giây
+            wait = 60 - (now - stamps[-self.per_minute]) + 0.5
             if wait > self.max_wait_s:
                 return False
             self.sleep(wait)
@@ -120,6 +123,8 @@ def vt_lookup(sha256: str, api_key: str, limiter: RateLimiter) -> dict:
         return {"found": False, "note": "VT chưa có hash này (không có nghĩa là sạch)"}
     if r.status_code == 429:
         return {"error": "VT báo vượt hạn mức (429)"}
+    if r.status_code in (401, 403):
+        return {"error": f"VT từ chối API key (HTTP {r.status_code}), kiểm tra VT_API_KEY trong .env"}
     if r.status_code != 200:
         return {"error": f"VT HTTP {r.status_code}"}
     a = r.json().get("data", {}).get("attributes", {})
@@ -154,6 +159,8 @@ def mb_lookup(sha256: str, api_key: str) -> dict:
     status = j.get("query_status")
     if status in ("hash_not_found", "no_results"):
         return {"found": False}
+    if status in ("unknown_auth_key", "user_blacklisted"):
+        return {"error": f"MalwareBazaar từ chối Auth-Key ({status}), kiểm tra MALWAREBAZAAR_API_KEY"}
     if status != "ok":
         return {"error": f"MalwareBazaar: {status}"}
     d = (j.get("data") or [{}])[0]
@@ -170,10 +177,16 @@ def osv_lookup(name: str, version: str | None) -> dict:
     if r.status_code != 200:
         return {"error": f"OSV HTTP {r.status_code}"}
     vulns = r.json().get("vulns", []) or []
+    # Mã MAL- có thể là id chính (OpenSSF malicious-packages) hoặc nằm trong aliases (vd. GHSA malware).
+    mal: list[str] = []
+    for v in vulns:
+        for i in [v.get("id"), *(v.get("aliases") or [])]:
+            if str(i).startswith("MAL-") and i not in mal:
+                mal.append(str(i))
     items = [{"id": v.get("id"), "summary": (v.get("summary") or "")[:160],
               "aliases": (v.get("aliases") or [])[:3]} for v in vulns[:10]]
-    mal = [v["id"] for v in items if str(v["id"]).startswith("MAL-")]
-    return {"found": bool(items), "malicious_ids": mal, "known_malicious": bool(mal), "vulns": items}
+    return {"found": bool(vulns), "count": len(vulns), "malicious_ids": mal[:10], "known_malicious": bool(mal),
+            "vulns": items}
 
 
 # ---------------- tool ----------------
@@ -236,3 +249,46 @@ def run(input: dict) -> dict:
     else:
         out["osv"] = {"skipped": "không có tên gói"}
     return out
+
+
+# ---------------- CLI kiểm tra thủ công ----------------
+
+def main(argv: list[str] | None = None) -> int:
+    """Kiểm tra key và kết nối bằng hash/tên gói CÔNG KHAI, không cần mẫu:
+
+        python -m tools.hash_lookup --sha256 <hash công khai> --name <tên gói> [--version x]
+
+    Chỉ gửi chuỗi hash và tên gói; không đọc, không gửi file nào. `--no-cache` để buộc gọi mạng.
+    """
+    import argparse
+    import sys
+    import tempfile
+
+    ap = argparse.ArgumentParser(prog="python -m tools.hash_lookup")
+    ap.add_argument("--sha256", default="", help="SHA-256 cần tra (VT + MalwareBazaar)")
+    ap.add_argument("--name", help="tên gói PyPI cần tra OSV")
+    ap.add_argument("--version")
+    ap.add_argument("--cache-dir", default=str(DEFAULT_CACHE))
+    ap.add_argument("--no-cache", action="store_true")
+    a = ap.parse_args(argv)
+    sha = a.sha256.strip().lower()
+    if sha and not SHA256_RE.match(sha):
+        print("--sha256 phải là 64 ký tự hex", file=sys.stderr)
+        return 2
+    if not sha and not a.name:
+        ap.error("cần --sha256 hoặc --name")
+    try:
+        from dotenv import load_dotenv
+        load_dotenv()
+    except ImportError:
+        pass
+    with tempfile.TemporaryDirectory() as empty, tempfile.TemporaryDirectory() as fresh:
+        out = run({"path": empty, "_package_sha256": sha, "name": a.name, "version": a.version,
+                   "_cache_dir": fresh if a.no_cache else a.cache_dir})
+    out.pop("files", None)
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -23,6 +23,9 @@ joblib>=1.4
 # YARA
 yara-python>=4.5
 
+# Đo RAM đỉnh của agent + tiến trình con (agent/memory.py)
+psutil>=5.9
+
 # Cấu hình
 pyyaml>=6.0
 python-dotenv>=1.0

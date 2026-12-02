@@ -59,7 +59,13 @@ free_gb=$(df -BG --output=avail / | tail -1 | tr -dc '0-9')
 if [ "${free_gb:-0}" -ge 15 ]; then ok "ổ / còn ${free_gb}G"; else warn "ổ / chỉ còn ${free_gb}G (nên >= 15G)"; fi
 ram_gb=$(awk '/MemTotal/{printf "%.1f",$2/1048576}' /proc/meminfo)
 swap_gb=$(awk '/SwapTotal/{printf "%.1f",$2/1048576}' /proc/meminfo)
-if awk "BEGIN{exit !($ram_gb >= 10)}"; then ok "RAM ${ram_gb}G (đủ cho qwen2.5:7b)"; else warn "RAM ${ram_gb}G: dùng qwen2.5:3b, 7b dễ thiếu bộ nhớ"; fi
+if awk "BEGIN{exit !($ram_gb >= 10)}"; then
+  ok "RAM ${ram_gb}G (thoải mái cho qwen2.5:7b)"
+elif awk "BEGIN{exit !($ram_gb >= 7)}"; then
+  warn "RAM ${ram_gb}G: qwen2.5:7b chạy được nhưng sát (~5,5G cho mô hình), đóng bớt app; xem stats.llm_ram_mb và swap khi chạy"
+else
+  warn "RAM ${ram_gb}G: chỉ nên dùng qwen2.5:3b"
+fi
 if awk "BEGIN{exit !($swap_gb > 0)}"; then ok "swap ${swap_gb}G"; else warn "không có swap"; fi
 echo "  CPU: $(nproc) nhân"
 

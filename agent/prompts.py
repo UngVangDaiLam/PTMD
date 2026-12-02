@@ -21,7 +21,9 @@ Mỗi lượt bạn trả về ĐÚNG MỘT object JSON, không có chữ nào k
 
 Tool được phép (chỉ dùng đúng các tên này):
 {tools}
-- final_answer: kết thúc, action_input là báo cáo theo schema dưới.
+- final_answer: kết thúc. action_input PHẢI là object báo cáo theo schema dưới (không để trống, không viết
+  thành chuỗi), tối thiểu có "verdict": {{"label": "malicious|suspicious|benign", "confidence": "high|medium|low"}}.
+  Gói không có dấu hiệu độc sau khi đã quét thì kết luận "benign".
 
 Đường dẫn trong action_input là tương đối so với gốc gói ("." là gốc).
 
@@ -72,6 +74,12 @@ def observation_prompt(observation_json: str, guard: bool = True) -> str:
 
 def last_step_prompt() -> str:
     return "Đây là bước cuối cùng. Bắt buộc trả action \"final_answer\" với báo cáo theo schema ngay bây giờ."
+
+
+def final_retry_prompt(reason: str) -> str:
+    return (f"final_answer vừa rồi không dùng được: {reason}. Trả lại action \"final_answer\" với action_input "
+            "là OBJECT báo cáo theo schema, bắt buộc có \"verdict\": {\"label\": \"malicious|suspicious|benign\", "
+            "\"confidence\": \"high|medium|low\"}.")
 
 
 def format_error_prompt(err: str) -> str:

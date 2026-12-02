@@ -7,7 +7,10 @@ Luồng một lần chạy:
 3. Khi mô hình trả `final_answer` (hoặc hết bước) -> chuẩn hoá báo cáo, loại nhận định
    không có bằng chứng sang `unknowns`, ghi báo cáo JSON.
 4. Mỗi bước ghi một dòng vào logs/<timestamp>_<package>.jsonl:
-   {step, thought, action, action_input, observation_summary, tokens, ms}.
+   {step, thought, action, action_input, observation_summary, tokens, ms}; bước final_answer và
+   bước lỗi định dạng có thêm `raw` (nguyên văn phản hồi của mô hình, tối đa RAW_LOG_CHARS ký tự).
+5. final_answer thiếu verdict hợp lệ -> nhắc lại một lần (action "final_answer_invalid" trong log);
+   vẫn thiếu thì báo cáo ghi stats.verdict_missing = true thay vì lặng lẽ coi là suspicious.
 """
 
 from __future__ import annotations
@@ -31,6 +34,7 @@ VERDICTS = {"malicious", "suspicious", "benign"}
 CONFIDENCES = {"high", "medium", "low"}
 KEEP_FULL_OBSERVATIONS = 3     # các Observation cũ hơn bị cắt ngắn để vừa ctx của SLM
 OLD_OBSERVATION_CHARS = 400
+RAW_LOG_CHARS = 2000           # lưu nguyên văn phản hồi của mô hình vào log (final_answer, lỗi định dạng)
 
 
 # ---------------- tiện ích ----------------
@@ -67,7 +71,67 @@ def parse_action(text: str) -> dict:
     ai = obj.get("action_input", {})
     if ai is None:
         ai = {}
-    return {"thought": str(obj.get("thought", "")), "action": action.strip(), "action_input": ai}
+    return {"thought": str(obj.get("thought", "")), "action": action.strip(), "action_input": ai, "obj": obj}
+
+
+REPORT_KEYS = ("package", "verdict", "family", "behaviors", "iocs", "attack", "yara_rule", "unknowns")
+_VERDICT_ALIASES = {
+    "malicious": "malicious", "malware": "malicious", "độc": "malicious", "độc hại": "malicious",
+    "suspicious": "suspicious", "nghi ngờ": "suspicious", "đáng ngờ": "suspicious",
+    "benign": "benign", "clean": "benign", "safe": "benign", "lành": "benign", "lành tính": "benign",
+    "sạch": "benign", "an toàn": "benign",
+}
+
+
+def _as_dict(v: object) -> dict | None:
+    """Chuỗi JSON (kể cả bọc ```json) -> dict; dict giữ nguyên; còn lại None."""
+    if isinstance(v, dict):
+        return v
+    if isinstance(v, str) and "{" in v:
+        t = re.sub(r"^```(?:json)?\s*|\s*```$", "", v.strip())
+        s, e = t.find("{"), t.rfind("}")
+        try:
+            obj = json.loads(t[s:e + 1])
+        except (json.JSONDecodeError, ValueError):
+            return None
+        return obj if isinstance(obj, dict) else None
+    return None
+
+
+def extract_report(act: dict) -> tuple[dict, str]:
+    """Lấy báo cáo từ phản hồi final_answer, chấp nhận các kiểu SLM hay viết lệch:
+    action_input là chuỗi JSON; báo cáo bọc trong "report"/"final_answer"/"answer";
+    hoặc các khoá báo cáo đặt ngay cạnh "action". Trả (báo cáo, cách tìm thấy)."""
+    ai = _as_dict(act.get("action_input"))
+    if ai is not None:
+        if any(k in ai for k in REPORT_KEYS):
+            return ai, "action_input" if isinstance(act.get("action_input"), dict) else "action_input_string"
+        for wrap in ("report", "final_answer", "answer", "result"):
+            inner = _as_dict(ai.get(wrap))
+            if inner and any(k in inner for k in REPORT_KEYS):
+                return inner, f"action_input.{wrap}"
+    obj = act.get("obj") or {}
+    top = {k: obj[k] for k in REPORT_KEYS if k in obj}
+    if top:
+        return top, "top_level"
+    for wrap in ("report", "final_answer", "answer", "result"):
+        inner = _as_dict(obj.get(wrap))
+        if inner and any(k in inner for k in REPORT_KEYS):
+            return inner, wrap
+    return {}, "missing"
+
+
+def normalize_verdict(v: object) -> tuple[str | None, str | None]:
+    """(label, confidence) hợp lệ hoặc None. Nhận cả "verdict": "benign" và nhãn tiếng Việt."""
+    if isinstance(v, str):
+        label, conf = v, None
+    elif isinstance(v, dict):
+        label, conf = v.get("label"), v.get("confidence")
+    else:
+        return None, None
+    lab = _VERDICT_ALIASES.get(str(label or "").strip().lower())
+    c = str(conf or "").strip().lower()
+    return lab, c if c in CONFIDENCES else None
 
 
 def compact(obj: object, max_chars: int, max_lines: int) -> str:
@@ -193,7 +257,8 @@ class ReactAgent:
             messages[-1]["content"] += "\n" + prompts.observation_prompt(
                 compact({"extract_warnings": extract_warnings[:20]}, 1000, 25), guard)
 
-        stats = {"steps": 0, "tool_calls": 0, "tool_errors": 0, "format_errors": 0, "tokens": 0, "seconds": 0}
+        stats = {"steps": 0, "tool_calls": 0, "tool_errors": 0, "format_errors": 0, "final_retries": 0,
+                 "tokens": 0, "seconds": 0}
         called_ok: set[str] = set()
         cache: dict[str, str] = {}
         facts: dict = {}
@@ -222,14 +287,28 @@ class ReactAgent:
                 obs = prompts.format_error_prompt(str(e))
                 messages.append({"role": "user", "content": obs})
                 self._log(fh, step=step, thought="", action="parse_error", action_input={},
-                          observation_summary=f"{e}; raw={reply.content[:300]}", tokens=reply.tokens,
-                          ms=int((time.perf_counter() - t0) * 1000))
+                          observation_summary=str(e), tokens=reply.tokens,
+                          ms=int((time.perf_counter() - t0) * 1000), raw=reply.content[:RAW_LOG_CHARS])
                 continue
 
             if act["action"] == FINAL:
-                final = act["action_input"] if isinstance(act["action_input"], dict) else {}
+                report, found = extract_report(act)
+                label, _ = normalize_verdict(report.get("verdict"))
+                ms = int((time.perf_counter() - t0) * 1000)
+                # final_answer thiếu verdict hợp lệ: nhắc mô hình trả lại MỘT lần (nếu còn bước).
+                if label is None and stats["final_retries"] == 0 and step < self.cfg.max_steps:
+                    stats["final_retries"] += 1
+                    reason = ("action_input rỗng, không có báo cáo" if found == "missing"
+                              else "thiếu verdict.label hợp lệ (malicious|suspicious|benign)")
+                    messages.append({"role": "user", "content": prompts.final_retry_prompt(reason)})
+                    self._log(fh, step=step, thought=act["thought"], action="final_answer_invalid",
+                              action_input=act["action_input"], observation_summary=reason,
+                              tokens=reply.tokens, ms=ms, raw=reply.content[:RAW_LOG_CHARS])
+                    continue
+                final = report
                 self._log(fh, step=step, thought=act["thought"], action=FINAL, action_input=final,
-                          observation_summary="", tokens=reply.tokens, ms=int((time.perf_counter() - t0) * 1000))
+                          observation_summary=f"báo cáo lấy từ: {found}", tokens=reply.tokens, ms=ms,
+                          raw=reply.content[:RAW_LOG_CHARS])
                 break
 
             key = json.dumps([act["action"], act["action_input"]], sort_keys=True, ensure_ascii=False, default=str)
@@ -289,8 +368,8 @@ class ReactAgent:
             "behaviors": [], "iocs": [], "attack": [],
             "yara_rule": "", "yara_test": {"tpr": None, "fpr": None},
             "unknowns": list(unknowns or []),
-            "stats": {"steps": 0, "tool_calls": 0, "tool_errors": 0, "format_errors": 0,
-                      "unsupported_claims": 0, "tokens": 0, "seconds": 0,
+            "stats": {"steps": 0, "tool_calls": 0, "tool_errors": 0, "format_errors": 0, "final_retries": 0,
+                      "verdict_missing": False, "unsupported_claims": 0, "tokens": 0, "seconds": 0,
                       "ram_peak_mb": None, "ram_agent_peak_mb": None, "ram_source": "none",
                       "llm_ram_mb": None, "llm_vram_mb": None},
         }
@@ -307,10 +386,16 @@ class ReactAgent:
         r["package"]["name"] = str(facts.get("name") or pkg.get("name") or "")
         r["package"]["version"] = str(facts.get("version") or pkg.get("version") or "")
 
-        v = f.get("verdict") if isinstance(f.get("verdict"), dict) else {}
-        label, conf = str(v.get("label", "")).lower(), str(v.get("confidence", "")).lower()
-        r["verdict"] = {"label": label if label in VERDICTS else "suspicious",
-                        "confidence": conf if conf in CONFIDENCES else "low"}
+        unknowns = [str(u) for u in f.get("unknowns", [])] if isinstance(f.get("unknowns"), list) else []
+
+        # Schema bắt buộc có verdict nên vẫn điền suspicious/low khi thiếu, NHƯNG đánh dấu rõ để
+        # khi chấm điểm tách "mô hình trả sai định dạng" khỏi "mô hình thật sự nghi ngờ".
+        label, conf = normalize_verdict(f.get("verdict"))
+        if label is None:
+            r["stats"]["verdict_missing"] = True
+            raw_v = json.dumps(f.get("verdict"), ensure_ascii=False, default=str)[:120] if f else "không có báo cáo"
+            unknowns.append(f"mô hình không trả verdict hợp lệ ({raw_v}); verdict suspicious/low là giá trị mặc định")
+        r["verdict"] = {"label": label or "suspicious", "confidence": conf or "low"}
 
         fam = f.get("family") if isinstance(f.get("family"), dict) else {}
         r["family"] = {
@@ -320,7 +405,6 @@ class ReactAgent:
             "sources": [str(s) for s in fam.get("sources", [])] if isinstance(fam.get("sources"), list) else [],
         }
 
-        unknowns = [str(u) for u in f.get("unknowns", [])] if isinstance(f.get("unknowns"), list) else []
         dropped = 0
 
         def ok_ev(ev: object) -> bool:

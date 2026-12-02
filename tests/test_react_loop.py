@@ -293,8 +293,82 @@ def test_react_recovers_from_errors(tmp_path, cfg):
     assert s["format_errors"] == 1
     assert s["tool_calls"] == 3 and s["tool_errors"] == 2
     assert res.report["verdict"] == {"label": "suspicious", "confidence": "low"}  # nhãn lạ -> chuẩn hoá
+    # bước cuối (6/6) không còn chỗ nhắc lại -> nhận luôn nhưng đánh dấu thiếu verdict
+    assert s["verdict_missing"] is True and s["final_retries"] == 0
     actions = [x["action"] for x in read_log(res.log_path)]
     assert actions == ["parse_error", "run_shell", "read_metadata", "read_metadata", "read_metadata", "final_answer"]
+    assert read_log(res.log_path)[0]["raw"] == "đây không phải JSON"
+
+
+# ---------------- final_answer viết lệch (lỗi gặp khi chạy thật six-1.17.0 với qwen2.5:3b) ----------------
+
+GOOD_FINAL = {"verdict": {"label": "benign", "confidence": "high"}, "behaviors": [], "iocs": []}
+
+
+@pytest.mark.parametrize("reply,found", [
+    ({"thought": "", "action": "final_answer", "action_input": GOOD_FINAL}, "action_input"),
+    ({"thought": "", "action": "final_answer", "action_input": json.dumps(GOOD_FINAL)}, "action_input_string"),
+    ({"thought": "", "action": "final_answer", "action_input": {"report": GOOD_FINAL}}, "action_input.report"),
+    ({"thought": "", "action": "final_answer", "action_input": {}, **GOOD_FINAL}, "top_level"),
+    ({"thought": "", "action": "final_answer", "final_answer": GOOD_FINAL}, "final_answer"),
+])
+def test_extract_report_variants(reply, found):
+    from agent.react_loop import extract_report
+    act = parse_action(json.dumps(reply))
+    rep, how = extract_report(act)
+    assert how == found and rep["verdict"]["label"] == "benign"
+
+
+@pytest.mark.parametrize("v,expected", [
+    ({"label": "Benign", "confidence": "HIGH"}, ("benign", "high")),
+    ("malicious", ("malicious", None)),
+    ({"label": "lành tính"}, ("benign", None)),
+    ({"label": "độc hại", "confidence": "rất cao"}, ("malicious", None)),
+    ({"label": "BENIGN?"}, (None, None)),
+    (None, (None, None)),
+])
+def test_normalize_verdict(v, expected):
+    from agent.react_loop import normalize_verdict
+    assert normalize_verdict(v) == expected
+
+
+def test_empty_final_answer_gets_one_retry(tmp_path, cfg):
+    arc = make_sdist(tmp_path, tmp_path / "M")
+    llm = ScriptedLLM([
+        {"thought": "", "action": "read_metadata", "action_input": {}},
+        {"thought": "xong", "action": "final_answer", "action_input": {}},          # rỗng như lần chạy six
+        {"thought": "", "action": "final_answer", "action_input": GOOD_FINAL},
+    ])
+    res = ReactAgent(llm, cfg, registry_factory=fake_registry).analyze(arc)
+    r = res.report
+    assert r["verdict"] == {"label": "benign", "confidence": "high"}
+    assert r["stats"]["final_retries"] == 1 and r["stats"]["verdict_missing"] is False
+    assert "final_answer vừa rồi không dùng được" in llm.seen[-1][-1]["content"]
+    log = read_log(res.log_path)
+    assert [x["action"] for x in log] == ["read_metadata", "final_answer_invalid", "final_answer"]
+    assert '"action_input": {}' in log[1]["raw"].replace('"action_input":{}', '"action_input": {}')
+    assert log[2]["observation_summary"] == "báo cáo lấy từ: action_input"
+
+
+def test_empty_final_answer_twice_is_flagged(tmp_path, cfg):
+    arc = make_sdist(tmp_path, tmp_path / "M")
+    llm = ScriptedLLM([
+        {"thought": "", "action": "final_answer", "action_input": {}},
+        {"thought": "", "action": "final_answer", "action_input": "không biết"},
+    ])
+    r = ReactAgent(llm, cfg, registry_factory=fake_registry).analyze(arc).report
+    assert r["verdict"] == {"label": "suspicious", "confidence": "low"}
+    assert r["stats"]["verdict_missing"] is True and r["stats"]["final_retries"] == 1
+    assert any("không trả verdict hợp lệ" in u for u in r["unknowns"])
+
+
+def test_top_level_report_is_used(tmp_path, cfg):
+    arc = make_sdist(tmp_path, tmp_path / "M")
+    llm = ScriptedLLM([{"thought": "", "action": "final_answer", "action_input": {},
+                        "verdict": {"label": "benign", "confidence": "medium"}}])
+    r = ReactAgent(llm, cfg, registry_factory=fake_registry).analyze(arc).report
+    assert r["verdict"] == {"label": "benign", "confidence": "medium"}
+    assert r["stats"]["final_retries"] == 0 and r["stats"]["verdict_missing"] is False
 
 
 def test_react_max_steps(tmp_path, cfg):

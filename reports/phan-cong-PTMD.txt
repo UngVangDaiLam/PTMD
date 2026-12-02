@@ -1,0 +1,91 @@
+PHÂN CÔNG ĐỒ ÁN CMP198 - AGENT REACT PHÂN TÍCH GÓI PYPI ĐỘC HẠI
+Repo: https://github.com/UngVangDaiLam/PTMD
+
+==============================================================
+I. TRẦN BẢO ĐÃ LÀM XONG
+==============================================================
+- Khung repo đúng cấu trúc mục 9: .gitignore chặn mẫu độc, file nén
+  và .env; có config.yaml, .env.example, .claude/CLAUDE.md.
+- Giải nén an toàn (safe_extract.py): chặn path traversal, symlink,
+  zip bomb; giải được zip có mật khẩu.
+- Vòng ReAct: client Ollama, prompt có bọc <data>, giới hạn 12 bước,
+  ghi log .jsonl và báo cáo .json, chặn nhận định không có bằng chứng,
+  CLI chỉ chạy khi có CMP198_SANDBOX=1.
+- Đủ 10 tool trong allowlist, 10 rule Semgrep, danh sách khoảng 300
+  gói phổ biến cho check_typosquat.
+- Code huấn luyện ML (ml/features.py, ml/train.py), chưa có mô hình.
+- Bộ test: 74 qua, 4 bỏ qua (do thiếu thư viện).
+
+==============================================================
+II. CÒN THIẾU
+==============================================================
+- 3 file chỉ có TODO: agent/report.py, eval/metrics.py, eval/run_eval.py.
+- Chưa chạy lần nào với Ollama thật và mẫu thật trong VM.
+- Chưa có bộ mẫu độc, gói sạch, đáp án, bộ thử prompt injection.
+- stats chưa đo RAM (mục 8 yêu cầu).
+- Chưa có thí nghiệm so sánh nào.
+- Commit đang mang tên tác giả "Counting": cần sửa git config
+  user.name cho đúng tên.
+
+==============================================================
+III. PHÂN CÔNG
+==============================================================
+
+1. TRẦN BẢO - Agent và chạy thật
+   - Cài VM (Ollama, venv, pytest), chụp snapshot PTMD-clean, export
+     OVA cho cả nhóm.
+   - Chạy agent trên mẫu thật, đọc log, chỉnh prompt cho đến khi JSON
+     ổn định.
+   - Thêm đo RAM vào stats.
+   - Viết eval/run_eval.py (chạy bộ mẫu x 3 lần).
+   - Thí nghiệm qwen2.5:3b và qwen2.5:7b; nếu kịp, so tool calling gốc
+     của Ollama với cách tự parse JSON.
+   - Review và merge PR của mọi người.
+
+2. ĐẮC HIỆP - Các tool phân tích
+   - Trong VM, test zip có mật khẩu và TLSH (chưa test được trên
+     Windows).
+   - Chạy GuardDog/Semgrep trên mẫu thật, thêm rule Semgrep cho mẫu
+     bị lọt.
+   - Đặt VT key, kiểm tra hash_lookup với VT, MalwareBazaar, OSV.
+   - Dựng chỉ mục fuzzy (python -m tools.fuzzy build).
+   - Tinh chỉnh yara_generate_test đạt TPR >= 90%, FPR = 0.
+
+3. TRÍ HOÀNG - Dữ liệu, đáp án và ML
+   - Tải phần PyPI của bộ DataDog, chọn 20-30 mẫu, trải đều các loại
+     hành vi (stealer, downloader, reverse shell, beacon...).
+   - Viết ground_truth/*.json cho mẫu độc: verdict, họ, IOC, hành vi,
+     ATT&CK.
+   - Lập bảng theo dõi mẫu: tên, loại, SHA-256, đã có đáp án chưa.
+   - Huấn luyện ml_classify có tách train/test hoặc cross-validation,
+     ghi lại điểm cho báo cáo.
+   - Làm bộ thử prompt injection: >= 10 gói độc chèn câu đánh lừa vào
+     comment, docstring, mô tả gói.
+   - Duyệt danh sách gói sạch của Phan Bảo.
+
+4. ĐẠI LÂM - Đánh giá và báo cáo
+   - Viết eval/metrics.py: Precision, Recall, F1, tỉ lệ bịa, tỉ lệ có
+     dẫn chứng, độ ổn định, TPR/FPR, tỉ lệ bị injection (làm được ngay
+     với dữ liệu giả).
+   - Viết agent/report.py xuất báo cáo Markdown.
+   - Thí nghiệm "chỉ GuardDog" và "agent điều phối nhiều tool"; thí
+     nghiệm có và không có lớp <data>.
+   - Lập bảng "agent nói / thực tế / đúng-sai", xếp loại Đúng / Sai /
+     Bịa / Bỏ sót.
+   - Viết báo cáo cuối, phần "AI hỗ trợ, mô hình gì, prompt gì", báo
+     cáo tuần, slide, video demo.
+
+5. PHAN BẢO - Gói sạch
+   - Lập danh sách 20-30 gói sạch "giống độc" (nhỏ, setup.py tuỳ
+     biến, có gọi HTTP, đọc biến môi trường), nhờ Hoàng duyệt rồi tải
+     bằng: pip download --no-deps --no-binary :all: <tên>
+   - Viết ground_truth cho gói sạch (verdict benign, không có IOC).
+   - Trước khi nộp, kiểm tra repo không còn mẫu độc hay file .env.
+
+==============================================================
+IV. NGUYÊN TẮC CHUNG
+==============================================================
+- Hoàng viết đáp án, Trần Bảo chỉnh agent, Lâm chấm điểm: không ai
+  tự chấm phần của mình.
+- Mẫu độc chỉ tải và giải nén trong VM, cả nhóm dùng chung bản OVA.
+- Mỗi người làm trên branch riêng rồi mở PR.

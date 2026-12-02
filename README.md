@@ -40,6 +40,22 @@ Kiểm tra key và kết nối VirusTotal / MalwareBazaar / OTX / OSV / PyPI b�
 python -m tools.hash_lookup --sha256 <sha256 công khai> --name <tên gói> --no-cache
 ```
 
+Kiểm tra VM (chỉ đọc trạng thái, không cài gì) và chạy các test chỉ có ý nghĩa trên Linux
+(zip có mật khẩu, TLSH; trên Windows tự bỏ qua):
+
+```bash
+bash scripts/vm_check.sh
+pytest -v tests/test_vm_only.py
+```
+
+Quét toàn bộ mẫu bằng GuardDog + Semgrep, xuất bảng mẫu bị lọt / gói sạch bị báo nhầm vào
+`eval/results/<timestamp>_scan/` (chỉ có tên rule và file:dòng, không chép mã của mẫu):
+
+```bash
+python -m scripts.scan_samples --password infected
+python -m scripts.scan_samples --sets malicious --limit 3   # thử nhanh
+```
+
 Chuẩn bị dữ liệu cho các tool (chạy trong VM, sau khi có `data/malicious`, `data/benign`, `data/ground_truth`):
 
 ```bash

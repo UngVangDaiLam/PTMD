@@ -1,0 +1,2 @@
+# Script shell phải giữ LF, nếu không bash trong VM báo lỗi $'\r'
+*.sh text eol=lf

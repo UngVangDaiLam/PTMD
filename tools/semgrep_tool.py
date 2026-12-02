@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -79,9 +80,12 @@ def run(input: dict) -> dict:
     for c in configs:
         cmd += ["--config", str(c)]
     cmd.append(str(path))
+    # Semgrep trên Windows đọc sai đường dẫn có dấu (vd. "Phân tích Mã độc") nếu Python
+    # không ở chế độ UTF-8 -> exit 2, không có JSON. Bật UTF-8 cho tiến trình con.
+    env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout,
-                              encoding="utf-8", errors="replace", shell=False)
+                              encoding="utf-8", errors="replace", shell=False, env=env)
     except subprocess.TimeoutExpired:
         return {"error": f"semgrep quá thời gian {timeout}s"}
     except OSError as e:

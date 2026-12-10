@@ -91,6 +91,16 @@ python -m scripts.scan_samples --password infected
 python -m scripts.scan_samples --sets malicious --limit 3   # thử nhanh
 ```
 
+Tải gói SẠCH từ PyPI mà không chạy code của gói (thay cho `pip download --no-binary :all:`, lệnh này
+gọi build backend của gói nên có chạy `setup.py`). Script chỉ lấy URL + SHA-256 từ PyPI JSON API, tải
+file và kiểm hash; ghi `data/benign/fetched.csv` có cột `ly_do` để điền lý do chọn từng gói:
+
+```bash
+python -m scripts.fetch_sdist six requests==2.32.3
+python -m scripts.fetch_sdist --from-file benign_list.txt --out data/benign
+python -m scripts.fetch_sdist six --dry-run        # chỉ tra, không tải
+```
+
 Chuẩn bị dữ liệu cho các tool (chạy trong VM, sau khi có `data/malicious`, `data/benign`, `data/ground_truth`):
 
 ```bash

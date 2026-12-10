@@ -13,7 +13,7 @@ import re
 from collections.abc import Iterator
 from pathlib import Path
 
-from tools.safe_extract import TAR_SUFFIXES, ZIP_SUFFIXES, ExtractionError, Limits, extracted
+from tools.safe_extract import TAR_SUFFIXES, ZIP_SUFFIXES, ExtractionError, Limits, extracted, package_root
 
 ARCHIVE_SUFFIXES = TAR_SUFFIXES + ZIP_SUFFIXES
 
@@ -48,9 +48,9 @@ def open_sample(p: Path, password: bytes | None = None, limits: Limits | None = 
         inner = [f for f in r.files if f.lower().endswith(ARCHIVE_SUFFIXES)]
         if len(r.files) == 1 and len(inner) == 1:
             with extracted(r.root / inner[0], temp_root, limits, password) as r2:
-                yield r2.root
+                yield package_root(r2.root)
         else:
-            yield r.root
+            yield package_root(r.root)
 
 
 def load_ground_truth(gt_dir: Path) -> dict[str, dict]:

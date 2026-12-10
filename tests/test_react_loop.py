@@ -647,3 +647,129 @@ def test_forced_final_accepts_bare_report(tmp_path, cfg):
     r = ReactAgent(llm, cfg, registry_factory=fake_registry).analyze(arc).report
     assert r["stats"]["forced_final"] is True and r["stats"]["verdict_missing"] is False
     assert r["verdict"] == {"label": "benign", "confidence": "medium"}
+
+
+# ---------------- bố cục DataDog, IOC bị cắt, LLM timeout ----------------
+
+def _datadog_like(tmp: Path, marker: Path) -> Path:
+    """Zip giống bộ DataDog: file nằm dưới thư mục tạm tmp/tmpXXXX/<gói>/<gói>-<ver>/ (gói giả, không chạy)."""
+    import zipfile
+    arc = tmp / "2024-11-08-reqeusts-v0.0.1.zip"
+    pre = "tmp/tmpz9x5cswx/reqeusts/reqeusts-0.0.1/"
+    with zipfile.ZipFile(arc, "w") as z:
+        z.writestr(pre + "setup.py", MALICIOUS_SETUP.format(marker=str(marker)))
+        z.writestr(pre + "PKG-INFO", "Metadata-Version: 2.1\nName: reqeusts\nVersion: 0.0.1\n")
+        z.writestr(pre + "main.py", "URL = 'https://discord.com/api/webhooks/1416787330873688224/" + "A" * 120 + "'\n")
+    return arc
+
+
+def test_package_root_layouts(tmp_path):
+    from tools.safe_extract import package_root
+    deep = tmp_path / "a" / "tmp" / "tmpX" / "uus" / "uus-912.6"
+    deep.mkdir(parents=True)
+    (deep / "setup.py").write_text("x")
+    (deep / "sub").mkdir(); (deep / "sub" / "setup.py").write_text("x")
+    assert package_root(tmp_path / "a") == deep.resolve()
+    flat = tmp_path / "b"; flat.mkdir(); (flat / "setup.py").write_text("x")
+    assert package_root(flat) == flat.resolve()
+    chain = tmp_path / "c" / "x" / "y"; chain.mkdir(parents=True); (chain / "f.py").write_text("x")
+    (chain / "g.py").write_text("x")
+    assert package_root(tmp_path / "c") == chain.resolve()
+    whl = tmp_path / "d"; (whl / "pkg-1.0.dist-info").mkdir(parents=True)
+    (whl / "pkg-1.0.dist-info" / "METADATA").write_text("Name: pkg")
+    assert package_root(whl) == whl.resolve()
+    two = tmp_path / "e"
+    for n in ("p1", "p2"):
+        (two / "w" / n).mkdir(parents=True); (two / "w" / n / "setup.py").write_text("x")
+    assert package_root(two) == (two / "w").resolve()
+
+
+def test_match_suffix(tmp_path):
+    from tools.registry import match_suffix
+    (tmp_path / "pkg" / "a").mkdir(parents=True)
+    (tmp_path / "main.py").write_text("x")
+    (tmp_path / "pkg" / "a" / "util.py").write_text("x")
+    (tmp_path / "pkg" / "b.py").write_text("x")
+    (tmp_path / "b.py").write_text("x")
+    assert match_suffix(tmp_path, "uus-912.6/main.py") == (tmp_path / "main.py").resolve()   # thừa tiền tố
+    assert match_suffix(tmp_path, "a/util.py") == (tmp_path / "pkg" / "a" / "util.py").resolve()  # thiếu tiền tố
+    assert match_suffix(tmp_path, "b.py") is None            # 2 file b.py khớp: không đoán
+    assert match_suffix(tmp_path, "") is None
+
+
+def test_agent_on_datadog_layout(tmp_path, cfg):
+    marker = tmp_path / "EXECUTED"
+    arc = _datadog_like(tmp_path, marker)
+    llm = ScriptedLLM([
+        {"thought": "", "action": "read_metadata", "action_input": {"path": "."}},
+        {"thought": "", "action": "read_file", "action_input": {"path": "reqeusts-0.0.1/main.py"}},
+        {"thought": "", "action": "final_answer", "action_input": {"verdict": {"label": "malicious", "confidence": "high"}}},
+    ])
+    res = ReactAgent(llm, cfg, registry_factory=fake_registry).analyze(arc)
+    log = read_log(res.log_path)
+    assert res.report["package"]["name"] == "reqeusts"          # read_metadata thấy setup.py ở gốc thật
+    assert '"error"' not in log[1]["observation_summary"][:80]
+    assert "resolved_path" in log[1]["observation_summary"] and "main.py" in log[1]["observation_summary"]
+    assert "tmpz9x5cswx" not in log[1]["observation_summary"]
+    assert any("gốc gói" in m["content"] for m in llm.seen[0])  # mô hình được báo gốc gói
+    assert not marker.exists()
+
+
+def test_compact_keeps_ioc_whole():
+    url = "https://discord.com/api/webhooks/1416787330873688224/" + "B" * 150
+    s = compact({"a": "x" * 60 + url + " tail" * 50}, 200, 10)
+    assert url in s
+
+
+def test_repair_ioc_and_finalize():
+    from agent.react_loop import repair_ioc
+    full = "https://discord.com/api/webhooks/1416787330873688224/" + "C" * 80
+    seen = {full, "http://1.2.3.4:8080/x"}
+    assert repair_ioc(full[:70] + "…(截...)", seen) == (full, False)
+    assert repair_ioc(full[:70] + "… (cắt)", seen) == (full, False)
+    assert repair_ioc(full, seen) == (full, False)
+    assert repair_ioc("https://other.example/abc…(cắt)", seen) == ("https://other.example/abc", True)
+    final = {"verdict": {"label": "malicious", "confidence": "high"},
+             "iocs": [{"type": "webhook", "value": full[:60] + "…(截...)",
+                       "evidence": {"tool": "semgrep_scan", "file": "main.py", "line": 1}}]}
+    r = ReactAgent.finalize(final, {"semgrep_scan"}, {}, None, seen)
+    assert r["iocs"][0]["value"] == full and r["stats"]["iocs_repaired"] == 1
+
+
+def test_llm_timeout_then_forced_final(tmp_path, cfg):
+    arc = make_sdist(tmp_path, tmp_path / "M")
+
+    class TimeoutOnce(ScriptedLLM):
+        def chat(self, messages):
+            if len(self.seen) == 1:
+                self.seen.append(messages)
+                raise requests.exceptions.ReadTimeout("read timed out")
+            return super().chat(messages)
+
+    llm = TimeoutOnce([{"thought": "", "action": "read_metadata", "action_input": {"path": "."}},
+                       {"thought": "", "action": "final_answer",
+                        "action_input": {"verdict": {"label": "malicious", "confidence": "medium"}}}])
+    res = ReactAgent(llm, cfg, registry_factory=fake_registry).analyze(arc)
+    assert res.report["verdict"]["label"] == "malicious"
+    assert res.report["stats"]["llm_errors"] == 1 and res.report["stats"]["forced_final"] is True
+    assert [d["action"] for d in read_log(res.log_path)][-2:] == ["llm_error", "final_answer"]
+
+
+def test_ollama_body_has_num_predict(monkeypatch):
+    from agent import llm as llm_mod
+    sent = {}
+
+    class R:
+        def raise_for_status(self): pass
+        def json(self): return {"message": {"content": "{}"}}
+
+    monkeypatch.setattr(llm_mod.requests, "post", lambda url, json=None, timeout=None: sent.update(json=json, t=timeout) or R())
+    c = llm_mod.OllamaClient.from_config({"llm": {"num_predict": 777, "timeout_s": 123}})
+    c.chat([{"role": "user", "content": "hi"}])
+    assert sent["json"]["options"]["num_predict"] == 777 and sent["t"] == 123
+
+
+def test_prompt_language_and_behavior_types():
+    sp = prompts.system_prompt("- read_metadata: x")
+    assert "TIẾNG VIỆT" in sp and "dependency_confusion_beacon: chỉ gửi thông tin cơ bản" in sp
+    assert "NGUYÊN VẸN" in sp

@@ -133,3 +133,12 @@ def test_plan_matches_sample_list():
 def test_main_refuses_outside_vm(monkeypatch, capsys):
     monkeypatch.delenv("CMP198_SANDBOX", raising=False)
     assert mi.main([]) == 2
+
+
+def test_datadog_tmp_prefix_layout(tmp_path):
+    """DataDog lưu file kèm thư mục tạm lúc giải nén: tmp/tmpXXXX/<gói>/<gói>-<ver>/..."""
+    p = tmp_path / "s.zip"
+    with zipfile.ZipFile(p, "w") as z:
+        for k, v in FILES.items():
+            z.writestr(f"tmp/tmpz9x5cswx/demo/demo-1.0/{k}", v)
+    assert mi.load_sample(p, None) == FILES

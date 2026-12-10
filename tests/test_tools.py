@@ -461,5 +461,5 @@ def test_open_sample_nested_archive(tmp_path):
     with zipfile.ZipFile(outer, "w") as zf:
         zf.writestr("p-1.0.tar.gz", inner.getvalue())
     with open_sample(outer) as root:
-        assert (root / "p-1.0" / "setup.py").read_text() == "print(1)\n"
+        assert (root / "setup.py").read_text() == "print(1)\n" and root.name == "p-1.0"  # gốc gói thật
     assert sample_id(outer) == "p-1.0"

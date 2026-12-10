@@ -304,6 +304,44 @@ def extracted(
         cleanup(result)
 
 
+PACKAGE_MARKERS = ("setup.py", "pyproject.toml", "setup.cfg", "PKG-INFO")
+
+
+def package_root(root: str | os.PathLike[str], max_depth: int = 8) -> Path:
+    """Thư mục gốc thật của gói trong thư mục đã giải nén.
+
+    Bộ DataDog lưu file kèm cả thư mục tạm lúc họ giải nén (vd. tmp/tmpXXXX/uus/uus-912.6/main.py),
+    nên gốc gói có thể nằm sâu vài tầng. Lấy thư mục NÔNG NHẤT chứa setup.py/pyproject.toml/
+    setup.cfg/PKG-INFO (hoặc thư mục cha của *.dist-info với wheel); nhiều thư mục cùng độ sâu thì
+    lấy thư mục cha chung. Không thấy dấu hiệu nào thì đi xuống chừng nào thư mục chỉ có đúng một
+    thư mục con. Luôn trả về một thư mục nằm trong `root`; chỉ đọc tên file, không mở file nào."""
+    base = Path(root).resolve()
+    level = [base]
+    for _ in range(max_depth + 1):
+        hits = []
+        for d in level:
+            try:
+                names = {c.name for c in d.iterdir()}
+            except OSError:
+                continue
+            if any(m in names for m in PACKAGE_MARKERS) or any(
+                    n.endswith(".dist-info") and (d / n / "METADATA").is_file() for n in names):
+                hits.append(d)
+        if hits:
+            found = Path(os.path.commonpath([str(h) for h in hits]))
+            return found if found == base or base in found.parents else base
+        level = [c for d in level for c in sorted(d.iterdir()) if c.is_dir() and not c.is_symlink()]
+        if not level:
+            break
+    cur = base
+    while True:
+        kids = [c for c in cur.iterdir()]
+        if len(kids) == 1 and kids[0].is_dir() and not kids[0].is_symlink():
+            cur = kids[0]
+        else:
+            return cur
+
+
 def limits_from_config(cfg: dict) -> Limits:
     """Tạo Limits từ mục `extract` của config.yaml."""
     ex = cfg.get("extract", {}) if cfg else {}

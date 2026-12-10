@@ -7,6 +7,8 @@ llm:
   temperature: 0
   format: json
   num_ctx: 8192
+  num_predict: 1024             # tối đa token sinh mỗi lượt (chặn sinh lặp không dừng)
+  timeout_s: 600                # thời gian chờ mỗi lần gọi Ollama
 
 agent:
   max_steps: 12

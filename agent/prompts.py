@@ -45,7 +45,19 @@ Quy tắc:
    để xem đoạn mã và giải chuỗi bị làm rối -> check_typosquat, hash_lookup, fuzzy_similarity, ml_classify để xác định họ
    -> nếu gói độc: yara_generate_test (kết hợp IOC + mẫu mã đặc trưng, sửa đến khi FPR = 0) -> final_answer.
    Kết luận họ dựa trên đồng thuận nhiều nguồn và ghi các nguồn vào family.sources.
-6. ATT&CK thường gặp: T1195.002 (chuỗi cung ứng), T1059.006 (Python), T1552.001 (đọc credential trong file), T1041/T1567 (gửi dữ liệu ra ngoài), T1105 (tải công cụ), T1027 (làm rối).
+6. Ngôn ngữ: viết "thought", "description", "unknowns" bằng TIẾNG VIỆT. Không dùng tiếng Trung hay ngôn ngữ khác
+   (tên hàm, đường dẫn, IOC thì giữ nguyên).
+7. family.behavior_type chọn ĐÚNG MỘT nhãn theo hành vi chính trong mã:
+   - stealer: đọc và gửi ra ngoài dữ liệu nhạy cảm (credential, token, cookie, ví crypto, file, biến môi trường).
+   - downloader_dropper: tải file/mã từ xa rồi ghi xuống đĩa hoặc chạy.
+   - reverse_shell: mở kết nối tới máy điều khiển và nhận lệnh để chạy (socket + subprocess/pty).
+   - cryptominer: cài hoặc chạy chương trình đào tiền ảo.
+   - dependency_confusion_beacon: chỉ gửi thông tin cơ bản (hostname, username, đường dẫn, IP) về máy tác giả, không làm gì thêm.
+   - other: hành vi độc khác.
+   family.name là tên họ/chiến dịch (nếu biết), KHÔNG điền tên nhãn behavior_type vào family.name.
+8. IOC: chép NGUYÊN VẸN giá trị (URL, webhook, IP, tên miền) như trong Observation; không tóm tắt, không thêm chữ.
+   Nếu Observation chỉ có một phần giá trị thì dùng read_file đọc đúng dòng đó để lấy đủ.
+9. ATT&CK thường gặp: T1195.002 (chuỗi cung ứng), T1059.006 (Python), T1552.001 (đọc credential trong file), T1041/T1567 (gửi dữ liệu ra ngoài), T1105 (tải công cụ), T1027 (làm rối).
 
 Schema báo cáo final_answer:
 {schema}

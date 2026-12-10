@@ -34,7 +34,7 @@ from agent import prompts
 from agent.llm import LLM
 from agent.memory import PeakMemory, llm_memory
 from tools.registry import Registry
-from tools.safe_extract import ExtractionError, Limits, extracted
+from tools.safe_extract import ExtractionError, Limits, extracted, package_root
 
 FINAL = "final_answer"
 VERDICTS = {"malicious", "suspicious", "benign"}
@@ -166,6 +166,51 @@ def normalize_verdict(v: object) -> tuple[str | None, str | None]:
     return lab, c if c in CONFIDENCES else None
 
 
+IOC_RE = re.compile(r"(?:https?|wss?|ftp)://[^\s\"'<>`\\]+|\b(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?\b")
+CUT_MARK_RE = re.compile(r"\s*(?:…|\.\.\.)?\s*[\(\[]?\s*(?:cắt|截|truncated)[^\)\]]*[\)\]]?\s*$|\s*(?:…|\.\.\.)\s*$")
+MAX_IOC_EXTEND = 400
+
+
+def iocs_in(obj: object, out: set[str] | None = None) -> set[str]:
+    """Mọi chuỗi dạng URL/IP xuất hiện NGUYÊN VẸN trong output gốc của tool (trước khi rút gọn)."""
+    out = set() if out is None else out
+    if isinstance(obj, str):
+        out.update(m.rstrip(".,;)") for m in IOC_RE.findall(obj))
+    elif isinstance(obj, dict):
+        for v in obj.values():
+            iocs_in(v, out)
+    elif isinstance(obj, (list, tuple)):
+        for v in obj:
+            iocs_in(v, out)
+    return out
+
+
+def repair_ioc(value: str, seen: set[str]) -> tuple[str, bool]:
+    """IOC mô hình chép từ Observation đã bị cắt (kèm '…(cắt)', đôi khi bị dịch thành '截').
+    Bỏ dấu cắt; nếu đúng MỘT IOC đầy đủ trong output tool bắt đầu bằng phần còn lại thì thay bằng nó.
+    Trả (giá trị, có_dấu_cắt_chưa_khôi_phục)."""
+    v = str(value).strip()
+    cleaned = CUT_MARK_RE.sub("", v).strip()
+    if cleaned in seen:
+        return cleaned, False
+    if len(cleaned) >= 12:
+        cands = [x for x in seen if x.startswith(cleaned)]
+        if len(cands) == 1:
+            return cands[0], False
+    return cleaned, cleaned != v
+
+
+def _cut(s: str, n: int) -> str:
+    """Cắt chuỗi ở vị trí n nhưng không cắt ngang URL/IP: nếu n rơi vào giữa một IOC thì giữ trọn IOC."""
+    if len(s) <= n:
+        return s
+    for m in IOC_RE.finditer(s):
+        if m.start() < n < m.end() and m.end() - n <= MAX_IOC_EXTEND:
+            n = m.end()
+            break
+    return s[:n]
+
+
 def compact(obj: object, max_chars: int, max_lines: int) -> str:
     """Rút gọn output tool trước khi đưa lại cho SLM: mỗi khoá cấp 1 một dòng JSON gọn
     (tiết kiệm token hơn indent), mỗi dòng tối đa nửa ngân sách, rồi giới hạn dòng/ký tự."""
@@ -177,14 +222,14 @@ def compact(obj: object, max_chars: int, max_lines: int) -> str:
         lines = []
         for k, v in obj.items():
             ln = f"{dump(k)}: {dump(v)}"
-            lines.append(ln if len(ln) <= per_line else ln[:per_line] + "…(cắt)")
+            lines.append(ln if len(ln) <= per_line else _cut(ln, per_line) + "…(cắt)")
     else:
         lines = [dump(obj)]
     if len(lines) > max_lines:
         lines = lines[:max_lines] + [f"... (cắt {len(lines) - max_lines} dòng)"]
     s = "\n".join(lines)
     if len(s) > max_chars:
-        s = s[:max_chars] + "… (cắt)"
+        s = _cut(s, max_chars) + "… (cắt)"
     return s
 
 
@@ -262,7 +307,12 @@ class ReactAgent:
             with PeakMemory() as mem:
                 try:
                     with extracted(package_path, self.cfg.temp_root, self.cfg.limits, self.cfg.zip_password) as ex:
-                        report = self._loop(ex.root, package_path.name, fh, ex.warnings, sha)
+                        root = package_root(ex.root)
+                        warnings = list(ex.warnings)
+                        if root != ex.root.resolve():
+                            warnings.append(f"gốc gói nằm ở thư mục con '{root.relative_to(ex.root.resolve()).as_posix()}', "
+                                            "mọi đường dẫn trong tool tính từ thư mục này")
+                        report = self._loop(root, package_path.name, fh, warnings, sha)
                         report["package"]["files_count"] = len(ex.files)
                 except ExtractionError as e:
                     self._log(fh, step=0, thought="", action="safe_extract", action_input={"file": package_path.name},
@@ -294,7 +344,7 @@ class ReactAgent:
 
         stats = {"steps": 0, "tool_calls": 0, "tool_errors": 0, "format_errors": 0, "final_retries": 0,
                  "unavailable_calls": 0, "context_trims": 0, "read_file_capped": 0, "scan_nudges": 0,
-                 "duplicate_calls": 0, "early_stop": False, "forced_final": False,
+                 "duplicate_calls": 0, "early_stop": False, "forced_final": False, "llm_errors": 0,
                  "tokens": 0, "seconds": 0,
                  "tools_unavailable": sorted(unavailable)}
         called_ok: set[str] = set()
@@ -304,6 +354,7 @@ class ReactAgent:
         llm_failed = False
         cache: dict[str, str] = {}
         facts: dict = {}
+        seen_iocs: set[str] = set()
         yara_runs: list[dict] = []
         final: dict | None = None
 
@@ -389,6 +440,7 @@ class ReactAgent:
                 stats["unavailable_calls"] += 1
                 res = reg.call(act["action"], act["action_input"])
                 tool_ms = res.ms
+                iocs_in(res.output, seen_iocs)
                 summary = compact(res.output, self.cfg.observation_max_chars, self.cfg.observation_max_lines)
                 cache[key] = summary
             else:
@@ -398,6 +450,7 @@ class ReactAgent:
                     read_file_calls += 1
                 res = reg.call(act["action"], act["action_input"])
                 tool_ms = res.ms
+                iocs_in(res.output, seen_iocs)
                 if res.ok:
                     called_ok.add(act["action"])
                     if act["action"] == "read_metadata":
@@ -420,10 +473,14 @@ class ReactAgent:
                       observation_summary=summary, tokens=reply.tokens,
                       ms=int((time.perf_counter() - t0) * 1000), tool_ms=tool_ms)
 
-        if final is None and not llm_failed:
+        # Hết bước, hoặc Ollama lỗi/timeout giữa chừng (thường do mô hình sinh lặp): thử MỘT lượt
+        # chỉ để lấy báo cáo từ những gì đã có, thay vì bỏ trắng.
+        if final is None:
+            if llm_failed:
+                stats["llm_errors"] = stats.get("llm_errors", 0) + 1
             final = self._forced_final(messages, fh, step + 1, stats)
 
-        report = self.finalize(final, called_ok, facts, yara_runs)
+        report = self.finalize(final, called_ok, facts, yara_runs, seen_iocs)
         report["stats"].update(stats)
         if final is None:
             report["unknowns"].append("agent không trả final_answer trong giới hạn bước")
@@ -507,7 +564,7 @@ class ReactAgent:
 
     @classmethod
     def finalize(cls, final: dict | None, called_ok: set[str], facts: dict,
-                 yara_runs: list[dict] | None = None) -> dict:
+                 yara_runs: list[dict] | None = None, seen_iocs: set[str] | None = None) -> dict:
         """Chuẩn hoá báo cáo theo schema; nhận định không có bằng chứng từ tool đã gọi
         thành công bị chuyển sang `unknowns` (CLAUDE.md mục 5)."""
         r = cls._empty_report()
@@ -554,6 +611,13 @@ class ReactAgent:
             items = f.get(key) if isinstance(f.get(key), list) else []
             for it in items:
                 if isinstance(it, dict) and ok_ev(it.get("evidence")):
+                    if key == "iocs" and isinstance(it.get("value"), str):
+                        fixed, still_cut = repair_ioc(it["value"], seen_iocs or set())
+                        if fixed != it["value"]:
+                            r["stats"]["iocs_repaired"] = r["stats"].get("iocs_repaired", 0) + 1
+                            it = {**it, "value": fixed}
+                        if still_cut:
+                            unknowns.append(f"IOC có thể bị cắt cụt, chưa khôi phục được giá trị đầy đủ: {fixed[:150]}")
                     r[key].append(it)
                 else:
                     dropped += 1

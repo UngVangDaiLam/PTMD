@@ -148,11 +148,43 @@ def _read_archive(name: str, blob: bytes, pwd: bytes | None) -> dict[str, bytes]
     return files
 
 
+MARKERS = ("setup.py", "pyproject.toml", "setup.cfg", "PKG-INFO")
+
+
 def _strip_top(files: dict[str, bytes]) -> dict[str, bytes]:
-    tops = {k.split("/", 1)[0] for k in files}
-    if len(tops) == 1 and all("/" in k for k in files):
-        return {k.split("/", 1)[1]: v for k, v in files.items()}
-    return files
+    """Đưa về gốc gói thật (giống tools.safe_extract.package_root): DataDog lưu file kèm thư mục tạm
+    lúc giải nén (tmp/tmpXXXX/<gói>/<gói>-<phiên bản>/...). Lấy thư mục nông nhất có setup.py/
+    pyproject.toml/setup.cfg/PKG-INFO; không có thì bỏ các tầng thư mục chỉ có một nhánh."""
+    dirs = []
+    for k in files:
+        parent, _, name = k.rpartition("/")
+        if name in MARKERS or (name == "METADATA" and parent.endswith(".dist-info")):
+            d = parent.rpartition("/")[0] if name == "METADATA" else parent
+            dirs.append(d)
+    if dirs:
+        depth = min(d.count("/") + 1 if d else 0 for d in dirs)
+        top = [d for d in dirs if (d.count("/") + 1 if d else 0) == depth]
+        prefix = top[0] if len(set(top)) == 1 else ""
+        if len(set(top)) > 1:   # nhiều gói cùng độ sâu: lấy phần cha chung
+            parts = [d.split("/") for d in set(top)]
+            common = []
+            for xs in zip(*parts):
+                if len(set(xs)) != 1:
+                    break
+                common.append(xs[0])
+            prefix = "/".join(common)
+    else:
+        prefix = ""
+        while True:
+            tops = {k.split("/", 1)[0] for k in (k[len(prefix) + 1:] if prefix else k for k in files)}
+            rest = [k[len(prefix) + 1:] if prefix else k for k in files]
+            if len(tops) == 1 and all("/" in k for k in rest):
+                prefix = (prefix + "/" if prefix else "") + tops.pop()
+            else:
+                break
+    if not prefix:
+        return files
+    return {k[len(prefix) + 1:]: v for k, v in files.items() if k.startswith(prefix + "/")}
 
 
 def load_sample(path: Path, pwd: bytes | None) -> dict[str, bytes]:

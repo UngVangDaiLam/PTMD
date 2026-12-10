@@ -31,13 +31,16 @@ class LLM(Protocol):
 
 class OllamaClient:
     def __init__(self, model: str = "qwen2.5:7b", host: str | None = None, temperature: float = 0,
-                 num_ctx: int = 8192, timeout_s: int = 600, json_mode: bool = True) -> None:
+                 num_ctx: int = 8192, timeout_s: int = 600, json_mode: bool = True,
+                 num_predict: int | None = 1024) -> None:
         self.model = model
         self.host = (host or os.environ.get("OLLAMA_HOST") or "http://127.0.0.1:11434").rstrip("/")
         self.temperature = temperature
         self.num_ctx = num_ctx
         self.timeout_s = timeout_s
         self.json_mode = json_mode
+        # giới hạn token sinh mỗi lượt: SLM đôi khi sinh lặp không dừng tới khi hết timeout
+        self.num_predict = num_predict
 
     def chat(self, messages: list[dict]) -> LLMReply:
         body: dict = {
@@ -46,6 +49,8 @@ class OllamaClient:
             "stream": False,
             "options": {"temperature": self.temperature, "num_ctx": self.num_ctx, "seed": 0},
         }
+        if self.num_predict:
+            body["options"]["num_predict"] = int(self.num_predict)
         if self.json_mode:
             body["format"] = "json"
         r = requests.post(f"{self.host}/api/chat", json=body, timeout=self.timeout_s)
@@ -86,4 +91,6 @@ class OllamaClient:
             temperature=llm.get("temperature", 0),
             num_ctx=llm.get("num_ctx", 8192),
             json_mode=llm.get("format", "json") == "json",
+            num_predict=llm.get("num_predict", 1024),
+            timeout_s=int(llm.get("timeout_s", 600)),
         )

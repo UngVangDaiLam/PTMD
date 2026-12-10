@@ -265,7 +265,7 @@ def test_run_baseline_flags_and_errors(data, tmp_path):
     broken, _ = rv.discover(data, data / "ground_truth", ["benign"], only={"broken-1.0"})
 
     def fake_scan(root: Path) -> dict:
-        names = {p.name for p in root.rglob("*")}
+        names = {p.name for p in root.rglob("*")} | {root.name}   # root là gốc gói thật
         if "hooky-1.0" in names:
             return {"issues": 1, "triggered_rules": [{"rule": "code-execution", "count": 1,
                     "findings": [{"file": "hooky-1.0/setup.py", "line": 7, "code": "MA_CUA_MAU"}]}]}

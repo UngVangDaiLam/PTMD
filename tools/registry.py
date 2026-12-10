@@ -118,6 +118,28 @@ def resolve_in_root(root: Path, p: object) -> Path:
     return target
 
 
+def match_suffix(root: Path, p: object, limit: int = 5000) -> Path | None:
+    """Mô hình hay gõ thiếu hoặc thừa tiền tố thư mục (vd. `uus-912.6/main.py` trong khi file nằm ở
+    `main.py`, hoặc ngược lại). Trả file DUY NHẤT trong gói mà đường dẫn tương đối của nó và đường
+    dẫn mô hình đưa khớp nhau ở phần đuôi theo từng thư mục; nhiều file khớp thì không đoán."""
+    raw = str(p or "").replace("\\", "/").strip().lstrip("./").strip("/")
+    if not raw:
+        return None
+    root_r = root.resolve()
+    want = raw.split("/")
+    hits = []
+    for i, f in enumerate(root_r.rglob("*")):
+        if i >= limit:
+            break
+        if not f.is_file() or f.is_symlink():
+            continue
+        rel = f.relative_to(root_r).parts
+        n = min(len(rel), len(want))
+        if n and list(rel[-n:]) == want[-n:] and (n == len(rel) or n == len(want)):
+            hits.append(f)
+    return hits[0] if len(hits) == 1 else None
+
+
 @dataclass
 class ToolResult:
     ok: bool
@@ -163,10 +185,16 @@ class Registry:
         if not isinstance(action_input, dict):
             return ToolResult(False, {"error": "action_input phải là object JSON"}, 0)
         args = {k: v for k, v in action_input.items() if not str(k).startswith("_")}
+        resolved_note = None
         try:
             args["path"] = str(resolve_in_root(self.root, args.get("path")))
         except PathEscapeError as e:
             return ToolResult(False, {"error": str(e)}, 0)
+        if name == "read_file" and not Path(args["path"]).is_file():
+            hit = match_suffix(self.root, action_input.get("path"))
+            if hit is not None:
+                args["path"] = str(hit)
+                resolved_note = hit.relative_to(self.root.resolve()).as_posix()
         args.update(self.runtime)
         args.update(self.tool_config.get(name, {}))
         try:
@@ -176,6 +204,8 @@ class Registry:
         ms = int((time.perf_counter() - t0) * 1000)
         if not isinstance(out, dict):
             out = {"error": "tool trả về không phải dict"}
+        if resolved_note and "error" not in out:
+            out = {"resolved_path": resolved_note, **out}
         return ToolResult("error" not in out, self._relativize(out), ms)
 
     def _relativize(self, out: dict) -> dict:

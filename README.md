@@ -49,6 +49,7 @@ Các trường `stats` khác cần để ý khi chấm điểm:
 | `scan_nudges` | 1 nếu agent phải nhắc mô hình gọi `guarddog_scan` / `semgrep_scan` |
 | `duplicate_calls` | Số lần mô hình gọi lại tool với đúng tham số cũ (không chạy lại; từ lần thứ 2 liên tiếp bị nhắc gắt hơn) |
 | `early_stop` | `true` nếu mô hình lặp lời gọi cũ 3 lần liên tiếp và agent rút ngắn còn 2 bước để buộc trả `final_answer` |
+| `forced_final` | `true` nếu hết bước mà chưa có `final_answer`, agent thêm một lượt gọi chỉ để lấy báo cáo (không chạy tool). Bước này ghi trong log với số bước = `steps + 1` |
 
 Kết luận `benign` mà không có `guarddog_scan` hay `semgrep_scan` nào chạy thành công bị hạ mức tin cậy xuống `low`.
 

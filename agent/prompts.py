@@ -86,6 +86,12 @@ def last_step_prompt(steps_left: int = 1) -> str:
             "có \"verdict\": {\"label\": ..., \"confidence\": ...}.")
 
 
+def forced_final_prompt() -> str:
+    return ("Đã hết bước, không được gọi thêm tool nào. Chỉ trả action \"final_answer\" với báo cáo theo schema, "
+            "dựa trên các Observation đã có; bắt buộc có \"verdict\": {\"label\": \"malicious|suspicious|benign\", "
+            "\"confidence\": \"high|medium|low\"}.")
+
+
 def scan_nudge_prompt() -> str:
     return ("Lưu ý: chưa gọi guarddog_scan hay semgrep_scan. Đọc từng đoạn file không thay được việc quét; "
             "gọi guarddog_scan và semgrep_scan với {\"path\": \".\"} trước khi đọc thêm.")

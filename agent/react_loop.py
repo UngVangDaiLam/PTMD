@@ -149,7 +149,14 @@ def normalize_verdict(v: object) -> tuple[str | None, str | None]:
         label, conf = v.get("label"), v.get("confidence")
     else:
         return None, None
-    lab = _VERDICT_ALIASES.get(str(label or "").strip().lower())
+    text = str(label or "").strip().lower()
+    lab = _VERDICT_ALIASES.get(text)
+    if lab is None and text and not re.search(r"(?<!\w)(không|chưa|not|non|no)(?!\w)", text):
+        # Viết lệch kiểu "benign (low)", "Kết luận: lành tính": nhận nếu chỉ khớp ĐÚNG MỘT nhãn.
+        # Chép nguyên "malicious|suspicious|benign" từ schema khớp nhiều nhãn -> vẫn coi là thiếu;
+        # có từ phủ định ("không độc") cũng bỏ, tránh đọc ngược nghĩa.
+        hits = {v for k, v in _VERDICT_ALIASES.items() if re.search(rf"(?<!\w){re.escape(k)}(?!\w)", text)}
+        lab = hits.pop() if len(hits) == 1 else None
     c = str(conf or "").strip().lower()
     return lab, c if c in CONFIDENCES else None
 
@@ -282,13 +289,14 @@ class ReactAgent:
 
         stats = {"steps": 0, "tool_calls": 0, "tool_errors": 0, "format_errors": 0, "final_retries": 0,
                  "unavailable_calls": 0, "context_trims": 0, "read_file_capped": 0, "scan_nudges": 0,
-                 "duplicate_calls": 0, "early_stop": False,
+                 "duplicate_calls": 0, "early_stop": False, "forced_final": False,
                  "tokens": 0, "seconds": 0,
                  "tools_unavailable": sorted(unavailable)}
         called_ok: set[str] = set()
         attempted: set[str] = set()
         read_file_calls = 0
         dup_streak = 0
+        llm_failed = False
         cache: dict[str, str] = {}
         facts: dict = {}
         yara_runs: list[dict] = []
@@ -312,6 +320,7 @@ class ReactAgent:
                 self._log(fh, step=step, thought="", action="llm_error", action_input={},
                           observation_summary=f"{type(e).__name__}: {e}", tokens=0,
                           ms=int((time.perf_counter() - t0) * 1000))
+                llm_failed = True
                 break
             stats["tokens"] += reply.tokens
             messages.append({"role": "assistant", "content": reply.content})
@@ -406,10 +415,49 @@ class ReactAgent:
                       observation_summary=summary, tokens=reply.tokens,
                       ms=int((time.perf_counter() - t0) * 1000), tool_ms=tool_ms)
 
+        if final is None and not llm_failed:
+            final = self._forced_final(messages, fh, step + 1, stats)
+
         report = self.finalize(final, called_ok, facts, yara_runs)
         report["stats"].update(stats)
         if final is None:
             report["unknowns"].append("agent không trả final_answer trong giới hạn bước")
+        return report
+
+    def _forced_final(self, messages: list[dict], fh, step: int, stats: dict) -> dict | None:
+        """Hết bước mà chưa có final_answer (SLM nhỏ hay gọi tool ở bước cuối): thêm MỘT lượt gọi
+        chỉ để lấy báo cáo, không chạy tool nào. Ghi log và đánh dấu stats.forced_final."""
+        messages.append({"role": "user", "content": prompts.forced_final_prompt()})
+        t0 = time.perf_counter()
+        try:
+            self._trim_context(messages)
+            reply = self.llm.chat(messages)
+        except Exception as e:
+            self._log(fh, step=step, thought="", action="llm_error", action_input={},
+                      observation_summary=f"{type(e).__name__}: {e}", tokens=0,
+                      ms=int((time.perf_counter() - t0) * 1000))
+            return None
+        stats["tokens"] += reply.tokens
+        stats["forced_final"] = True
+        ms = int((time.perf_counter() - t0) * 1000)
+        try:
+            act = parse_action(reply.content)
+        except ValueError as e:
+            stats["format_errors"] += 1
+            self._log(fh, step=step, thought="", action="parse_error", action_input={},
+                      observation_summary=f"lượt buộc final_answer: {e}", tokens=reply.tokens, ms=ms,
+                      raw=reply.content[:RAW_LOG_CHARS])
+            return None
+        report, found = extract_report(act)
+        if act["action"] != FINAL and found == "missing":
+            self._log(fh, step=step, thought=act["thought"], action="final_answer_invalid",
+                      action_input=act["action_input"],
+                      observation_summary="lượt buộc final_answer: mô hình vẫn gọi tool",
+                      tokens=reply.tokens, ms=ms, raw=reply.content[:RAW_LOG_CHARS])
+            return None
+        self._log(fh, step=step, thought=act["thought"], action=FINAL, action_input=report,
+                  observation_summary=f"lượt buộc final_answer sau khi hết bước; báo cáo lấy từ: {found}",
+                  tokens=reply.tokens, ms=ms, raw=reply.content[:RAW_LOG_CHARS])
         return report
 
     def _ctx_budget_chars(self) -> int:

@@ -286,7 +286,7 @@ def test_react_recovers_from_errors(tmp_path, cfg):
         {"thought": "", "action": "read_metadata", "action_input": {"path": "../../"}},
         {"thought": "", "action": "read_metadata", "action_input": {}},
         {"thought": "", "action": "read_metadata", "action_input": {}},  # trùng -> dùng cache
-        {"thought": "", "action": "final_answer", "action_input": {"verdict": {"label": "BENIGN?"}}},
+        {"thought": "", "action": "final_answer", "action_input": {"verdict": {"label": "???"}}},
     ])
     res = ReactAgent(llm, cfg, registry_factory=fake_registry).analyze(arc)
     s = res.report["stats"]
@@ -324,7 +324,11 @@ def test_extract_report_variants(reply, found):
     ("malicious", ("malicious", None)),
     ({"label": "lành tính"}, ("benign", None)),
     ({"label": "độc hại", "confidence": "rất cao"}, ("malicious", None)),
-    ({"label": "BENIGN?"}, (None, None)),
+    ({"label": "BENIGN?"}, ("benign", None)),
+    ({"label": "benign (low)", "confidence": "low"}, ("benign", "low")),
+    ({"label": "malicious|suspicious|benign"}, (None, None)),     # chép nguyên schema
+    ({"label": "không độc hại"}, (None, None)),                   # phủ định: không đoán
+    ({"label": "unknown"}, (None, None)),
     (None, (None, None)),
 ])
 def test_normalize_verdict(v, expected):
@@ -380,9 +384,13 @@ def test_react_max_steps(tmp_path, cfg):
     res = ReactAgent(llm, cfg, registry_factory=fake_registry).analyze(arc)
     assert res.report["stats"]["steps"] == 3
     assert any("final_answer" in u for u in res.report["unknowns"])
-    assert "Còn 1 bước" in llm.seen[-1][-1]["content"]
-    assert any("Còn 2 bước" in m["content"] for m in llm.seen[-1])
-    assert len(read_log(res.log_path)) == 3
+    assert "Còn 1 bước" in llm.seen[-2][-1]["content"]
+    assert any("Còn 2 bước" in m["content"] for m in llm.seen[-2])
+    # hết bước -> thêm một lượt buộc final_answer; mô hình vẫn gọi tool -> ghi final_answer_invalid
+    assert "Đã hết bước" in llm.seen[-1][-1]["content"]
+    log = read_log(res.log_path)
+    assert len(log) == 4 and log[-1]["action"] == "final_answer_invalid"
+    assert res.report["stats"]["forced_final"] is True
 
 
 def test_react_bad_archive_still_logged(tmp_path, cfg):
@@ -584,3 +592,35 @@ def test_read_file_suggests_close_path(tmp_path):
     reg = Registry(root=tmp_path)
     res = reg.call("read_file", {"path": "six-1.1.70/six.py"})
     assert [x.replace("\\", "/") for x in res.output["did_you_mean"]] == ["six-1.17.0/six.py"]  # registry rút gọn về đường dẫn tương đối
+
+
+
+def test_forced_final_after_last_step(tmp_path, cfg):
+    """Lần chạy six với 3b: final_answer lỗi ở bước áp chót, bước cuối lại gọi hash_lookup."""
+    cfg.max_steps = 4
+    arc = make_sdist(tmp_path, tmp_path / "M")
+    llm = ScriptedLLM([
+        {"thought": "", "action": "guarddog_scan", "action_input": {"path": "."}},
+        {"thought": "", "action": "read_metadata", "action_input": {}},
+        {"thought": "", "action": "final_answer", "action_input": {"package": {"name": "x"}}},
+        {"thought": "", "action": "hash_lookup", "action_input": {"name": "x"}},
+        {"thought": "", "action": "final_answer", "action_input": GOOD_FINAL},
+    ])
+    res = ReactAgent(llm, cfg, registry_factory=fake_registry).analyze(arc)
+    r = res.report
+    assert r["stats"]["forced_final"] is True and r["stats"]["verdict_missing"] is False
+    assert r["verdict"]["label"] == "benign" and r["stats"]["steps"] == 4
+    assert "Đã hết bước" in llm.seen[-1][-1]["content"]
+    log = read_log(res.log_path)
+    assert log[-1]["action"] == "final_answer" and log[-1]["step"] == 5
+    assert "lượt buộc final_answer" in log[-1]["observation_summary"]
+
+
+def test_forced_final_still_tool_call_gives_missing(tmp_path, cfg):
+    cfg.max_steps = 2
+    arc = make_sdist(tmp_path, tmp_path / "M")
+    tool = {"thought": "", "action": "read_metadata", "action_input": {"path": "."}}
+    llm = ScriptedLLM([tool, {"thought": "", "action": "guarddog_scan", "action_input": {}},
+                       {"thought": "", "action": "hash_lookup", "action_input": {"name": "x"}}])
+    r = ReactAgent(llm, cfg, registry_factory=fake_registry).analyze(arc).report
+    assert r["stats"]["forced_final"] is True and r["stats"]["verdict_missing"] is True

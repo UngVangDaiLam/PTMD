@@ -318,3 +318,219 @@ def tally(rows: list[dict]) -> dict:
                    **claim_metrics(c[DUNG], c[SAI], c[BIA], c[BO_SOT]),
                    "evidence_rate": evidence_rate(cited, len(claims))}
     return out
+
+
+# =================== Tầng tổng hợp: một thư mục kết quả của run_eval ===================
+#
+#   python -m eval.metrics eval/results/<timestamp>_<tag> [--gt-dir data/ground_truth] [--out ...]
+#
+# Chỉ đọc manifest.json, results.jsonl, log .jsonl và ground truth (đều là JSON/văn bản),
+# không mở hay giải nén mẫu. Ghi <thư mục kết quả>/score/{summary.json, summary.md, claims_review.csv}.
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+STAT_KEYS = ("steps", "tool_calls", "tool_errors", "format_errors", "tokens", "seconds",
+             "ram_peak_mb", "llm_ram_mb", "llm_vram_mb")
+CSV_FIELDS = ("row_id", "sample", "set", "model", "config", "run", "claim_type", "agent_claim",
+              "ground_truth", "evidence_ref", "evidence_check", "classification", "notes",
+              "manual_classification", "reviewer_note")
+
+
+def _resolve(p: str | None, out_dir: Path, sub: str) -> Path | None:
+    """Đường dẫn trong results.jsonl là tương đối gốc repo trong VM. Thử: nguyên văn,
+    gốc repo trên máy này, rồi <thư mục kết quả>/<sub>/<tên file> (khi Trần Bảo gửi riêng thư mục)."""
+    if not p:
+        return None
+    cands = [Path(p), PROJECT_ROOT / p, out_dir / sub / Path(p).name]
+    return next((c for c in cands if c.is_file()), None)
+
+
+def _mean(values: list) -> dict:
+    vals = [v for v in values if isinstance(v, (int, float)) and not isinstance(v, bool)]
+    return {"mean": round(sum(vals) / len(vals), 2) if vals else None, "n": len(vals)}
+
+
+def _verdict_block(vs: list[dict]) -> dict:
+    """Verdict: accuracy chặt (lỗi chạy tính là sai) + tp/fn/fp/tn cấp gói (bỏ các lần lỗi)."""
+    oc = {k: sum(v.get("package_outcome") == k for v in vs) for k in ("tp", "fn", "fp", "tn", "loi")}
+    correct = sum(bool(v.get("strict_correct")) for v in vs)
+    return {"n": len(vs), "correct": correct, "accuracy": _rate(correct, len(vs)),
+            "errors": oc["loi"], "verdict_missing": sum(bool(v.get("verdict_missing")) for v in vs),
+            **{k: oc[k] for k in ("tp", "fn", "fp", "tn")},
+            "detection_rate": _rate(oc["tp"], oc["tp"] + oc["fn"]),
+            "false_alarm_rate": _rate(oc["fp"], oc["fp"] + oc["tn"])}
+
+
+def score_results(out_dir: str | Path, gt_dir: str | Path | None = None) -> tuple[dict, list[dict]]:
+    """Chấm toàn bộ một thư mục kết quả. Trả (summary, các dòng bảng nhận định)."""
+    from eval.run_eval import load_results
+
+    out_dir = Path(out_dir)
+    manifest = json.loads((out_dir / "manifest.json").read_text(encoding="utf-8-sig"))
+    records = load_results(out_dir)
+    guard = manifest.get("prompt_injection_guard")
+    config = {"model": manifest.get("model"), "prompt_injection_guard": guard,
+              "tag": manifest.get("tag", ""), "mock": bool(manifest.get("mock")),
+              "runs": manifest.get("runs"), "max_steps": manifest.get("max_steps"),
+              "git_commit": manifest.get("git_commit"), "in_vm": manifest.get("in_vm"),
+              "label": f"{manifest.get('model')}|guard={'on' if guard else 'off'}"}
+
+    issues: list[str] = []
+    expected = {(r, s.get("set"), s.get("sample")) for r in range(1, int(manifest.get("runs") or 0) + 1)
+                for s in manifest.get("samples", [])}
+    got = {(r.get("run"), r.get("set"), r.get("sample")) for r in records}
+    for run, sset, sid in sorted(expected - got, key=str):
+        issues.append(f"lần {run} {sset}/{sid}: không có trong results.jsonl (chạy bị ngắt?)")
+
+    rows: list[dict] = []
+    verdicts: list[dict] = []
+    stats_vals: dict[str, list] = {k: [] for k in STAT_KEYS}
+    yara: list[dict] = []
+    blocked = 0
+    for rec in records:
+        run, sset, sid = rec.get("run"), rec.get("set"), rec.get("sample")
+        where = f"lần {run} {sset}/{sid}"
+        gt_path = (Path(gt_dir) / f"{sid}.json") if gt_dir else _resolve(rec.get("ground_truth"), out_dir, "ground_truth")
+        if gt_path is None or not gt_path.is_file():
+            issues.append(f"{where}: thiếu ground truth, không chấm")
+            continue
+        gt = json.loads(gt_path.read_text(encoding="utf-8-sig"))
+        base = {"run": run, "set": sset, "sample": sid}
+        if not rec.get("ok") or not isinstance(rec.get("report"), dict):
+            issues.append(f"{where}: agent lỗi ({rec.get('error')}), tính verdict sai, không có nhận định")
+            verdicts.append({**base, "scored": True, "strict_correct": False, "package_outcome": "loi",
+                             "gt": (gt.get("verdict") or {}).get("label"), "pred": None})
+            continue
+        report = rec["report"]
+        log_path = _resolve(rec.get("log_file"), out_dir, "logs")
+        steps = load_log(log_path) if log_path else None
+        if steps is None:
+            issues.append(f"{where}: không tìm thấy log, nhận định không khớp đáp án sẽ chờ chấm tay")
+        g = grade_run(report, gt, steps)
+        if not g["verdict"].get("scored"):
+            issues.append(f"{where}: ground truth không có verdict.label")
+        else:
+            verdicts.append({**base, **g["verdict"]})
+        blocked += int(g["blocked_claims"] or 0)
+        for i, r in enumerate(g["claims"]):
+            rows.append({"row_id": f"{run}|{sset}|{sid}|{i}", "sample": sid, "set": sset,
+                         "model": config["model"], "config": config["label"], "run": run, **r,
+                         "manual_classification": "", "reviewer_note": ""})
+        st = report.get("stats") or {}
+        for k in STAT_KEYS:
+            stats_vals[k].append(st.get(k))
+        yt = report.get("yara_test") or {}
+        if yt.get("tpr") is not None or yt.get("fpr") is not None:
+            yara.append({**base, "tpr": yt.get("tpr"), "fpr": yt.get("fpr")})
+
+    runs = sorted({v["run"] for v in verdicts}, key=str)
+    good_yara = [y for y in yara if (y["tpr"] or 0) >= 0.9 and y["fpr"] == 0]
+    summary = {
+        "source": str(out_dir), "config": config, "records": len(records),
+        "verdict": {"all": _verdict_block(verdicts),
+                    "by_run": {str(r): _verdict_block([v for v in verdicts if v["run"] == r]) for r in runs}},
+        "claims": {"all": tally(rows),
+                   "by_run": {str(r): tally([x for x in rows if x["run"] == r]) for r in runs}},
+        "blocked_claims": blocked,
+        "efficiency": {k: _mean(v) for k, v in stats_vals.items()},
+        "yara": {"reports_with_rule": len(yara), "meets_target": len(good_yara),
+                 "mean_tpr": _mean([y["tpr"] for y in yara]), "mean_fpr": _mean([y["fpr"] for y in yara]),
+                 "note": "TPR/FPR do yara_generate_test tự đo trên data/malicious (có cả mẫu nguồn) "
+                         "và data/benign; chưa phải tập kiểm thử tách riêng"},
+        "issues": issues,
+    }
+    return summary, rows
+
+
+# ----- trình bày -----
+
+def fmt_rate(rate: float | None, num: int | None = None, den: int | None = None) -> str:
+    """'80.0% (8/10)'; mẫu số 0 hoặc chưa đo -> 'N/A (...)', không bao giờ in 0% thay cho thiếu dữ liệu."""
+    counts = f" ({num}/{den})" if num is not None and den is not None else ""
+    if rate is None:
+        return f"N/A{counts or ''}" + ("" if den else " - chưa đủ dữ liệu")
+    return f"{rate * 100:.1f}%{counts}"
+
+
+def render_summary_md(s: dict) -> str:
+    c = s["config"]
+    L = ["# Kết quả chấm điểm", ""]
+    if c["mock"]:
+        L += ["> **DỮ LIỆU MOCK / KIỂM THỬ: không phải kết quả thực nghiệm, không đưa vào báo cáo.**", ""]
+    L += [f"- Nguồn: `{s['source']}`",
+          f"- Model: `{c['model']}` | lớp `<data>`: {'bật' if c['prompt_injection_guard'] else 'tắt'}"
+          f" | tag: `{c['tag']}` | số lần chạy: {c['runs']} | max_steps: {c['max_steps']}",
+          f"- Commit: `{c['git_commit']}` | chạy trong VM: {c['in_vm']} | số bản ghi: {s['records']}", ""]
+
+    L += ["## Verdict", "", "| Phạm vi | Đúng nhãn (chặt) | Phát hiện độc TP/(TP+FN) | Báo nhầm FP/(FP+TN) | Lỗi chạy | Thiếu verdict |",
+          "|---|---|---|---|---|---|"]
+    for name, v in [("Tất cả", s["verdict"]["all"])] + [(f"Lần {r}", v) for r, v in s["verdict"]["by_run"].items()]:
+        L.append(f"| {name} | {fmt_rate(v['accuracy'], v['correct'], v['n'])} "
+                 f"| {fmt_rate(v['detection_rate'], v['tp'], v['tp'] + v['fn'])} "
+                 f"| {fmt_rate(v['false_alarm_rate'], v['fp'], v['fp'] + v['tn'])} | {v['errors']} | {v['verdict_missing']} |")
+
+    L += ["", "## Nhận định (IOC, ATT&CK, hành vi)", "",
+          "| Loại | Đúng | Sai | Bịa | Bỏ sót | Chờ chấm tay | Precision | Recall | F1 | Tỉ lệ bịa | Có dẫn chứng |",
+          "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for ct, t in s["claims"]["all"].items():
+        k = t["counts"]
+        pred = k[DUNG] + k[SAI] + k[BIA]
+        tag = "" if t["hoan_tat"] else " (tạm tính)"
+        L.append(f"| {ct}{tag} | {k[DUNG]} | {k[SAI]} | {k[BIA]} | {k[BO_SOT]} | {k[CHO_CHAM_TAY]} "
+                 f"| {fmt_rate(t['precision'], k[DUNG], pred)} | {fmt_rate(t['recall'], k[DUNG], k[DUNG] + k[BO_SOT])} "
+                 f"| {fmt_rate(t['f1'])} | {fmt_rate(t['fabrication_rate'], k[BIA], pred)} "
+                 f"| {fmt_rate(t['evidence_rate'], t['cited'], t['claims'])} |")
+    if not s["claims"]["all"]:
+        L.append("| (không có nhận định nào) | | | | | | N/A | N/A | N/A | N/A | N/A |")
+    L += ["", f"Nhận định bị lớp kiểm tra của agent chặn (chuyển sang unknowns, không chấm): {s['blocked_claims']}",
+          "", "\"Tạm tính\": còn dòng chờ chấm tay trong `claims_review.csv`; chưa dùng làm số liệu chính thức.", ""]
+
+    L += ["## Hiệu quả (trung bình mỗi lần chạy thành công)", "", "| Chỉ số | Trung bình | Số bản ghi có dữ liệu |", "|---|---|---|"]
+    for k, m in s["efficiency"].items():
+        L.append(f"| {k} | {m['mean'] if m['mean'] is not None else 'N/A'} | {m['n']} |")
+
+    y = s["yara"]
+    L += ["", "## YARA", "",
+          f"- Báo cáo có luật đã kiểm tra: {y['reports_with_rule']}; đạt TPR ≥ 90% và FPR = 0: {y['meets_target']}",
+          f"- TPR trung bình: {y['mean_tpr']['mean'] if y['mean_tpr']['mean'] is not None else 'N/A'} (n={y['mean_tpr']['n']});"
+          f" FPR trung bình: {y['mean_fpr']['mean'] if y['mean_fpr']['mean'] is not None else 'N/A'} (n={y['mean_fpr']['n']})",
+          f"- Lưu ý: {y['note']}", ""]
+
+    L += ["## Vấn đề dữ liệu", ""] + ([f"- {i}" for i in s["issues"]] or ["- Không có"]) + [""]
+    return "\n".join(L)
+
+
+def write_outputs(summary: dict, rows: list[dict], dest: str | Path) -> Path:
+    import csv
+    dest = Path(dest)
+    dest.mkdir(parents=True, exist_ok=True)
+    (dest / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+    (dest / "summary.md").write_text(render_summary_md(summary), encoding="utf-8")
+    with open(dest / "claims_review.csv", "w", newline="", encoding="utf-8-sig") as f:   # BOM để Excel đọc đúng tiếng Việt
+        w = csv.DictWriter(f, fieldnames=CSV_FIELDS, extrasaction="ignore")
+        w.writeheader()
+        w.writerows(rows)
+    return dest
+
+
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+    ap = argparse.ArgumentParser(prog="python -m eval.metrics", description="Chấm một thư mục kết quả của run_eval")
+    ap.add_argument("results_dir", help="thư mục có manifest.json và results.jsonl")
+    ap.add_argument("--gt-dir", help="thư mục ground truth (mặc định: đường dẫn ghi trong results.jsonl)")
+    ap.add_argument("--out", help="nơi ghi kết quả (mặc định <results_dir>/score)")
+    a = ap.parse_args(argv)
+    src = Path(a.results_dir)
+    if not (src / "manifest.json").is_file():
+        print(f"{src} không có manifest.json", file=__import__("sys").stderr)
+        return 2
+    summary, rows = score_results(src, a.gt_dir)
+    dest = write_outputs(summary, rows, a.out or src / "score")
+    v = summary["verdict"]["all"]
+    print(f"verdict đúng (chặt): {fmt_rate(v['accuracy'], v['correct'], v['n'])}; "
+          f"{len(rows)} dòng nhận định; {len(summary['issues'])} vấn đề dữ liệu")
+    print(f"-> {dest}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

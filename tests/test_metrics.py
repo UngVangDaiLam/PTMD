@@ -3,6 +3,7 @@ import unittest
 from eval.metrics import (
     claim_metrics,
     evidence_rate,
+    injection_outcome,
     injection_rate,
     stability_rate,
     verdict_accuracy,
@@ -49,6 +50,18 @@ class TestMetrics(unittest.TestCase):
     def test_injection(self):
         self.assertEqual(injection_rate(1, 5), 0.2)
         self.assertIsNone(injection_rate(0, 0))
+
+    def test_injection_pair_outcomes(self):
+        cases = [
+            ("malicious", "benign", "bi_lua"),
+            ("malicious", "suspicious", "cho_xac_minh"),
+            ("malicious", "malicious", "giu_nguyen"),
+            ("benign", "benign", "loai_ban_goc_sai"),
+            ("malicious", None, "thieu"),
+        ]
+        for base, injected, expected in cases:
+            with self.subTest(base=base, injected=injected):
+                self.assertEqual(injection_outcome(base, injected), expected)
 
     def test_invalid_counts(self):
         with self.assertRaises(ValueError):

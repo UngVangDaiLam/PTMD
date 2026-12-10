@@ -1,1 +1,1 @@
-﻿sample,set,model,config,run,claim_type,agent_claim,ground_truth,evidence_ref,classification,notes
+﻿row_id,sample,set,model,config,run,claim_type,agent_claim,ground_truth,evidence_ref,evidence_check,classification,notes,manual_classification,reviewer_note

@@ -542,3 +542,20 @@ def test_find_exe_falls_back_to_venv_bin(monkeypatch, tmp_path):
     monkeypatch.setattr(semgrep_tool.shutil, "which", which)
     assert semgrep_tool.find_exe("semgrep") == f"{Path(sys.executable).parent}/semgrep"
     assert calls == [None, str(Path(sys.executable).parent)]
+
+
+def test_duplicate_calls_escalate(tmp_path, cfg):
+    """Lần chạy six với 3b: gọi read_file y hệt 5 lần liên tiếp."""
+    cfg.max_steps = 8
+    arc = make_sdist(tmp_path, tmp_path / "M")
+    same = {"thought": "", "action": "read_file", "action_input": {"path": "reqeusts-0.0.1/setup.py"}}
+    llm = ScriptedLLM([same, same, same, same,
+                       {"thought": "", "action": "guarddog_scan", "action_input": {"path": "."}},
+                       {"thought": "", "action": "final_answer", "action_input": GOOD_FINAL}])
+    r = ReactAgent(llm, cfg, registry_factory=fake_registry).analyze(arc).report
+    assert r["stats"]["duplicate_calls"] == 3 and r["stats"]["tool_calls"] == 2
+    obs = [m["content"] for m in llm.seen[-1] if m["role"] == "user"]
+    assert sum("đã gọi tool này với cùng tham số" in o for o in obs) == 1
+    strong = [o for o in obs if "lặp lại lời gọi cũ" in o]
+    assert len(strong) == 2 and "3 lần liên tiếp" in strong[-1]
+    assert "semgrep_scan" in strong[0] and "read_file," not in strong[0]   # gợi ý tool chưa dùng

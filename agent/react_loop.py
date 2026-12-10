@@ -281,11 +281,13 @@ class ReactAgent:
 
         stats = {"steps": 0, "tool_calls": 0, "tool_errors": 0, "format_errors": 0, "final_retries": 0,
                  "unavailable_calls": 0, "context_trims": 0, "read_file_capped": 0, "scan_nudges": 0,
+                 "duplicate_calls": 0,
                  "tokens": 0, "seconds": 0,
                  "tools_unavailable": sorted(unavailable)}
         called_ok: set[str] = set()
         attempted: set[str] = set()
         read_file_calls = 0
+        dup_streak = 0
         cache: dict[str, str] = {}
         facts: dict = {}
         yara_runs: list[dict] = []
@@ -342,9 +344,18 @@ class ReactAgent:
                 break
 
             key = json.dumps([act["action"], act["action_input"]], sort_keys=True, ensure_ascii=False, default=str)
+            if key not in cache:
+                dup_streak = 0
             if key in cache:
-                summary = compact({"note": "đã gọi tool này với cùng tham số; dùng kết quả cũ hoặc làm bước khác"},
-                                  500, 5)
+                stats["duplicate_calls"] += 1
+                dup_streak += 1
+                note = "đã gọi tool này với cùng tham số; dùng kết quả cũ hoặc làm bước khác"
+                if dup_streak >= 2:
+                    unused = [t for t in reg.names() if t not in attempted]
+                    note = (f"bạn đã lặp lại lời gọi cũ {dup_streak} lần liên tiếp; KHÔNG gọi lại. "
+                            + (f"Gọi một tool chưa dùng ({', '.join(unused)}) hoặc " if unused else "")
+                            + "trả final_answer ngay.")
+                summary = compact({"note": note}, 500, 5)
                 tool_ms = 0
             elif act["action"] == "read_file" and read_file_calls >= self.cfg.max_read_file:
                 stats["read_file_capped"] += 1

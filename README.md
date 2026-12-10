@@ -47,6 +47,7 @@ Các trường `stats` khác cần để ý khi chấm điểm:
 | `context_trims` | Số lần lịch sử bị rút gọn vì sắp vượt `num_ctx` |
 | `read_file_capped` | Số lần `read_file` bị chặn vì vượt `agent.max_read_file` (mặc định 3) |
 | `scan_nudges` | 1 nếu agent phải nhắc mô hình gọi `guarddog_scan` / `semgrep_scan` |
+| `duplicate_calls` | Số lần mô hình gọi lại tool với đúng tham số cũ (không chạy lại; từ lần thứ 2 liên tiếp bị nhắc gắt hơn) |
 
 Kết luận `benign` mà không có `guarddog_scan` hay `semgrep_scan` nào chạy thành công bị hạ mức tin cậy xuống `low`.
 

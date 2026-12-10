@@ -559,3 +559,28 @@ def test_duplicate_calls_escalate(tmp_path, cfg):
     strong = [o for o in obs if "lặp lại lời gọi cũ" in o]
     assert len(strong) == 2 and "3 lần liên tiếp" in strong[-1]
     assert "semgrep_scan" in strong[0] and "read_file," not in strong[0]   # gợi ý tool chưa dùng
+
+
+def test_duplicate_streak_stops_early(tmp_path, cfg):
+    cfg.max_steps = 12
+    arc = make_sdist(tmp_path, tmp_path / "M")
+    same = {"thought": "", "action": "read_file", "action_input": {"path": "reqeusts-0.0.1/setup.py"}}
+    llm = ScriptedLLM([{"thought": "", "action": "guarddog_scan", "action_input": {"path": "."}}]
+                      + [same] * 8 + [{"thought": "", "action": "final_answer", "action_input": GOOD_FINAL}])
+    r = ReactAgent(llm, cfg, registry_factory=fake_registry).analyze(arc).report
+    # bước 1 guarddog, 2 read_file thật, 3-5 trùng (lần 3 liên tiếp ở bước 5) -> còn tối đa bước 6, 7
+    assert r["stats"]["early_stop"] is True
+    assert r["stats"]["steps"] == 7
+    assert any("Còn 2 bước" in m["content"] for m in llm.seen[-1])
+
+
+def test_read_file_suggests_close_path(tmp_path):
+    from tools import read_file
+    (tmp_path / "six-1.17.0").mkdir()
+    (tmp_path / "six-1.17.0" / "six.py").write_text("x = 1\n")
+    out = read_file.run({"path": str(tmp_path / "six-1.1.70" / "six.py")})
+    assert "error" in out
+    assert out["did_you_mean"] == [str(tmp_path / "six-1.17.0" / "six.py")]
+    reg = Registry(root=tmp_path)
+    res = reg.call("read_file", {"path": "six-1.1.70/six.py"})
+    assert [x.replace("\\", "/") for x in res.output["did_you_mean"]] == ["six-1.17.0/six.py"]  # registry rút gọn về đường dẫn tương đối

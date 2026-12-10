@@ -24,10 +24,36 @@ MAX_LINE_CHARS = 300
 MAX_BYTES = 5 * 1024 * 1024
 
 
+def closest_file(p: Path, limit: int = 3000) -> list[str]:
+    """Đường dẫn gần đúng nhất (mô hình hay gõ sai tên thư mục, vd. six-1.1.70 thay six-1.17.0).
+    Tìm trong thư mục cha gần nhất còn tồn tại; trả đường dẫn đầy đủ để registry rút gọn lại."""
+    import difflib
+    base = p.parent
+    while not base.is_dir() and base != base.parent:
+        base = base.parent
+    if not base.is_dir():
+        return []
+    files = []
+    for i, f in enumerate(base.rglob("*")):
+        if i >= limit:
+            break
+        if f.is_file():
+            files.append(f.relative_to(base).as_posix())
+    try:
+        target = p.relative_to(base).as_posix()
+    except ValueError:
+        return []
+    return [str(base / m) for m in difflib.get_close_matches(target, files, n=2, cutoff=0.6)]
+
+
 def run(input: dict) -> dict:
     p = Path(input.get("path", ""))
     if not p.is_file():
-        return {"error": f"không phải file: {input.get('path')} (dùng read_metadata để xem danh sách file)"}
+        out = {"error": f"không phải file: {input.get('path')} (dùng read_metadata để xem danh sách file)"}
+        guess = closest_file(p)
+        if guess:
+            out["did_you_mean"] = guess
+        return out
     if p.stat().st_size > MAX_BYTES:
         return {"error": f"file quá lớn ({p.stat().st_size} B)"}
     raw = p.read_bytes()

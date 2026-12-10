@@ -48,6 +48,7 @@ Các trường `stats` khác cần để ý khi chấm điểm:
 | `read_file_capped` | Số lần `read_file` bị chặn vì vượt `agent.max_read_file` (mặc định 3) |
 | `scan_nudges` | 1 nếu agent phải nhắc mô hình gọi `guarddog_scan` / `semgrep_scan` |
 | `duplicate_calls` | Số lần mô hình gọi lại tool với đúng tham số cũ (không chạy lại; từ lần thứ 2 liên tiếp bị nhắc gắt hơn) |
+| `early_stop` | `true` nếu mô hình lặp lời gọi cũ 3 lần liên tiếp và agent rút ngắn còn 2 bước để buộc trả `final_answer` |
 
 Kết luận `benign` mà không có `guarddog_scan` hay `semgrep_scan` nào chạy thành công bị hạ mức tin cậy xuống `low`.
 

@@ -14,7 +14,7 @@ Luồng một lần chạy:
 6. Tool chưa sẵn sàng (thiếu mô hình ML, chỉ mục fuzzy, bộ mẫu YARA) bị ẩn khỏi prompt; danh sách
    ghi ở stats.tools_unavailable.
 7. Chống SLM sa đà: read_file tối đa `max_read_file` lần; sau SCAN_NUDGE_AFTER bước mà chưa thử
-   guarddog_scan/semgrep_scan thì nhắc; thông báo "sắp hết bước" từ bước áp chót để còn chỗ nhắc lại
+   guarddog_scan/semgrep_scan thì nhắc; gọi trùng 3 lần liên tiếp thì rút ngắn còn 2 bước (early_stop); thông báo "sắp hết bước" từ bước áp chót để còn chỗ nhắc lại
    final_answer.
 8. Lịch sử hội thoại chỉ được rút gọn khi ước lượng sắp vượt num_ctx, và rút gọn VĨNH VIỄN (sửa
    ngay trong messages) để phần đầu prompt giữ nguyên giữa các bước -> Ollama dùng lại KV cache.
@@ -52,6 +52,7 @@ def is_placeholder(v: object) -> bool:
     t = str(v or "").strip()
     return t.lower() in _PLACEHOLDERS or (t.startswith("<") and t.endswith(">") and "\n" not in t)
 SCANNERS = ("guarddog_scan", "semgrep_scan")
+DUP_STOP_STREAK = 3           # gọi trùng liên tiếp chừng này lần thì rút ngắn còn 2 bước để trả final_answer
 SCAN_NUDGE_AFTER = 3           # sau bước này mà chưa thử tool quét nào thì nhắc
 RAW_LOG_CHARS = 2000           # lưu nguyên văn phản hồi của mô hình vào log (final_answer, lỗi định dạng)
 
@@ -281,7 +282,7 @@ class ReactAgent:
 
         stats = {"steps": 0, "tool_calls": 0, "tool_errors": 0, "format_errors": 0, "final_retries": 0,
                  "unavailable_calls": 0, "context_trims": 0, "read_file_capped": 0, "scan_nudges": 0,
-                 "duplicate_calls": 0,
+                 "duplicate_calls": 0, "early_stop": False,
                  "tokens": 0, "seconds": 0,
                  "tools_unavailable": sorted(unavailable)}
         called_ok: set[str] = set()
@@ -293,12 +294,15 @@ class ReactAgent:
         yara_runs: list[dict] = []
         final: dict | None = None
 
-        for step in range(1, self.cfg.max_steps + 1):
+        max_steps = self.cfg.max_steps      # có thể bị rút ngắn khi mô hình lặp lời gọi cũ
+        step = 0
+        while step < max_steps:
+            step += 1
             stats["steps"] = step
             # Báo sắp hết bước từ bước áp chót: nếu final_answer lỗi vẫn còn một bước để nhắc lại.
-            if step >= self.cfg.max_steps - 1 and messages[-1]["role"] == "user" \
+            if step >= max_steps - 1 and messages[-1]["role"] == "user" \
                     and not messages[-1]["content"].startswith("final_answer vừa rồi"):
-                messages.append({"role": "user", "content": prompts.last_step_prompt(self.cfg.max_steps - step + 1)})
+                messages.append({"role": "user", "content": prompts.last_step_prompt(max_steps - step + 1)})
             t0 = time.perf_counter()
             try:
                 if self._trim_context(messages):
@@ -328,7 +332,7 @@ class ReactAgent:
                 label, _ = normalize_verdict(report.get("verdict"))
                 ms = int((time.perf_counter() - t0) * 1000)
                 # final_answer thiếu verdict hợp lệ: nhắc mô hình trả lại MỘT lần (nếu còn bước).
-                if label is None and stats["final_retries"] == 0 and step < self.cfg.max_steps:
+                if label is None and stats["final_retries"] == 0 and step < max_steps:
                     stats["final_retries"] += 1
                     reason = ("action_input rỗng, không có báo cáo" if found == "missing"
                               else "thiếu verdict.label hợp lệ (malicious|suspicious|benign)")
@@ -355,6 +359,11 @@ class ReactAgent:
                     note = (f"bạn đã lặp lại lời gọi cũ {dup_streak} lần liên tiếp; KHÔNG gọi lại. "
                             + (f"Gọi một tool chưa dùng ({', '.join(unused)}) hoặc " if unused else "")
                             + "trả final_answer ngay.")
+                if dup_streak >= DUP_STOP_STREAK and max_steps > step + 2:
+                    # SLM nhỏ bỏ qua lời nhắc và quay vòng: không phí thêm bước, buộc kết thúc.
+                    max_steps = step + 2
+                    stats["early_stop"] = True
+                    note += " Đã dừng gọi tool vì lặp lại quá nhiều."
                 summary = compact({"note": note}, 500, 5)
                 tool_ms = 0
             elif act["action"] == "read_file" and read_file_calls >= self.cfg.max_read_file:

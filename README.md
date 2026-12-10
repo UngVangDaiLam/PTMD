@@ -34,7 +34,19 @@ python -m eval.run_eval --mock --sets benign --runs 1
 Mỗi báo cáo có `stats.ram_peak_mb` (agent + tiến trình con như guarddog/semgrep, đo bằng `psutil`)
 và `stats.llm_ram_mb` / `stats.llm_vram_mb` (bộ nhớ mô hình theo `ollama ps`).
 
-Kiểm tra key và kết nối VirusTotal / MalwareBazaar / OTX / OSV / PyPI bằng hash và tên gói công khai (không gửi file):
+Các trường `stats` khác cần để ý khi chấm điểm:
+
+| Trường | Ý nghĩa |
+|---|---|
+| `verdict_missing` | `true`: mô hình không trả verdict hợp lệ, `suspicious/low` chỉ là giá trị mặc định. Tách riêng, không tính là "agent nghi ngờ" |
+| `final_retries` | Số lần agent phải nhắc mô hình trả lại `final_answer` (tối đa 1) |
+| `format_errors` | Số phản hồi không phải JSON hợp lệ |
+| `unsupported_claims` | Số nhận định bị chuyển sang `unknowns` vì không có bằng chứng từ tool đã chạy thành công |
+| `tools_unavailable` | Tool bị ẩn trong lần chạy vì thiếu dữ liệu (chưa train ML, chưa dựng chỉ mục fuzzy, bộ mẫu YARA trống). Các lần chạy cần so sánh phải có cùng danh sách này |
+| `unavailable_calls` | Số lần mô hình vẫn gọi tool bị ẩn (không tính vào `tool_calls` / `tool_errors`) |
+| `context_trims` | Số lần lịch sử bị rút gọn vì sắp vượt `num_ctx` |
+
+Kiểm tra key và kết nối VirusTotal / OTX / OSV / PyPI bằng hash và tên gói công khai (không gửi file):
 
 ```bash
 python -m tools.hash_lookup --sha256 <sha256 công khai> --name <tên gói> --no-cache

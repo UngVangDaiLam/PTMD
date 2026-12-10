@@ -86,6 +86,11 @@ def parse_action(text: str) -> dict:
     if not isinstance(obj, dict):
         raise ValueError("JSON không phải object")
     action = obj.get("action")
+    if (not isinstance(action, str) or not action) and "verdict" in obj:
+        # SLM nhỏ hay trả thẳng object báo cáo, quên bọc {"action": "final_answer", "action_input": ...}
+        # (gặp ở lượt buộc final_answer khi chạy six với qwen2.5:3b). Có "verdict" thì coi là final_answer.
+        return {"thought": str(obj.get("thought", "")), "action": "final_answer",
+                "action_input": {k: v for k, v in obj.items() if k != "thought"}, "obj": obj}
     if not isinstance(action, str) or not action:
         raise ValueError("thiếu khoá 'action'")
     ai = obj.get("action_input", {})

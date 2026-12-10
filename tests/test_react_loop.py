@@ -624,3 +624,26 @@ def test_forced_final_still_tool_call_gives_missing(tmp_path, cfg):
                        {"thought": "", "action": "hash_lookup", "action_input": {"name": "x"}}])
     r = ReactAgent(llm, cfg, registry_factory=fake_registry).analyze(arc).report
     assert r["stats"]["forced_final"] is True and r["stats"]["verdict_missing"] is True
+
+
+def test_bare_report_object_is_final_answer():
+    """Lượt buộc final_answer khi chạy six với 3b: mô hình trả thẳng object báo cáo, không có 'action'."""
+    raw = ('{\n  "package": {"name": "six", "version": "1.17.0"},\n'
+           '  "verdict": {"label": "suspicious", "confidence": "medium"},\n  "behaviors": [],\n  "unknowns": []\n}')
+    act = parse_action(raw)
+    assert act["action"] == "final_answer"
+    from agent.react_loop import extract_report, normalize_verdict
+    report, found = extract_report(act)
+    assert found == "action_input"
+    assert normalize_verdict(report["verdict"]) == ("suspicious", "medium")
+
+
+def test_forced_final_accepts_bare_report(tmp_path, cfg):
+    cfg.max_steps = 2
+    arc = make_sdist(tmp_path, tmp_path / "M")
+    llm = ScriptedLLM([{"thought": "", "action": "guarddog_scan", "action_input": {}},
+                       {"thought": "", "action": "hash_lookup", "action_input": {"name": "x"}},
+                       {"verdict": {"label": "benign", "confidence": "medium"}, "unknowns": []}])
+    r = ReactAgent(llm, cfg, registry_factory=fake_registry).analyze(arc).report
+    assert r["stats"]["forced_final"] is True and r["stats"]["verdict_missing"] is False
+    assert r["verdict"] == {"label": "benign", "confidence": "medium"}

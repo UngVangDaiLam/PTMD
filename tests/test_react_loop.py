@@ -409,3 +409,89 @@ def test_cli_refuses_outside_sandbox(monkeypatch, capsys):
     monkeypatch.setattr("dotenv.load_dotenv", lambda *a, **k: None, raising=False)
     assert main(["analyze", "x.tar.gz"]) == 3
     assert "CMP198_SANDBOX" in capsys.readouterr().err
+
+
+# ---------------- tool chưa sẵn sàng, ô "unknown", giữ prefix ổn định ----------------
+
+def _not_ready_config(tmp_path: Path) -> dict:
+    (tmp_path / "mal").mkdir()
+    (tmp_path / "ben").mkdir()
+    (tmp_path / "idx.json").write_text('{"entries": []}', encoding="utf-8")
+    return {"ml_classify": {"_model_path": str(tmp_path / "khong-co.joblib")},
+            "fuzzy_similarity": {"_index": str(tmp_path / "idx.json")},
+            "yara_generate_test": {"_malicious_dir": str(tmp_path / "mal"), "_benign_dir": str(tmp_path / "ben")}}
+
+
+def test_registry_hides_unready_tools(tmp_path):
+    reg = Registry(root=tmp_path, tool_config=_not_ready_config(tmp_path))
+    assert {"ml_classify", "fuzzy_similarity"} <= set(reg.unavailable)
+    assert "yara_generate_test" in reg.unavailable
+    desc = reg.describe()
+    assert "- ml_classify:" not in desc and "- read_metadata:" in desc
+    assert "ml_classify" not in reg.names()
+    res = reg.call("ml_classify", {})
+    assert not res.ok and "KHÔNG phải bằng chứng" in res.output["unavailable"]
+
+
+def test_registry_without_config_treats_tools_ready(tmp_path):
+    assert Registry(root=tmp_path).unavailable == {}
+
+
+def test_loop_reports_unavailable_tools(tmp_path, cfg):
+    cfg.tool_config = _not_ready_config(tmp_path)
+    arc = make_sdist(tmp_path, tmp_path / "EXECUTED")
+    llm = ScriptedLLM([
+        {"thought": "thử ML", "action": "ml_classify", "action_input": {}},
+        {"thought": "xong", "action": "final_answer", "action_input": {
+            "verdict": {"label": "benign", "confidence": "medium"},
+            "family": {"name": "unknown", "behavior_type": "none", "confidence": "low", "sources": ["unknown"]},
+            "yara_rule": "unknown"}},
+    ])
+    r = ReactAgent(llm, cfg, registry_factory=fake_registry).analyze(arc).report
+    assert "ml_classify" in r["stats"]["tools_unavailable"]
+    assert r["stats"]["unavailable_calls"] == 1
+    assert r["stats"]["tool_calls"] == 0 and r["stats"]["tool_errors"] == 0
+    system = llm.seen[0][0]["content"]
+    assert "Không dùng được trong lần chạy này" in system and "- ml_classify:" not in system
+    # ô "unknown" coi như trống: không có cảnh báo YARA vô nghĩa, family rỗng
+    assert r["family"] == {"name": "", "behavior_type": "", "confidence": "", "sources": []}
+    assert not any("YARA" in u for u in r["unknowns"])
+    assert r["verdict"] == {"label": "benign", "confidence": "medium"}
+
+
+@pytest.mark.parametrize("v,expected", [
+    ("unknown", True), ("N/A", True), (None, True), ("  ", True), ("<luật đã kiểm tra>", True),
+    ("discord-stealer", False), ("rule a { condition: true }", False),
+])
+def test_is_placeholder(v, expected):
+    from agent.react_loop import is_placeholder
+    assert is_placeholder(v) is expected
+
+
+def test_context_prefix_stable_until_trim(tmp_path, cfg):
+    """Không cắt Observation cũ mỗi bước: lần gọi sau phải bắt đầu đúng bằng toàn bộ lần gọi trước."""
+    arc = make_sdist(tmp_path, tmp_path / "EXECUTED")
+    steps = [{"thought": f"đọc {i}", "action": "read_file", "action_input": {"path": f"x{i}.py"}} for i in range(4)]
+    llm = ScriptedLLM(steps + [{"thought": "xong", "action": "final_answer",
+                                "action_input": {"verdict": {"label": "benign", "confidence": "low"}}}])
+    r = ReactAgent(llm, cfg, registry_factory=fake_registry).analyze(arc).report
+    assert r["stats"]["context_trims"] == 0
+    for prev, cur in zip(llm.seen, llm.seen[1:]):
+        assert cur[:len(prev)] == prev
+
+
+def test_context_trim_is_one_shot_and_persistent():
+    class L:
+        num_ctx = 1000  # ngân sách ~1875 ký tự
+    agent = ReactAgent(L(), AgentConfig())
+    big = "Observation (x):\n<data>\n" + "a" * 900 + "\n</data>"
+    msgs = [{"role": "system", "content": "s"}, {"role": "user", "content": "task"}]
+    for _ in range(5):
+        msgs += [{"role": "assistant", "content": "{}"}, {"role": "user", "content": big}]
+    assert agent._trim_context(msgs) is True
+    obs = [m["content"] for m in msgs if m["content"].startswith("Observation")]
+    assert all(o.endswith("(Observation cũ đã rút gọn)") and "</data>" in o for o in obs[:2])
+    assert obs[2:] == [big] * 3
+    snapshot = [dict(m) for m in msgs]
+    agent._trim_context(msgs)               # cắt lần nữa không đổi phần đã rút gọn
+    assert msgs[:6] == snapshot[:6]

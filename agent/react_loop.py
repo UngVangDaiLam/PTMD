@@ -11,6 +11,10 @@ Luồng một lần chạy:
    bước lỗi định dạng có thêm `raw` (nguyên văn phản hồi của mô hình, tối đa RAW_LOG_CHARS ký tự).
 5. final_answer thiếu verdict hợp lệ -> nhắc lại một lần (action "final_answer_invalid" trong log);
    vẫn thiếu thì báo cáo ghi stats.verdict_missing = true thay vì lặng lẽ coi là suspicious.
+6. Tool chưa sẵn sàng (thiếu mô hình ML, chỉ mục fuzzy, bộ mẫu YARA) bị ẩn khỏi prompt; danh sách
+   ghi ở stats.tools_unavailable.
+7. Lịch sử hội thoại chỉ được rút gọn khi ước lượng sắp vượt num_ctx, và rút gọn VĨNH VIỄN (sửa
+   ngay trong messages) để phần đầu prompt giữ nguyên giữa các bước -> Ollama dùng lại KV cache.
 """
 
 from __future__ import annotations
@@ -32,8 +36,18 @@ from tools.safe_extract import ExtractionError, Limits, extracted
 FINAL = "final_answer"
 VERDICTS = {"malicious", "suspicious", "benign"}
 CONFIDENCES = {"high", "medium", "low"}
-KEEP_FULL_OBSERVATIONS = 3     # các Observation cũ hơn bị cắt ngắn để vừa ctx của SLM
+KEEP_FULL_OBSERVATIONS = 3     # khi phải rút gọn: giữ nguyên 3 Observation mới nhất
 OLD_OBSERVATION_CHARS = 400
+CHARS_PER_TOKEN = 2.5          # ước lượng thận trọng (tiếng Việt + JSON tốn token hơn tiếng Anh)
+CTX_FILL = 0.75                # chỉ dùng 75% num_ctx cho lịch sử, phần còn lại cho câu trả lời
+TRIMMED_MARK = "\n... (Observation cũ đã rút gọn)"
+_PLACEHOLDERS = {"", "unknown", "none", "null", "n/a", "na", "không rõ", "chưa rõ", "không có", "-"}
+
+
+def is_placeholder(v: object) -> bool:
+    """Ô mô hình điền cho có ("unknown", "none", "<luật ...>") coi như để trống."""
+    t = str(v or "").strip()
+    return t.lower() in _PLACEHOLDERS or (t.startswith("<") and t.endswith(">") and "\n" not in t)
 RAW_LOG_CHARS = 2000           # lưu nguyên văn phản hồi của mô hình vào log (final_answer, lỗi định dạng)
 
 
@@ -248,9 +262,10 @@ class ReactAgent:
     def _loop(self, root: Path, filename: str, fh, extract_warnings: list[str], sha: str = "") -> dict:
         reg = self.registry_factory(root=root, tool_config=self.cfg.tool_config,
                                     runtime={"_package_sha256": sha})
+        unavailable: dict[str, str] = dict(getattr(reg, "unavailable", {}) or {})
         guard = self.cfg.prompt_injection_guard
         messages: list[dict] = [
-            {"role": "system", "content": prompts.system_prompt(reg.describe())},
+            {"role": "system", "content": prompts.system_prompt(reg.describe(), unavailable)},
             {"role": "user", "content": prompts.task_prompt(filename, guard)},
         ]
         if extract_warnings:
@@ -258,7 +273,8 @@ class ReactAgent:
                 compact({"extract_warnings": extract_warnings[:20]}, 1000, 25), guard)
 
         stats = {"steps": 0, "tool_calls": 0, "tool_errors": 0, "format_errors": 0, "final_retries": 0,
-                 "tokens": 0, "seconds": 0}
+                 "unavailable_calls": 0, "context_trims": 0, "tokens": 0, "seconds": 0,
+                 "tools_unavailable": sorted(unavailable)}
         called_ok: set[str] = set()
         cache: dict[str, str] = {}
         facts: dict = {}
@@ -271,7 +287,9 @@ class ReactAgent:
                 messages.append({"role": "user", "content": prompts.last_step_prompt()})
             t0 = time.perf_counter()
             try:
-                reply = self.llm.chat(self._context(messages))
+                if self._trim_context(messages):
+                    stats["context_trims"] += 1
+                reply = self.llm.chat(messages)
             except Exception as e:  # LLM lỗi mạng/timeout: ghi log rồi dừng
                 self._log(fh, step=step, thought="", action="llm_error", action_input={},
                           observation_summary=f"{type(e).__name__}: {e}", tokens=0,
@@ -316,6 +334,12 @@ class ReactAgent:
                 summary = compact({"note": "đã gọi tool này với cùng tham số; dùng kết quả cũ hoặc làm bước khác"},
                                   500, 5)
                 tool_ms = 0
+            elif act["action"] in unavailable:
+                stats["unavailable_calls"] += 1
+                res = reg.call(act["action"], act["action_input"])
+                tool_ms = res.ms
+                summary = compact(res.output, self.cfg.observation_max_chars, self.cfg.observation_max_lines)
+                cache[key] = summary
             else:
                 stats["tool_calls"] += 1
                 res = reg.call(act["action"], act["action_input"])
@@ -343,20 +367,28 @@ class ReactAgent:
             report["unknowns"].append("agent không trả final_answer trong giới hạn bước")
         return report
 
-    def _context(self, messages: list[dict]) -> list[dict]:
-        """Giữ nguyên system + task; Observation cũ hơn KEEP_FULL_OBSERVATIONS bị cắt ngắn."""
-        obs_idx = [i for i, m in enumerate(messages) if m["role"] == "user" and m["content"].startswith("Observation")]
-        old = set(obs_idx[:-KEEP_FULL_OBSERVATIONS])
-        out = []
-        for i, m in enumerate(messages):
-            if i in old and len(m["content"]) > OLD_OBSERVATION_CHARS:
-                c = m["content"][:OLD_OBSERVATION_CHARS] + "\n... (Observation cũ đã rút gọn)"
-                if "<data>" in c and "</data>" not in c:
-                    c += "\n</data>"
-                out.append({"role": m["role"], "content": c})
-            else:
-                out.append(m)
-        return out
+    def _ctx_budget_chars(self) -> int:
+        return int(int(getattr(self.llm, "num_ctx", 8192) or 8192) * CTX_FILL * CHARS_PER_TOKEN)
+
+    def _trim_context(self, messages: list[dict]) -> bool:
+        """Rút gọn khi lịch sử ước lượng vượt ngân sách ctx. Cắt MỘT LƯỢT mọi Observation cũ
+        (trừ KEEP_FULL_OBSERVATIONS cái mới nhất) và ghi đè vào messages, để các bước sau phần
+        đầu prompt lại ổn định (Ollama dùng lại KV cache). Trả True nếu có cắt."""
+        if sum(len(m["content"]) for m in messages) <= self._ctx_budget_chars():
+            return False
+        obs_idx = [i for i, m in enumerate(messages)
+                   if m["role"] == "user" and m["content"].startswith("Observation")]
+        changed = False
+        for i in obs_idx[:-KEEP_FULL_OBSERVATIONS]:
+            c = messages[i]["content"]
+            if c.endswith(TRIMMED_MARK) or len(c) <= OLD_OBSERVATION_CHARS:
+                continue
+            c = c[:OLD_OBSERVATION_CHARS]
+            if "<data>" in c and "</data>" not in c:
+                c += "\n</data>"
+            messages[i] = {"role": messages[i]["role"], "content": c + TRIMMED_MARK}
+            changed = True
+        return changed
 
     # ----- báo cáo -----
     @staticmethod
@@ -369,6 +401,7 @@ class ReactAgent:
             "yara_rule": "", "yara_test": {"tpr": None, "fpr": None},
             "unknowns": list(unknowns or []),
             "stats": {"steps": 0, "tool_calls": 0, "tool_errors": 0, "format_errors": 0, "final_retries": 0,
+                      "unavailable_calls": 0, "context_trims": 0, "tools_unavailable": [],
                       "verdict_missing": False, "unsupported_claims": 0, "tokens": 0, "seconds": 0,
                       "ram_peak_mb": None, "ram_agent_peak_mb": None, "ram_source": "none",
                       "llm_ram_mb": None, "llm_vram_mb": None},
@@ -398,11 +431,15 @@ class ReactAgent:
         r["verdict"] = {"label": label or "suspicious", "confidence": conf or "low"}
 
         fam = f.get("family") if isinstance(f.get("family"), dict) else {}
+        fam_name = "" if is_placeholder(fam.get("name")) else str(fam.get("name"))
+        fam_type = "" if is_placeholder(fam.get("behavior_type")) else str(fam.get("behavior_type"))
+        fam_conf = str(fam.get("confidence", "")).strip().lower()
         r["family"] = {
-            "name": str(fam.get("name", "")),
-            "behavior_type": str(fam.get("behavior_type", "")),
-            "confidence": str(fam.get("confidence", "")) if str(fam.get("confidence", "")) in CONFIDENCES else "low",
-            "sources": [str(s) for s in fam.get("sources", [])] if isinstance(fam.get("sources"), list) else [],
+            "name": fam_name,
+            "behavior_type": fam_type,
+            "confidence": (fam_conf if fam_conf in CONFIDENCES else "low") if (fam_name or fam_type) else "",
+            "sources": [str(s) for s in fam.get("sources", []) if not is_placeholder(s)]
+            if isinstance(fam.get("sources"), list) else [],
         }
 
         dropped = 0
@@ -433,10 +470,10 @@ class ReactAgent:
                                                  y["tpr"] if y["tpr"] is not None else -1))
             r["yara_rule"] = best["rule"]
             r["yara_test"] = {"tpr": best["tpr"], "fpr": best["fpr"]}
-            proposed = str(f.get("yara_rule") or "").strip()
+            proposed = "" if is_placeholder(f.get("yara_rule")) else str(f.get("yara_rule")).strip()
             if proposed and proposed != best["rule"].strip():
                 unknowns.append("luật YARA trong final_answer khác luật đã kiểm tra; báo cáo dùng luật đã kiểm tra")
-        elif str(f.get("yara_rule") or "").strip():
+        elif not is_placeholder(f.get("yara_rule")):
             unknowns.append("luật YARA mô hình đề xuất chưa được kiểm tra bằng yara_generate_test, không đưa vào báo cáo")
 
         r["unknowns"] = unknowns

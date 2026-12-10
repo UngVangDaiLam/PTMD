@@ -5,6 +5,10 @@ Registry còn làm hai việc an toàn trước khi gọi tool:
 1. Bỏ mọi khoá bắt đầu bằng "_" trong action_input của mô hình (khoá nội bộ như
    `_guarddog_bin`, `_timeout_s` chỉ do cấu hình đặt), rồi mới thêm cấu hình.
 2. Ép `path` nằm trong thư mục gói đã giải nén (chặn `../`, đường dẫn tuyệt đối).
+
+Tool cần dữ liệu dựng trước (mô hình ML, chỉ mục fuzzy, bộ mẫu cho YARA) mà chưa có thì bị
+ẩn khỏi prompt của lần chạy đó (`unavailable`). Mô hình vẫn gọi thì nhận thông báo "chưa sẵn
+sàng", không tính là lỗi tool và không phải bằng chứng.
 """
 
 from __future__ import annotations
@@ -76,6 +80,30 @@ def tool_config_from(cfg: dict) -> dict[str, dict]:
     }
 
 
+def _has_samples(d: object) -> bool:
+    from tools.samples import iter_samples
+    return any(True for _ in iter_samples(Path(str(d))))
+
+
+def readiness(tool_config: dict[str, dict]) -> dict[str, str]:
+    """{tên tool: lý do chưa sẵn sàng}. Chỉ xét tool có cấu hình đường dẫn (lần chạy thật dùng
+    tool_config_from nên luôn có); thiếu cấu hình thì coi là sẵn sàng."""
+    out: dict[str, str] = {}
+    ml = tool_config.get("ml_classify", {}).get("_model_path")
+    if ml and not Path(ml).is_file():
+        out["ml_classify"] = "chưa có mô hình ML (chạy python -m ml.train)"
+    idx = tool_config.get("fuzzy_similarity", {}).get("_index")
+    if idx and not fuzzy.load_index(Path(idx)):
+        out["fuzzy_similarity"] = "chỉ mục fuzzy trống hoặc chưa dựng (python -m tools.fuzzy build)"
+    y = tool_config.get("yara_generate_test", {})
+    if y:
+        if yara_tool.yara is None:
+            out["yara_generate_test"] = "chưa cài yara-python"
+        elif not _has_samples(y.get("_malicious_dir", "")) or not _has_samples(y.get("_benign_dir", "")):
+            out["yara_generate_test"] = "bộ mẫu độc hoặc bộ gói sạch còn trống, không đo được TPR/FPR"
+    return out
+
+
 class PathEscapeError(ValueError):
     pass
 
@@ -103,13 +131,20 @@ class Registry:
     tools: dict[str, ToolSpec] = field(default_factory=lambda: dict(TOOLS))
     tool_config: dict[str, dict] = field(default_factory=dict)  # {tool_name: {"_timeout_s": ..}}
     runtime: dict = field(default_factory=dict)  # thông tin của lần chạy, vd. {"_package_sha256": ...}
+    unavailable: dict[str, str] = field(default_factory=dict)  # {tên tool: lý do}; để trống -> tự kiểm tra
+
+    def __post_init__(self) -> None:
+        if not self.unavailable:
+            self.unavailable = {k: v for k, v in readiness(self.tool_config).items() if k in self.tools}
 
     def names(self) -> list[str]:
-        return list(self.tools)
+        return [n for n in self.tools if n not in self.unavailable]
 
     def describe(self) -> str:
         lines = []
         for t in self.tools.values():
+            if t.name in self.unavailable:
+                continue
             args = ", ".join(f'"{k}": {v}' for k, v in t.input_schema.items())
             lines.append(f"- {t.name}: {t.description}\n  action_input: {{{args}}}")
         return "\n".join(lines)
@@ -119,6 +154,10 @@ class Registry:
         spec = self.tools.get(name)
         if spec is None:
             return ToolResult(False, {"error": f"tool '{name}' không có trong allowlist: {self.names()}"}, 0)
+        if name in self.unavailable:
+            return ToolResult(False, {"unavailable": f"tool '{name}' chưa sẵn sàng trong lần chạy này: "
+                                                     f"{self.unavailable[name]}. Đây KHÔNG phải bằng chứng lành "
+                                                     "hay độc; đừng gọi lại, dùng tool khác."}, 0)
         if action_input is None:
             action_input = {}
         if not isinstance(action_input, dict):

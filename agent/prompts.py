@@ -81,8 +81,14 @@ def observation_prompt(observation_json: str, guard: bool = True) -> str:
     return f"Observation ({DATA_NOTICE}):\n{wrap_data(observation_json)}"
 
 
-def last_step_prompt() -> str:
-    return "Đây là bước cuối cùng. Bắt buộc trả action \"final_answer\" với báo cáo theo schema ngay bây giờ."
+def last_step_prompt(steps_left: int = 1) -> str:
+    return (f"Còn {steps_left} bước. Bắt buộc trả action \"final_answer\" với báo cáo theo schema ngay bây giờ, "
+            "có \"verdict\": {\"label\": ..., \"confidence\": ...}.")
+
+
+def scan_nudge_prompt() -> str:
+    return ("Lưu ý: chưa gọi guarddog_scan hay semgrep_scan. Đọc từng đoạn file không thay được việc quét; "
+            "gọi guarddog_scan và semgrep_scan với {\"path\": \".\"} trước khi đọc thêm.")
 
 
 def final_retry_prompt(reason: str) -> str:

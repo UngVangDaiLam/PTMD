@@ -206,7 +206,7 @@ def test_semgrep_summarize(tmp_path):
 
 
 def test_semgrep_missing_binary(tmp_path, monkeypatch):
-    monkeypatch.setattr(semgrep_tool.shutil, "which", lambda _: None)
+    monkeypatch.setattr(semgrep_tool.shutil, "which", lambda *a, **k: None)
     assert "error" in semgrep_tool.run({"path": str(tmp_path)})
 
 

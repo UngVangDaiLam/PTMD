@@ -9,6 +9,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 NAME = "semgrep_scan"
@@ -66,11 +67,17 @@ def summarize(raw: dict, root: Path, max_per_rule: int = MAX_FINDINGS_PER_RULE) 
     return {"total_findings": sum(x["count"] for x in rules), "rules": rules, "errors": errors}
 
 
+def find_exe(name: str) -> str | None:
+    """Tìm lệnh trên PATH; không thấy thì tìm cạnh trình Python đang chạy (thư mục bin của venv),
+    để chạy được cả khi gọi .venv/bin/python mà chưa `source .venv/bin/activate`."""
+    return shutil.which(name) or shutil.which(name, path=str(Path(sys.executable).parent))
+
+
 def run(input: dict) -> dict:
     path = Path(input.get("path", "."))
     if not path.exists():
         return {"error": f"không tồn tại: {input.get('path')}"}
-    exe = input.get("_semgrep_bin") or shutil.which("semgrep")
+    exe = input.get("_semgrep_bin") or find_exe("semgrep")
     if not exe:
         return {"error": "không tìm thấy lệnh semgrep (pip install semgrep trong VM)"}
     configs = input.get("_configs") or [str(DEFAULT_RULES)]

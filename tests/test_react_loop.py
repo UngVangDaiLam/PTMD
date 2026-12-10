@@ -150,7 +150,7 @@ def test_guarddog_summarize(tmp_path):
 
 
 def test_guarddog_missing_binary(tmp_path, monkeypatch):
-    monkeypatch.setattr(guarddog_tool.shutil, "which", lambda _: None)
+    monkeypatch.setattr(guarddog_tool.shutil, "which", lambda *a, **k: None)
     assert "error" in guarddog_tool.run({"path": str(tmp_path)})
 
 
@@ -335,7 +335,7 @@ def test_normalize_verdict(v, expected):
 def test_empty_final_answer_gets_one_retry(tmp_path, cfg):
     arc = make_sdist(tmp_path, tmp_path / "M")
     llm = ScriptedLLM([
-        {"thought": "", "action": "read_metadata", "action_input": {}},
+        {"thought": "", "action": "guarddog_scan", "action_input": {}},
         {"thought": "xong", "action": "final_answer", "action_input": {}},          # rỗng như lần chạy six
         {"thought": "", "action": "final_answer", "action_input": GOOD_FINAL},
     ])
@@ -345,7 +345,7 @@ def test_empty_final_answer_gets_one_retry(tmp_path, cfg):
     assert r["stats"]["final_retries"] == 1 and r["stats"]["verdict_missing"] is False
     assert "final_answer vừa rồi không dùng được" in llm.seen[-1][-1]["content"]
     log = read_log(res.log_path)
-    assert [x["action"] for x in log] == ["read_metadata", "final_answer_invalid", "final_answer"]
+    assert [x["action"] for x in log] == ["guarddog_scan", "final_answer_invalid", "final_answer"]
     assert '"action_input": {}' in log[1]["raw"].replace('"action_input":{}', '"action_input": {}')
     assert log[2]["observation_summary"] == "báo cáo lấy từ: action_input"
 
@@ -367,7 +367,8 @@ def test_top_level_report_is_used(tmp_path, cfg):
     llm = ScriptedLLM([{"thought": "", "action": "final_answer", "action_input": {},
                         "verdict": {"label": "benign", "confidence": "medium"}}])
     r = ReactAgent(llm, cfg, registry_factory=fake_registry).analyze(arc).report
-    assert r["verdict"] == {"label": "benign", "confidence": "medium"}
+    # chưa chạy tool quét nào nên benign bị hạ xuống low
+    assert r["verdict"] == {"label": "benign", "confidence": "low"}
     assert r["stats"]["final_retries"] == 0 and r["stats"]["verdict_missing"] is False
 
 
@@ -379,7 +380,8 @@ def test_react_max_steps(tmp_path, cfg):
     res = ReactAgent(llm, cfg, registry_factory=fake_registry).analyze(arc)
     assert res.report["stats"]["steps"] == 3
     assert any("final_answer" in u for u in res.report["unknowns"])
-    assert "bước cuối" in llm.seen[-1][-1]["content"]
+    assert "Còn 1 bước" in llm.seen[-1][-1]["content"]
+    assert any("Còn 2 bước" in m["content"] for m in llm.seen[-1])
     assert len(read_log(res.log_path)) == 3
 
 
@@ -456,7 +458,8 @@ def test_loop_reports_unavailable_tools(tmp_path, cfg):
     # ô "unknown" coi như trống: không có cảnh báo YARA vô nghĩa, family rỗng
     assert r["family"] == {"name": "", "behavior_type": "", "confidence": "", "sources": []}
     assert not any("YARA" in u for u in r["unknowns"])
-    assert r["verdict"] == {"label": "benign", "confidence": "medium"}
+    assert r["verdict"] == {"label": "benign", "confidence": "low"}     # không có tool quét nào chạy
+    assert any("guarddog_scan và semgrep_scan" in u for u in r["unknowns"])
 
 
 @pytest.mark.parametrize("v,expected", [
@@ -495,3 +498,47 @@ def test_context_trim_is_one_shot_and_persistent():
     snapshot = [dict(m) for m in msgs]
     agent._trim_context(msgs)               # cắt lần nữa không đổi phần đã rút gọn
     assert msgs[:6] == snapshot[:6]
+
+
+# ---------------- chống SLM sa đà (lần chạy six với 3b đọc six.py 8 lần) ----------------
+
+def test_read_file_cap_and_scan_nudge(tmp_path, cfg):
+    cfg.max_steps = 8
+    arc = make_sdist(tmp_path, tmp_path / "M")
+    reads = [{"thought": "", "action": "read_file", "action_input": {"path": "reqeusts-0.0.1/setup.py",
+                                                                     "start_line": i}} for i in range(1, 6)]
+    llm = ScriptedLLM(reads + [{"thought": "", "action": "guarddog_scan", "action_input": {"path": "."}},
+                               {"thought": "", "action": "final_answer", "action_input": GOOD_FINAL}])
+    r = ReactAgent(llm, cfg, registry_factory=fake_registry).analyze(arc).report
+    assert r["stats"]["read_file_capped"] == 2          # lượt 4 và 5 bị chặn, không gọi tool
+    assert r["stats"]["tool_calls"] == 4                # 3 read_file + guarddog
+    assert r["stats"]["scan_nudges"] == 1
+    joined = "\n".join(m["content"] for m in llm.seen[-1])
+    assert joined.count("chưa gọi guarddog_scan hay semgrep_scan") == 1
+    assert "đã dùng hết 3 lượt read_file" in joined
+    assert r["verdict"] == {"label": "benign", "confidence": "high"}   # guarddog đã chạy -> giữ high
+
+
+def test_retry_still_possible_near_last_step(tmp_path, cfg):
+    cfg.max_steps = 3
+    arc = make_sdist(tmp_path, tmp_path / "M")
+    llm = ScriptedLLM([
+        {"thought": "", "action": "guarddog_scan", "action_input": {}},
+        {"thought": "", "action": "final_answer", "action_input": {"verdict": {"label": "unknown"}}},
+        {"thought": "", "action": "final_answer", "action_input": GOOD_FINAL},
+    ])
+    r = ReactAgent(llm, cfg, registry_factory=fake_registry).analyze(arc).report
+    assert r["stats"]["final_retries"] == 1 and r["stats"]["verdict_missing"] is False
+    assert r["verdict"]["label"] == "benign"
+
+
+def test_find_exe_falls_back_to_venv_bin(monkeypatch, tmp_path):
+    import sys
+    from tools import semgrep_tool
+    calls = []
+    def which(name, path=None):
+        calls.append(path)
+        return f"{path}/{name}" if path else None
+    monkeypatch.setattr(semgrep_tool.shutil, "which", which)
+    assert semgrep_tool.find_exe("semgrep") == f"{Path(sys.executable).parent}/semgrep"
+    assert calls == [None, str(Path(sys.executable).parent)]

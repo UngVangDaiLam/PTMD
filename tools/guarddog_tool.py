@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 NAME = "guarddog_scan"
@@ -80,11 +81,17 @@ def summarize(raw: dict, root: Path, max_per_rule: int = MAX_FINDINGS_PER_RULE) 
     }
 
 
+def find_exe(name: str) -> str | None:
+    """Tìm lệnh trên PATH; không thấy thì tìm cạnh trình Python đang chạy (thư mục bin của venv),
+    để chạy được cả khi gọi .venv/bin/python mà chưa `source .venv/bin/activate`."""
+    return shutil.which(name) or shutil.which(name, path=str(Path(sys.executable).parent))
+
+
 def run(input: dict) -> dict:
     path = Path(input.get("path", "."))
     if not path.exists():
         return {"error": f"không tồn tại: {input.get('path')}"}
-    exe = input.get("_guarddog_bin") or shutil.which("guarddog")
+    exe = input.get("_guarddog_bin") or find_exe("guarddog")
     if not exe:
         return {"error": "không tìm thấy lệnh guarddog (pip install guarddog trong VM)"}
     timeout = int(input.get("_timeout_s", DEFAULT_TIMEOUT_S))

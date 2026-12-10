@@ -13,7 +13,10 @@ Luồng một lần chạy:
    vẫn thiếu thì báo cáo ghi stats.verdict_missing = true thay vì lặng lẽ coi là suspicious.
 6. Tool chưa sẵn sàng (thiếu mô hình ML, chỉ mục fuzzy, bộ mẫu YARA) bị ẩn khỏi prompt; danh sách
    ghi ở stats.tools_unavailable.
-7. Lịch sử hội thoại chỉ được rút gọn khi ước lượng sắp vượt num_ctx, và rút gọn VĨNH VIỄN (sửa
+7. Chống SLM sa đà: read_file tối đa `max_read_file` lần; sau SCAN_NUDGE_AFTER bước mà chưa thử
+   guarddog_scan/semgrep_scan thì nhắc; thông báo "sắp hết bước" từ bước áp chót để còn chỗ nhắc lại
+   final_answer.
+8. Lịch sử hội thoại chỉ được rút gọn khi ước lượng sắp vượt num_ctx, và rút gọn VĨNH VIỄN (sửa
    ngay trong messages) để phần đầu prompt giữ nguyên giữa các bước -> Ollama dùng lại KV cache.
 """
 
@@ -48,6 +51,8 @@ def is_placeholder(v: object) -> bool:
     """Ô mô hình điền cho có ("unknown", "none", "<luật ...>") coi như để trống."""
     t = str(v or "").strip()
     return t.lower() in _PLACEHOLDERS or (t.startswith("<") and t.endswith(">") and "\n" not in t)
+SCANNERS = ("guarddog_scan", "semgrep_scan")
+SCAN_NUDGE_AFTER = 3           # sau bước này mà chưa thử tool quét nào thì nhắc
 RAW_LOG_CHARS = 2000           # lưu nguyên văn phản hồi của mô hình vào log (final_answer, lỗi định dạng)
 
 
@@ -175,6 +180,7 @@ def compact(obj: object, max_chars: int, max_lines: int) -> str:
 @dataclass
 class AgentConfig:
     max_steps: int = 12
+    max_read_file: int = 3
     observation_max_chars: int = 2000
     observation_max_lines: int = 40
     prompt_injection_guard: bool = True
@@ -194,6 +200,7 @@ class AgentConfig:
         tr = cfg.get("extract", {}).get("temp_root")
         return cls(
             max_steps=int(a.get("max_steps", 12)),
+            max_read_file=int(a.get("max_read_file", 3)),
             observation_max_chars=int(a.get("observation_max_chars", 2000)),
             observation_max_lines=int(a.get("observation_max_lines", 40)),
             prompt_injection_guard=bool(a.get("prompt_injection_guard", True)),
@@ -273,9 +280,12 @@ class ReactAgent:
                 compact({"extract_warnings": extract_warnings[:20]}, 1000, 25), guard)
 
         stats = {"steps": 0, "tool_calls": 0, "tool_errors": 0, "format_errors": 0, "final_retries": 0,
-                 "unavailable_calls": 0, "context_trims": 0, "tokens": 0, "seconds": 0,
+                 "unavailable_calls": 0, "context_trims": 0, "read_file_capped": 0, "scan_nudges": 0,
+                 "tokens": 0, "seconds": 0,
                  "tools_unavailable": sorted(unavailable)}
         called_ok: set[str] = set()
+        attempted: set[str] = set()
+        read_file_calls = 0
         cache: dict[str, str] = {}
         facts: dict = {}
         yara_runs: list[dict] = []
@@ -283,8 +293,10 @@ class ReactAgent:
 
         for step in range(1, self.cfg.max_steps + 1):
             stats["steps"] = step
-            if step == self.cfg.max_steps:
-                messages.append({"role": "user", "content": prompts.last_step_prompt()})
+            # Báo sắp hết bước từ bước áp chót: nếu final_answer lỗi vẫn còn một bước để nhắc lại.
+            if step >= self.cfg.max_steps - 1 and messages[-1]["role"] == "user" \
+                    and not messages[-1]["content"].startswith("final_answer vừa rồi"):
+                messages.append({"role": "user", "content": prompts.last_step_prompt(self.cfg.max_steps - step + 1)})
             t0 = time.perf_counter()
             try:
                 if self._trim_context(messages):
@@ -334,6 +346,11 @@ class ReactAgent:
                 summary = compact({"note": "đã gọi tool này với cùng tham số; dùng kết quả cũ hoặc làm bước khác"},
                                   500, 5)
                 tool_ms = 0
+            elif act["action"] == "read_file" and read_file_calls >= self.cfg.max_read_file:
+                stats["read_file_capped"] += 1
+                summary = compact({"note": f"đã dùng hết {self.cfg.max_read_file} lượt read_file. Đừng đọc tiếp; "
+                                           "dùng guarddog_scan/semgrep_scan hoặc trả final_answer."}, 500, 5)
+                tool_ms = 0
             elif act["action"] in unavailable:
                 stats["unavailable_calls"] += 1
                 res = reg.call(act["action"], act["action_input"])
@@ -342,6 +359,9 @@ class ReactAgent:
                 cache[key] = summary
             else:
                 stats["tool_calls"] += 1
+                attempted.add(act["action"])
+                if act["action"] == "read_file":
+                    read_file_calls += 1
                 res = reg.call(act["action"], act["action_input"])
                 tool_ms = res.ms
                 if res.ok:
@@ -356,7 +376,12 @@ class ReactAgent:
                     stats["tool_errors"] += 1
                 summary = compact(res.output, self.cfg.observation_max_chars, self.cfg.observation_max_lines)
                 cache[key] = summary
-            messages.append({"role": "user", "content": prompts.observation_prompt(summary, guard)})
+            obs = prompts.observation_prompt(summary, guard)
+            if step >= SCAN_NUDGE_AFTER and stats["scan_nudges"] == 0 and not attempted & set(SCANNERS) \
+                    and any(t in reg.names() for t in SCANNERS):
+                stats["scan_nudges"] += 1
+                obs += "\n" + prompts.scan_nudge_prompt()
+            messages.append({"role": "user", "content": obs})
             self._log(fh, step=step, thought=act["thought"], action=act["action"], action_input=act["action_input"],
                       observation_summary=summary, tokens=reply.tokens,
                       ms=int((time.perf_counter() - t0) * 1000), tool_ms=tool_ms)
@@ -428,7 +453,12 @@ class ReactAgent:
             r["stats"]["verdict_missing"] = True
             raw_v = json.dumps(f.get("verdict"), ensure_ascii=False, default=str)[:120] if f else "không có báo cáo"
             unknowns.append(f"mô hình không trả verdict hợp lệ ({raw_v}); verdict suspicious/low là giá trị mặc định")
-        r["verdict"] = {"label": label or "suspicious", "confidence": conf or "low"}
+        conf = conf or "low"
+        if label == "benign" and not called_ok & set(SCANNERS) and conf != "low":
+            conf = "low"
+            unknowns.append("kết luận benign nhưng guarddog_scan và semgrep_scan đều không chạy thành công; "
+                            "mức tin cậy hạ xuống low")
+        r["verdict"] = {"label": label or "suspicious", "confidence": conf}
 
         fam = f.get("family") if isinstance(f.get("family"), dict) else {}
         fam_name = "" if is_placeholder(fam.get("name")) else str(fam.get("name"))

@@ -45,6 +45,10 @@ Các trường `stats` khác cần để ý khi chấm điểm:
 | `tools_unavailable` | Tool bị ẩn trong lần chạy vì thiếu dữ liệu (chưa train ML, chưa dựng chỉ mục fuzzy, bộ mẫu YARA trống). Các lần chạy cần so sánh phải có cùng danh sách này |
 | `unavailable_calls` | Số lần mô hình vẫn gọi tool bị ẩn (không tính vào `tool_calls` / `tool_errors`) |
 | `context_trims` | Số lần lịch sử bị rút gọn vì sắp vượt `num_ctx` |
+| `read_file_capped` | Số lần `read_file` bị chặn vì vượt `agent.max_read_file` (mặc định 3) |
+| `scan_nudges` | 1 nếu agent phải nhắc mô hình gọi `guarddog_scan` / `semgrep_scan` |
+
+Kết luận `benign` mà không có `guarddog_scan` hay `semgrep_scan` nào chạy thành công bị hạ mức tin cậy xuống `low`.
 
 Kiểm tra key và kết nối VirusTotal / OTX / OSV / PyPI bằng hash và tên gói công khai (không gửi file):
 

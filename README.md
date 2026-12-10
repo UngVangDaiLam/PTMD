@@ -68,6 +68,7 @@ Các trường `stats` khác cần để ý khi chấm điểm:
 | `forced_final` | `true` nếu hết bước mà chưa có `final_answer`, agent thêm một lượt gọi chỉ để lấy báo cáo (không chạy tool). Bước này ghi trong log với số bước = `steps + 1` |
 | `llm_errors` | Số lần gọi Ollama bị lỗi hoặc quá thời gian (`llm.timeout_s`). Sau lỗi, agent vẫn thử một lượt buộc `final_answer` từ những gì đã có |
 | `iocs_repaired` | Số IOC trong báo cáo bị mô hình chép từ Observation đã cắt cụt và được khôi phục về giá trị đầy đủ có trong output gốc của tool. IOC không khôi phục được thì ghi vào `unknowns` |
+| `degenerate_replies` | Số lần mô hình trả phản hồi bị lặp (vd. chuỗi hex lặp trong luật YARA) hoặc bị cắt vì chạm `llm.num_predict`. Phản hồi đó bị loại khỏi lịch sử; 2 lần không đọc được liên tiếp thì agent dừng sớm (`early_stop`) và chuyển sang lượt buộc `final_answer` |
 
 Kết luận `benign` mà không có `guarddog_scan` hay `semgrep_scan` nào chạy thành công bị hạ mức tin cậy xuống `low`.
 

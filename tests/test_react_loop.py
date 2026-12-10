@@ -773,3 +773,58 @@ def test_prompt_language_and_behavior_types():
     sp = prompts.system_prompt("- read_metadata: x")
     assert "TIẾNG VIỆT" in sp and "dependency_confusion_beacon: chỉ gửi thông tin cơ bản" in sp
     assert "NGUYÊN VẸN" in sp
+
+
+# ---------------- phản hồi lặp/bị cắt (luật YARA hex lặp) ----------------
+
+HEX_LOOP = ('{"thought": "tạo luật YARA", "action": "yara_generate_test", "action_input": {"rule": "rule x { strings: $a = { '
+            + "F4 8B 55 10 8B 4D FC 8B 45 F8 8B 45 " * 60)
+
+
+def test_is_degenerate():
+    from agent.react_loop import is_degenerate
+    assert is_degenerate(HEX_LOOP)
+    assert is_degenerate('{"thought": "x"', "length")
+    assert not is_degenerate('{"thought": "ok", "action": "read_metadata", "action_input": {"path": "."}}')
+    assert not is_degenerate("x" * 50 + "abc" * 10, "stop")
+
+
+def test_degenerate_replies_dropped_then_forced_final(tmp_path, cfg):
+    arc = make_sdist(tmp_path, tmp_path / "M")
+    cfg.max_steps = 8
+    llm = ScriptedLLM([{"thought": "", "action": "read_metadata", "action_input": {"path": "."}},
+                       HEX_LOOP, HEX_LOOP,
+                       {"thought": "", "action": "final_answer",
+                        "action_input": {"verdict": {"label": "malicious", "confidence": "medium"}}}])
+    res = ReactAgent(llm, cfg, registry_factory=fake_registry).analyze(arc)
+    s = res.report["stats"]
+    assert s["degenerate_replies"] == 2 and s["early_stop"] is True and s["forced_final"] is True
+    assert res.report["verdict"]["label"] == "malicious"
+    # đoạn hex lặp không được đưa lại vào lịch sử gửi mô hình
+    assert all("F4 8B 55 10 8B 4D FC" not in m["content"] for m in llm.seen[-1])
+    assert "bị lặp" in llm.seen[2][-1]["content"]
+    assert [d["action"] for d in read_log(res.log_path)] == ["read_metadata", "parse_error", "parse_error", "final_answer"]
+
+
+def test_single_parse_error_still_retries(tmp_path, cfg):
+    arc = make_sdist(tmp_path, tmp_path / "M")
+    llm = ScriptedLLM(["không phải json",
+                       {"thought": "", "action": "final_answer",
+                        "action_input": {"verdict": {"label": "malicious", "confidence": "high"}}}])
+    res = ReactAgent(llm, cfg, registry_factory=fake_registry).analyze(arc)
+    assert res.report["stats"]["early_stop"] is False and res.report["stats"]["forced_final"] is False
+    assert "không phải json" in llm.seen[1][-2]["content"]   # phản hồi lỗi thường vẫn giữ để mô hình tự sửa
+
+
+def test_ollama_done_reason_and_repeat_penalty(monkeypatch):
+    from agent import llm as llm_mod
+    sent = {}
+
+    class R:
+        def raise_for_status(self): pass
+        def json(self): return {"message": {"content": "{}"}, "done_reason": "length"}
+
+    monkeypatch.setattr(llm_mod.requests, "post", lambda url, json=None, timeout=None: sent.update(json=json) or R())
+    c = llm_mod.OllamaClient.from_config({"llm": {"repeat_penalty": 1.15}})
+    assert c.chat([{"role": "user", "content": "hi"}]).done_reason == "length"
+    assert sent["json"]["options"]["repeat_penalty"] == 1.15

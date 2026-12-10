@@ -211,6 +211,18 @@ def _cut(s: str, n: int) -> str:
     return s[:n]
 
 
+def is_degenerate(text: str, done_reason: str = "") -> bool:
+    """Phản hồi hỏng kiểu SLM hay gặp: bị cắt vì chạm num_predict, hoặc lặp đi lặp lại một đoạn
+    (vd. chuỗi hex 'F4 8B 55 10 ...' trong luật YARA). Lặp: đoạn 40 ký tự cuối xuất hiện ≥ 4 lần."""
+    if done_reason == "length":
+        return True
+    t = text.rstrip()
+    if len(t) < 400:
+        return False
+    tail = t[-40:]
+    return t.count(tail) >= 4 or len(set(t[-300:].split())) <= 12
+
+
 def compact(obj: object, max_chars: int, max_lines: int) -> str:
     """Rút gọn output tool trước khi đưa lại cho SLM: mỗi khoá cấp 1 một dòng JSON gọn
     (tiết kiệm token hơn indent), mỗi dòng tối đa nửa ngân sách, rồi giới hạn dòng/ký tự."""
@@ -345,6 +357,7 @@ class ReactAgent:
         stats = {"steps": 0, "tool_calls": 0, "tool_errors": 0, "format_errors": 0, "final_retries": 0,
                  "unavailable_calls": 0, "context_trims": 0, "read_file_capped": 0, "scan_nudges": 0,
                  "duplicate_calls": 0, "early_stop": False, "forced_final": False, "llm_errors": 0,
+                 "degenerate_replies": 0,
                  "tokens": 0, "seconds": 0,
                  "tools_unavailable": sorted(unavailable)}
         called_ok: set[str] = set()
@@ -352,6 +365,7 @@ class ReactAgent:
         read_file_calls = 0
         dup_streak = 0
         llm_failed = False
+        parse_streak = 0
         cache: dict[str, str] = {}
         facts: dict = {}
         seen_iocs: set[str] = set()
@@ -379,18 +393,35 @@ class ReactAgent:
                 llm_failed = True
                 break
             stats["tokens"] += reply.tokens
-            messages.append({"role": "assistant", "content": reply.content})
 
             try:
                 act = parse_action(reply.content)
             except ValueError as e:
                 stats["format_errors"] += 1
-                obs = prompts.format_error_prompt(str(e))
+                parse_streak += 1
+                degenerate = is_degenerate(reply.content, getattr(reply, "done_reason", ""))
+                if degenerate:
+                    # Không giữ đoạn lặp trong lịch sử: temperature=0 nên mô hình sẽ chép lại y hệt.
+                    stats["degenerate_replies"] += 1
+                    messages.append({"role": "assistant",
+                                     "content": "(phản hồi bị lặp hoặc quá dài, đã bị cắt và loại bỏ)"})
+                    obs = prompts.degenerate_reply_prompt()
+                else:
+                    messages.append({"role": "assistant", "content": reply.content})
+                    obs = prompts.format_error_prompt(str(e))
                 messages.append({"role": "user", "content": obs})
                 self._log(fh, step=step, thought="", action="parse_error", action_input={},
-                          observation_summary=str(e), tokens=reply.tokens,
-                          ms=int((time.perf_counter() - t0) * 1000), raw=reply.content[:RAW_LOG_CHARS])
+                          observation_summary=f"{e}" + ("; phản hồi bị lặp/cắt" if degenerate else ""),
+                          tokens=reply.tokens, ms=int((time.perf_counter() - t0) * 1000),
+                          raw=reply.content[:RAW_LOG_CHARS])
+                if parse_streak >= 2:
+                    # 2 lần liền không đọc được: thử thêm cũng tốn ~7 phút/lần với 7b trên CPU.
+                    # Chuyển sang lượt buộc final_answer ngắn gọn.
+                    stats["early_stop"] = True
+                    break
                 continue
+            parse_streak = 0
+            messages.append({"role": "assistant", "content": reply.content})
 
             if act["action"] == FINAL:
                 report, found = extract_report(act)

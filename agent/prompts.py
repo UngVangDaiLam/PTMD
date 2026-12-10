@@ -55,9 +55,11 @@ Quy tắc:
    - dependency_confusion_beacon: chỉ gửi thông tin cơ bản (hostname, username, đường dẫn, IP) về máy tác giả, không làm gì thêm.
    - other: hành vi độc khác.
    family.name là tên họ/chiến dịch (nếu biết), KHÔNG điền tên nhãn behavior_type vào family.name.
-8. IOC: chép NGUYÊN VẸN giá trị (URL, webhook, IP, tên miền) như trong Observation; không tóm tắt, không thêm chữ.
+8. Luật YARA (yara_generate_test): ngắn gọn, tối đa 6 chuỗi; ưu tiên chuỗi văn bản (IOC, tên hàm, lời gọi đặc trưng);
+   chuỗi hex tối đa 16 byte; không bao giờ lặp lại một mẫu byte. final_answer cũng phải ngắn (≤ 5 behaviors, ≤ 10 iocs).
+9. IOC: chép NGUYÊN VẸN giá trị (URL, webhook, IP, tên miền) như trong Observation; không tóm tắt, không thêm chữ.
    Nếu Observation chỉ có một phần giá trị thì dùng read_file đọc đúng dòng đó để lấy đủ.
-9. ATT&CK thường gặp: T1195.002 (chuỗi cung ứng), T1059.006 (Python), T1552.001 (đọc credential trong file), T1041/T1567 (gửi dữ liệu ra ngoài), T1105 (tải công cụ), T1027 (làm rối).
+10. ATT&CK thường gặp: T1195.002 (chuỗi cung ứng), T1059.006 (Python), T1552.001 (đọc credential trong file), T1041/T1567 (gửi dữ liệu ra ngoài), T1105 (tải công cụ), T1027 (làm rối).
 
 Schema báo cáo final_answer:
 {schema}
@@ -101,7 +103,8 @@ def last_step_prompt(steps_left: int = 1) -> str:
 def forced_final_prompt() -> str:
     return ("Đã hết bước, không được gọi thêm tool nào. Chỉ trả action \"final_answer\" với báo cáo theo schema, "
             "dựa trên các Observation đã có; bắt buộc có \"verdict\": {\"label\": \"malicious|suspicious|benign\", "
-            "\"confidence\": \"high|medium|low\"}.")
+            "\"confidence\": \"high|medium|low\"}. Viết NGẮN: tối đa 5 behaviors, 10 iocs; yara_rule chỉ điền "
+            "luật đã chạy yara_generate_test, nếu không thì để chuỗi rỗng.")
 
 
 def scan_nudge_prompt() -> str:
@@ -113,6 +116,13 @@ def final_retry_prompt(reason: str) -> str:
     return (f"final_answer vừa rồi không dùng được: {reason}. Trả lại action \"final_answer\" với action_input "
             "là OBJECT báo cáo theo schema, bắt buộc có \"verdict\": {\"label\": \"malicious|suspicious|benign\", "
             "\"confidence\": \"high|medium|low\"}.")
+
+
+def degenerate_reply_prompt() -> str:
+    return ("Phản hồi trước bị lặp đi lặp lại hoặc quá dài nên bị cắt, không dùng được. KHÔNG viết lại nội dung đó. "
+            "Trả ĐÚNG MỘT object JSON ngắn (thought, action, action_input). Nếu viết luật YARA: tối đa 6 chuỗi, "
+            "ưu tiên chuỗi văn bản (IOC, tên hàm), mỗi chuỗi hex tối đa 16 byte, không lặp. "
+            "Nếu đã đủ bằng chứng thì trả final_answer ngắn gọn, để yara_rule là chuỗi rỗng.")
 
 
 def format_error_prompt(err: str) -> str:

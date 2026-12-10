@@ -17,6 +17,7 @@ class LLMReply:
     content: str
     prompt_tokens: int = 0
     completion_tokens: int = 0
+    done_reason: str = ""          # Ollama: "stop" (xong) hoặc "length" (chạm num_predict, bị cắt)
 
     @property
     def tokens(self) -> int:
@@ -32,7 +33,7 @@ class LLM(Protocol):
 class OllamaClient:
     def __init__(self, model: str = "qwen2.5:7b", host: str | None = None, temperature: float = 0,
                  num_ctx: int = 8192, timeout_s: int = 600, json_mode: bool = True,
-                 num_predict: int | None = 1024) -> None:
+                 num_predict: int | None = 1024, repeat_penalty: float | None = None) -> None:
         self.model = model
         self.host = (host or os.environ.get("OLLAMA_HOST") or "http://127.0.0.1:11434").rstrip("/")
         self.temperature = temperature
@@ -41,6 +42,7 @@ class OllamaClient:
         self.json_mode = json_mode
         # giới hạn token sinh mỗi lượt: SLM đôi khi sinh lặp không dừng tới khi hết timeout
         self.num_predict = num_predict
+        self.repeat_penalty = repeat_penalty
 
     def chat(self, messages: list[dict]) -> LLMReply:
         body: dict = {
@@ -51,6 +53,8 @@ class OllamaClient:
         }
         if self.num_predict:
             body["options"]["num_predict"] = int(self.num_predict)
+        if self.repeat_penalty:
+            body["options"]["repeat_penalty"] = float(self.repeat_penalty)
         if self.json_mode:
             body["format"] = "json"
         r = requests.post(f"{self.host}/api/chat", json=body, timeout=self.timeout_s)
@@ -60,6 +64,7 @@ class OllamaClient:
             content=data.get("message", {}).get("content", ""),
             prompt_tokens=int(data.get("prompt_eval_count", 0) or 0),
             completion_tokens=int(data.get("eval_count", 0) or 0),
+            done_reason=str(data.get("done_reason", "") or ""),
         )
 
     def memory_usage(self) -> dict | None:
@@ -93,4 +98,5 @@ class OllamaClient:
             json_mode=llm.get("format", "json") == "json",
             num_predict=llm.get("num_predict", 1024),
             timeout_s=int(llm.get("timeout_s", 600)),
+            repeat_penalty=llm.get("repeat_penalty"),
         )

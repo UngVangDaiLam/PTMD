@@ -69,6 +69,8 @@ Các trường `stats` khác cần để ý khi chấm điểm:
 | `llm_errors` | Số lần gọi Ollama bị lỗi hoặc quá thời gian (`llm.timeout_s`). Sau lỗi, agent vẫn thử một lượt buộc `final_answer` từ những gì đã có |
 | `iocs_repaired` | Số IOC trong báo cáo bị mô hình chép từ Observation đã cắt cụt và được khôi phục về giá trị đầy đủ có trong output gốc của tool. IOC không khôi phục được thì ghi vào `unknowns` |
 | `degenerate_replies` | Số lần mô hình trả phản hồi bị lặp (vd. chuỗi hex lặp trong luật YARA) hoặc bị cắt vì chạm `llm.num_predict`. Phản hồi đó bị loại khỏi lịch sử; 2 lần không đọc được liên tiếp thì agent dừng sớm (`early_stop`) và chuyển sang lượt buộc `final_answer` |
+| `evidence_fixed` | Số nhận định có `evidence.tool` được chuẩn hoá (vd. mô hình ghi `"Semgrep"` → `semgrep_scan`, `"OSV"` → `hash_lookup`), hoặc được quy về `read_file` vì file trích dẫn là file `read_file` đã đọc (tên mô hình ghi giữ ở `evidence.tool_claimed`). Khi chấm có thể lọc riêng các nhận định này |
+| `package_subdir` | Thư mục con chứa gói thật bên trong file mẫu (vd. `tmp/tmpXXXX/<gói>/<gói>-<ver>` của DataDog); agent dùng thư mục này làm gốc |
 
 Kết luận `benign` mà không có `guarddog_scan` hay `semgrep_scan` nào chạy thành công bị hạ mức tin cậy xuống `low`.
 

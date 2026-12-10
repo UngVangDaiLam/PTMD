@@ -33,7 +33,7 @@ from pathlib import Path
 from agent import prompts
 from agent.llm import LLM
 from agent.memory import PeakMemory, llm_memory
-from tools.registry import Registry
+from tools.registry import TOOLS, Registry
 from tools.safe_extract import ExtractionError, Limits, extracted, package_root
 
 FINAL = "final_answer"
@@ -211,6 +211,38 @@ def _cut(s: str, n: int) -> str:
     return s[:n]
 
 
+# Mô hình hay ghi tên dịch vụ/công cụ gốc thay vì tên tool trong allowlist ("Semgrep", "OSV"...).
+TOOL_ALIASES = {
+    "semgrep": "semgrep_scan", "guarddog": "guarddog_scan", "metadata": "read_metadata",
+    "setup.py": "read_metadata", "pkg-info": "read_metadata", "readfile": "read_file", "file": "read_file",
+    "osv": "hash_lookup", "virustotal": "hash_lookup", "vt": "hash_lookup", "otx": "hash_lookup",
+    "alienvault": "hash_lookup", "pypi": "hash_lookup", "malwarebazaar": "hash_lookup", "hash": "hash_lookup",
+    "typosquat": "check_typosquat", "decode": "decode_string", "base64": "decode_string",
+    "ssdeep": "fuzzy_similarity", "tlsh": "fuzzy_similarity", "fuzzy": "fuzzy_similarity",
+    "ml": "ml_classify", "yara": "yara_generate_test",
+}
+
+
+def canonical_tool(name: object, known: set[str]) -> str:
+    """'Semgrep' / 'semgrep scan' / 'OSV' -> tên tool trong allowlist; không đoán được thì trả nguyên."""
+    raw = str(name or "").strip()
+    key = raw.lower().replace("-", "_").replace(" ", "_")
+    if key in known:
+        return key
+    k2 = key.replace("_", "")
+    for alias, tool in TOOL_ALIASES.items():
+        if k2 == alias.replace("_", "").replace("-", "") or k2 == tool.replace("_", ""):
+            return tool
+    for tool in known:  # "semgrep_scan_result" -> semgrep_scan
+        if key.startswith(tool):
+            return tool
+    return raw
+
+
+def _norm_rel(p: object) -> str:
+    return str(p or "").replace("\\", "/").strip().lstrip("./").strip("/")
+
+
 def is_degenerate(text: str, done_reason: str = "") -> bool:
     """Phản hồi hỏng kiểu SLM hay gặp: bị cắt vì chạm num_predict, hoặc lặp đi lặp lại một đoạn
     (vd. chuỗi hex 'F4 8B 55 10 ...' trong luật YARA). Lặp: đoạn 40 ký tự cuối xuất hiện ≥ 4 lần."""
@@ -369,6 +401,7 @@ class ReactAgent:
         cache: dict[str, str] = {}
         facts: dict = {}
         seen_iocs: set[str] = set()
+        read_files: set[str] = set()
         yara_runs: list[dict] = []
         final: dict | None = None
 
@@ -484,6 +517,9 @@ class ReactAgent:
                 iocs_in(res.output, seen_iocs)
                 if res.ok:
                     called_ok.add(act["action"])
+                    if act["action"] == "read_file":
+                        read_files.add(_norm_rel(res.output.get("resolved_path")
+                                                 or (act["action_input"] or {}).get("path")))
                     if act["action"] == "read_metadata":
                         facts = res.output
                     elif act["action"] == "yara_generate_test" and isinstance(act["action_input"], dict):
@@ -511,7 +547,7 @@ class ReactAgent:
                 stats["llm_errors"] = stats.get("llm_errors", 0) + 1
             final = self._forced_final(messages, fh, step + 1, stats)
 
-        report = self.finalize(final, called_ok, facts, yara_runs, seen_iocs)
+        report = self.finalize(final, called_ok, facts, yara_runs, seen_iocs, read_files)
         report["stats"].update(stats)
         if final is None:
             report["unknowns"].append("agent không trả final_answer trong giới hạn bước")
@@ -595,7 +631,8 @@ class ReactAgent:
 
     @classmethod
     def finalize(cls, final: dict | None, called_ok: set[str], facts: dict,
-                 yara_runs: list[dict] | None = None, seen_iocs: set[str] | None = None) -> dict:
+                 yara_runs: list[dict] | None = None, seen_iocs: set[str] | None = None,
+                 read_files: set[str] | None = None) -> dict:
         """Chuẩn hoá báo cáo theo schema; nhận định không có bằng chứng từ tool đã gọi
         thành công bị chuyển sang `unknowns` (CLAUDE.md mục 5)."""
         r = cls._empty_report()
@@ -635,13 +672,31 @@ class ReactAgent:
 
         dropped = 0
 
-        def ok_ev(ev: object) -> bool:
-            return isinstance(ev, dict) and str(ev.get("tool", "")) in called_ok
+        known = set(TOOLS) | set(called_ok)
+        files_read = {x for x in (read_files or set()) if x}
+
+        def fix_ev(ev: object) -> dict | None:
+            """Bằng chứng hợp lệ khi tên tool (sau khi chuẩn hoá "Semgrep" -> semgrep_scan) là tool đã chạy
+            thành công; nếu không, chấp nhận khi file được trích là file read_file đã đọc. Trả evidence đã sửa."""
+            if not isinstance(ev, dict):
+                return None
+            tool = canonical_tool(ev.get("tool"), known)
+            if tool in called_ok:
+                return {**ev, "tool": tool}
+            f_ev = _norm_rel(ev.get("file"))
+            if "read_file" in called_ok and f_ev and any(f_ev == x or x.endswith("/" + f_ev) or f_ev.endswith("/" + x)
+                                                          for x in files_read):
+                return {**ev, "tool": "read_file", "tool_claimed": str(ev.get("tool", ""))}
+            return None
 
         for key, label_field in (("behaviors", "description"), ("iocs", "value")):
             items = f.get(key) if isinstance(f.get(key), list) else []
             for it in items:
-                if isinstance(it, dict) and ok_ev(it.get("evidence")):
+                ev = fix_ev(it.get("evidence")) if isinstance(it, dict) else None
+                if ev is not None:
+                    if ev != it.get("evidence"):
+                        r["stats"]["evidence_fixed"] = r["stats"].get("evidence_fixed", 0) + 1
+                        it = {**it, "evidence": ev}
                     if key == "iocs" and isinstance(it.get("value"), str):
                         fixed, still_cut = repair_ioc(it["value"], seen_iocs or set())
                         if fixed != it["value"]:

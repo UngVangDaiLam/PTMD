@@ -853,3 +853,28 @@ def test_registry_accepts_copied_prefix(tmp_path, cfg):
     res = ReactAgent(llm, cfg, registry_factory=fake_registry).analyze(arc)
     assert res.report["stats"]["tool_errors"] == 0 and res.report["package"]["name"] == "reqeusts"
     assert not marker.exists()
+
+
+def test_evidence_tool_alias_and_read_file():
+    from agent.react_loop import canonical_tool
+    known = set(TOOLS)
+    assert canonical_tool("Semgrep", known) == "semgrep_scan"
+    assert canonical_tool("GuardDog", known) == "guarddog_scan"
+    assert canonical_tool("OSV", known) == "hash_lookup"
+    assert canonical_tool("read_file", known) == "read_file"
+    assert canonical_tool("blah", known) == "blah"
+    final = {"verdict": {"label": "malicious", "confidence": "high"},
+             "behaviors": [
+                 # đúng log uus: tool ghi "Semgrep" -> semgrep_scan
+                 {"description": "gửi thông tin máy", "evidence": {"tool": "Semgrep", "file": "./main.py", "line": 28}},
+                 # tool không chạy, nhưng file đã được read_file đọc -> quy về read_file
+                 {"description": "x", "evidence": {"tool": "ml_classify", "file": "./main.py", "line": 30}},
+                 # tool lạ, file chưa đọc -> bỏ
+                 {"description": "y", "evidence": {"tool": "Bandit", "file": "other.py", "line": 1}}],
+             "attack": [{"id": "T1041", "name": "", "evidence": ""}]}
+    r = ReactAgent.finalize(final, {"semgrep_scan", "read_file"}, {}, None, set(), {"main.py"})
+    tools = [b["evidence"]["tool"] for b in r["behaviors"]]
+    assert tools == ["semgrep_scan", "read_file"] and r["stats"]["evidence_fixed"] == 2
+    assert r["behaviors"][1]["evidence"]["tool_claimed"] == "ml_classify"
+    assert r["attack"] == [] and any("T1041" in u for u in r["unknowns"])
+    assert any("Bandit" not in u and "y" in u for u in r["unknowns"])

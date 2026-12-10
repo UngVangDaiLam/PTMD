@@ -79,7 +79,7 @@ def test_datadog_style_nested(tmp_path):
     outer = tmp_path / "2024-01-01-demo-v0.1.zip"
     subprocess.run(["zip", "-q", "-j", "-P", "infected", str(outer), str(inner)], check=True)
     with open_sample(outer, password=b"infected") as root:
-        assert (root / "demo-0.1" / "setup.py").read_text() == SETUP
+        assert (root / "setup.py").read_text() == SETUP and root.name == "demo-0.1"  # open_sample trả gốc gói thật
 
 
 # ---------------- TLSH ----------------

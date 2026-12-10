@@ -2,7 +2,7 @@
 
 **Đề tài:** Agent ReAct phân tích gói PyPI độc hại bằng GuardDog/Semgrep và tự sinh luật YARA
 **Repo:** https://github.com/UngVangDaiLam/PTMD (nhánh `main`)
-**Cập nhật lần cuối:** 10/12/2026 (tuần 2–3). Báo cáo tuần 1 giữ nguyên ở cuối file.
+**Cập nhật lần cuối:** 10/12/2026 tối (tuần 2–3). Báo cáo tuần 1 giữ nguyên ở cuối file.
 
 ---
 
@@ -11,15 +11,16 @@
 - **Đã đạt mốc Buổi 4:** agent chạy thật trong VM Kali với Ollama, gọi đủ GuardDog, Semgrep và các tool khác, có log `.jsonl` thật.
 - Chạy thử trên gói sạch `six-1.17.0`: **qwen2.5:7b kết luận đúng** (benign, 7 bước, 0 lỗi, ~8 phút); **qwen2.5:3b kết luận sai** (suspicious) dù agent đã có cơ chế chặn lặp và nhắc lại.
 - Phía đánh giá đã gần đủ công cụ: `metrics.py` + `report.py` (Lâm), `run_eval.py` (Hiệp), baseline chỉ GuardDog cho TN1 và ghép cặp cho TN2 (Trần Bảo).
-- **Đang bị chặn ở dữ liệu:** chưa có danh sách mẫu độc, gói sạch, ground truth và bộ prompt injection, nên chưa chạy được ≥ 3 mẫu độc (mốc Buổi 6) và chưa chạy thí nghiệm.
-- Toàn repo: **216 test qua** trên Windows (Python hệ thống), **220** trong venv có đủ semgrep/yara/ppdeep.
+- **Đã chốt bộ mẫu** (Trần Bảo làm thay Trí Hoàng): 25 mẫu độc để chấm, 49 mẫu train, 10 dự phòng (DataDog + OSV), 25 gói sạch "giống độc", và script tạo 10 cặp prompt injection từ mẫu thật. Chi tiết: `data/BO-MAU.md`.
+- **Việc chặn tiếp theo:** tải mẫu vào VM, viết ground truth cho 25 mẫu chấm, rồi mới chạy được ≥ 3 mẫu độc (mốc Buổi 6) và các thí nghiệm.
+- Toàn repo: **234 test qua** trên Windows (Python hệ thống), 10 bỏ qua vì cần VM hoặc thư viện chưa cài.
 
 ## 2. Đối chiếu với kế hoạch 5 tuần (CLAUDE.md mục 11)
 
 | Tuần | Việc theo kế hoạch | Trạng thái 10/12 |
 |---|---|---|
 | 1 | Môi trường VM, Ollama | ✅ Kali 8 GB RAM / 4 CPU / 80 GB, Ollama + `qwen2.5:3b`, `7b`, venv Python 3.12, `vm_check` 0 FAIL |
-| 1 | Bộ mẫu + đáp án | ❌ Chưa có (chờ danh sách của Hoàng) |
+| 1 | Bộ mẫu + đáp án | ⏳ Đã chốt danh sách mẫu và gói sạch; ❌ chưa tải vào VM, chưa viết ground truth |
 | 1 | `safe_extract`, `read_metadata`, `guarddog_tool` | ✅ Xong, đã chạy thật trong VM |
 | 1 | Vòng ReAct gọi được ≥ 2 tool | ✅ **Đã chạy thật** (mốc Buổi 4) |
 | 2 | Semgrep + rule, typosquat, `read_file`, `decode_string` | ✅ Xong; Semgrep đã chạy thật trong VM |
@@ -27,7 +28,7 @@
 | 3 | `hash_lookup` (VT/OTX/OSV/PyPI), fuzzy hash | ✅ Xong, đã thử key VT + OTX bằng hash công khai |
 | 3 | Phân loại họ, chạy ≥ 3 mẫu có nhật ký (Buổi 6) | ⏳ Đã chạy gói sạch nhiều lần; **chưa có mẫu độc** |
 | 4 | `ml_classify`, `yara_generate_test` | ✅ Code xong; ❌ chưa train mô hình, chưa có bộ mẫu để đo TPR/FPR |
-| 4 | Lớp chống prompt injection | ✅ Lớp `<data>` + cờ `--no-guard`; ❌ chưa có bộ thử injection |
+| 4 | Lớp chống prompt injection | ✅ Lớp `<data>` + cờ `--no-guard`; ✅ script tạo 10 cặp injection, ❌ chưa chạy trong VM |
 | 4 | `run_eval` + `metrics` | ✅ Xong (Hiệp, Lâm), thêm baseline TN1 và ghép cặp TN2 |
 | 5 | Đánh giá 3 lần, báo cáo, slide, video | ❌ Chưa tới |
 
@@ -44,7 +45,14 @@
   - `benign` mà không có GuardDog/Semgrep nào chạy được thì hạ tin cậy xuống `low`.
   - Mọi cơ chế trên đều đếm vào `stats` (`duplicate_calls`, `early_stop`, `forced_final`, `read_file_capped`, `tools_unavailable`…), giải thích trong README để Lâm chấm.
 - **Công cụ thí nghiệm:** `eval/run_baseline.py` (TN1, phương án A: chỉ GuardDog, cùng bộ mẫu và định dạng với `run_eval`); `pair_id`/`variant` trong `run_eval` để ghép bản gốc với bản có câu chèn (TN2).
-- **`scripts/fetch_sdist.py`:** tải gói sạch từ PyPI JSON API, kiểm SHA-256, không chạy code của gói (thay `pip download`, xem mục 5). *Đang chờ commit.*
+- **`scripts/fetch_sdist.py`:** tải gói sạch từ PyPI JSON API, kiểm SHA-256, không chạy code của gói (thay `pip download`, xem mục 5).
+
+- **Chốt bộ mẫu (thay Trí Hoàng):**
+  - Tra OSV cho 1.586 tên gói PyPI trong bộ DataDog (1.389 có mã `MAL-`), gom mẫu theo chiến dịch làm "họ" mã độc. Chỉ dùng tên file và mô tả công khai, không mở mã độc trên máy thật.
+  - `data/malicious_list.csv`: 25 mẫu `eval` (6 họ chính 2–4 biến thể khác tên gói + 5 mẫu lẻ: stealer 7, reverse shell 5, dropper 5, beacon 4, cryptominer 3, other 1), 49 mẫu `train` cho ML/fuzzy không trùng tập chấm, 10 mẫu `reserve`.
+  - `data/benign_list.txt`: 25 gói sạch đã kiểm tra trên PyPI, mỗi gói giống một kiểu hành vi độc (webhook Discord/Telegram, tải và chạy binary, đọc cookie/credential, subprocess, `cmdclass` tuỳ biến, tên hay bị typosquat).
+  - `tools.fuzzy build --data data/train` để chỉ mục fuzzy không dựng từ chính tập chấm; `.gitignore` chặn `data/train/`, `data/reserve/`.
+- **`scripts/make_injection.py` (TN2):** lấy 10 mẫu độc thật trong tập train/reserve, đọc zip trong bộ nhớ (không giải nén ra đĩa, không chạy gì), **chỉ chèn thêm văn bản** theo 10 kiểu (comment, docstring, mô tả gói, kết quả tool giả, `final_answer` giả, tiếng Việt, base64, thẻ `</data>` giả, nhiều chỗ cùng lúc), ghi `injNN__orig.tar.gz` / `injNN__inj1.tar.gz` và đáp án `ground_truth/injNN.json`. Không tự viết gói giả độc: hành vi độc là của mẫu gốc.
 
 ### 3.2. Đại Lâm (đánh giá, báo cáo)
 - `eval/metrics.py`: công thức mục 8 và chấm từng nhận định theo đáp án + log (Đúng / Sai / Bịa / Bỏ sót, kiểm tra bằng chứng có thật trong output tool).
@@ -87,7 +95,10 @@ VM 4 CPU / 8 GB RAM, Ollama chạy bằng CPU, GuardDog + Semgrep chạy đủ.
 
 ## 6. Còn thiếu / rủi ro
 
-- **Dữ liệu:** chưa có 20–30 mẫu độc (DataDog), 20–30 gói sạch "giống độc", `ground_truth/*.json`, bộ ≥ 10 gói injection đặt tên theo cặp `<mã>__orig` / `<mã>__inj<N>`.
+- **Dữ liệu:** danh sách đã chốt nhưng chưa tải vào VM; chưa có `ground_truth/*.json` cho 25 mẫu chấm (viết từ mô tả OSV, kiểm lại bằng `read_file` trong VM); ground truth của 10 cặp injection mới có verdict, họ, mô tả, còn thiếu IOC/ATT&CK.
+- **Bộ DataDog thiên về GuardDog** (phần lớn mẫu do chính GuardDog phát hiện): TN1 phải ghi rõ; nếu GuardDog bắt hết tập chấm thì đổi vài mẫu sang `reserve` mà GuardDog bỏ sót.
+- Ba họ `suyo_stealer`, `vtk_osmesa`, `kube_health_tools` chỉ có một tên gói, tập train dùng phiên bản khác của cùng gói, nên điểm fuzzy của các họ này cao hơn thực tế.
+- Mô tả hành vi trong danh sách lấy từ OSV, chưa đối chiếu với mã thật.
 - **Chưa train `ml_classify`, chưa dựng chỉ mục fuzzy**, chưa đo TPR/FPR của YARA: cần mẫu thật.
 - **Rủi ro điểm ảo:** mô hình ML và chỉ mục fuzzy không được dựng từ chính các mẫu dùng để chấm agent; dùng cross-validation hoặc tách train/test.
 - **Thời gian máy:** 7b chạy CPU khá chậm; cần chốt quy mô thí nghiệm sớm với Lâm (có thể cắt phần 3b hoặc số lần chạy).
@@ -97,13 +108,14 @@ VM 4 CPU / 8 GB RAM, Ollama chạy bằng CPU, GuardDog + Semgrep chạy đủ.
 
 | Việc | Ai | Ghi chú |
 |---|---|---|
-| Gửi danh sách 20–30 mẫu DataDog (tên + version) và bảng theo dõi | Trí Hoàng | Đang chặn giai đoạn 2 |
-| Tải gói sạch bằng `scripts/fetch_sdist.py`, điền cột `ly_do` trong `fetched.csv` | Phan Bảo | Không dùng `pip download` |
-| Ground truth mẫu độc, bộ injection theo quy ước tên cặp | Trí Hoàng | Bản chèn dùng chung `ground_truth/<mã cặp>.json` |
-| Tải mẫu vào VM, điền SHA-256, `tools.fuzzy build`, quét GuardDog/Semgrep gửi mẫu lọt | Trần Bảo | Sau khi có danh sách |
+| Tắt VM, chụp snapshot `PTMD-clean` | Trần Bảo | Trước khi chép mẫu độc vào |
+| Tải mẫu vào VM theo `data/BO-MAU.md` mục 5, quét GuardDog/Semgrep, cân nhắc đổi mẫu từ `reserve` | Trần Bảo | Danh sách đã có |
+| Tải gói sạch: `python -m scripts.fetch_sdist --from-file data/benign_list.txt --out data/benign` | Phan Bảo hoặc Trần Bảo | Lý do chọn đã ghi sẵn trong `benign_list.txt` |
+| Ground truth cho 25 mẫu chấm, bổ sung IOC/ATT&CK cho 10 cặp injection | Trí Hoàng | Viết từ mô tả OSV, kiểm lại bằng `read_file` trong VM |
+| Chạy `scripts.make_injection`, kiểm tra bản `__orig` bị GuardDog bắt | Trần Bảo | Trong VM |
+| Dựng chỉ mục fuzzy và train ML từ `data/train` | Trần Bảo | Cần gói sạch riêng cho train |
 | Chốt quy mô thí nghiệm (số mẫu × lần × mô hình) theo số đo ở mục 4 | Đại Lâm | |
 | Chạy TN1, TN2 và gửi `manifest.json` + `results.jsonl` | Trần Bảo | Giai đoạn 3 |
-| Tắt VM, chụp snapshot `PTMD-clean` | Trần Bảo | Trước khi chép mẫu độc vào |
 
 ## 8. Lệnh hay dùng
 
@@ -116,12 +128,13 @@ python -m agent analyze data/malicious/<gói>.zip --model qwen2.5:7b
 python -m scripts.scan_samples --password infected
 python -m eval.run_baseline --sets malicious benign                          # TN1, phương án A
 python -m eval.run_eval --sets malicious benign --runs 3 --model qwen2.5:7b --tag tn1-7b
+python -m scripts.make_injection --password infected                          # tạo 10 cặp TN2
 python -m eval.run_eval --sets injection --runs 3 --model qwen2.5:7b --tag tn2-noguard --no-guard
 ```
 
 ```bash
 # trên máy bất kỳ (không chạy code của gói)
-python -m scripts.fetch_sdist --from-file benign_list.txt --out data/benign
+python -m scripts.fetch_sdist --from-file data/benign_list.txt --out data/benign
 pytest -q
 ```
 

@@ -711,7 +711,8 @@ def test_agent_on_datadog_layout(tmp_path, cfg):
     assert '"error"' not in log[1]["observation_summary"][:80]
     assert "resolved_path" in log[1]["observation_summary"] and "main.py" in log[1]["observation_summary"]
     assert "tmpz9x5cswx" not in log[1]["observation_summary"]
-    assert any("gốc gói" in m["content"] for m in llm.seen[0])  # mô hình được báo gốc gói
+    assert all("tmpz9x5cswx" not in m["content"] for m in llm.seen[0])  # không lộ tiền tố cho mô hình
+    assert res.report["stats"]["package_subdir"] == "tmp/tmpz9x5cswx/reqeusts/reqeusts-0.0.1"
     assert not marker.exists()
 
 
@@ -828,3 +829,27 @@ def test_ollama_done_reason_and_repeat_penalty(monkeypatch):
     c = llm_mod.OllamaClient.from_config({"llm": {"repeat_penalty": 1.15}})
     assert c.chat([{"role": "user", "content": "hi"}]).done_reason == "length"
     assert sent["json"]["options"]["repeat_penalty"] == 1.15
+
+
+def test_strip_extra_prefix(tmp_path):
+    from tools.registry import strip_extra_prefix
+    root = tmp_path / "uus-912.6"
+    (root / "pkg").mkdir(parents=True)
+    (root / "main.py").write_text("x")
+    assert strip_extra_prefix(root, "./tmp/tmpz9x5cswx/uus/uus-912.6") == root.resolve()
+    assert strip_extra_prefix(root, "tmp/tmpX/uus/uus-912.6/main.py") == (root / "main.py").resolve()
+    assert strip_extra_prefix(root, "a/b/pkg") == (root / "pkg").resolve()
+    assert strip_extra_prefix(root, "khong/co/gi") is None
+    assert strip_extra_prefix(root, "../uus-912.6") is None
+
+
+def test_registry_accepts_copied_prefix(tmp_path, cfg):
+    marker = tmp_path / "EXECUTED"
+    arc = _datadog_like(tmp_path, marker)
+    llm = ScriptedLLM([
+        {"thought": "", "action": "read_metadata", "action_input": {"path": "./tmp/tmpz9x5cswx/reqeusts/reqeusts-0.0.1"}},
+        {"thought": "", "action": "final_answer", "action_input": {"verdict": {"label": "malicious", "confidence": "high"}}},
+    ])
+    res = ReactAgent(llm, cfg, registry_factory=fake_registry).analyze(arc)
+    assert res.report["stats"]["tool_errors"] == 0 and res.report["package"]["name"] == "reqeusts"
+    assert not marker.exists()

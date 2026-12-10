@@ -321,10 +321,10 @@ class ReactAgent:
                     with extracted(package_path, self.cfg.temp_root, self.cfg.limits, self.cfg.zip_password) as ex:
                         root = package_root(ex.root)
                         warnings = list(ex.warnings)
-                        if root != ex.root.resolve():
-                            warnings.append(f"gốc gói nằm ở thư mục con '{root.relative_to(ex.root.resolve()).as_posix()}', "
-                                            "mọi đường dẫn trong tool tính từ thư mục này")
                         report = self._loop(root, package_path.name, fh, warnings, sha)
+                        # Không báo tiền tố cho mô hình (nó sẽ chép tiền tố vào đường dẫn); chỉ ghi vào báo cáo.
+                        if root != ex.root.resolve():
+                            report["stats"]["package_subdir"] = root.relative_to(ex.root.resolve()).as_posix()
                         report["package"]["files_count"] = len(ex.files)
                 except ExtractionError as e:
                     self._log(fh, step=0, thought="", action="safe_extract", action_input={"file": package_path.name},

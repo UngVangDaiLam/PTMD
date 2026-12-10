@@ -118,6 +118,23 @@ def resolve_in_root(root: Path, p: object) -> Path:
     return target
 
 
+def strip_extra_prefix(root: Path, p: object) -> Path | None:
+    """Đường dẫn mô hình đưa có thừa tiền tố thư mục (vd. `tmp/tmpXXXX/uus/uus-912.6` trong khi gốc gói
+    đã là `uus-912.6`): bỏ dần các thư mục đầu tới khi được đường dẫn có thật trong gói. Chỉ quy về
+    chính gốc gói khi thành phần cuối trùng tên thư mục gốc."""
+    parts = [x for x in str(p or "").replace("\\", "/").split("/") if x not in ("", ".")]
+    if ".." in parts:
+        return None
+    root_r = root.resolve()
+    for i in range(1, len(parts)):
+        cand = (root_r / "/".join(parts[i:])).resolve()
+        if root_r in cand.parents and cand.exists():
+            return cand
+    if parts and parts[-1] == root_r.name:
+        return root_r
+    return None
+
+
 def match_suffix(root: Path, p: object, limit: int = 5000) -> Path | None:
     """Mô hình hay gõ thiếu hoặc thừa tiền tố thư mục (vd. `uus-912.6/main.py` trong khi file nằm ở
     `main.py`, hoặc ngược lại). Trả file DUY NHẤT trong gói mà đường dẫn tương đối của nó và đường
@@ -190,6 +207,11 @@ class Registry:
             args["path"] = str(resolve_in_root(self.root, args.get("path")))
         except PathEscapeError as e:
             return ToolResult(False, {"error": str(e)}, 0)
+        if not Path(args["path"]).exists():
+            hit = strip_extra_prefix(self.root, action_input.get("path"))
+            if hit is not None:
+                args["path"] = str(hit)
+                resolved_note = hit.relative_to(self.root.resolve()).as_posix() or "."
         if name == "read_file" and not Path(args["path"]).is_file():
             hit = match_suffix(self.root, action_input.get("path"))
             if hit is not None:

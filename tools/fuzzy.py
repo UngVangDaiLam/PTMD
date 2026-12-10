@@ -148,7 +148,9 @@ def build_index(mal_dir: Path, gt_dir: Path, out: Path, password: bytes | None =
 if __name__ == "__main__":
     if len(sys.argv) >= 2 and sys.argv[1] == "build":
         pw = sys.argv[sys.argv.index("--password") + 1].encode() if "--password" in sys.argv else None
-        n = build_index(PROJECT_ROOT / "data" / "malicious", PROJECT_ROOT / "data" / "ground_truth", DEFAULT_INDEX, pw)
+        # --data data/train: dựng chỉ mục từ tập train riêng, không trùng mẫu dùng để chấm agent
+        data = Path(sys.argv[sys.argv.index("--data") + 1]) if "--data" in sys.argv else PROJECT_ROOT / "data"
+        n = build_index(data / "malicious", data / "ground_truth", DEFAULT_INDEX, pw)
         print(f"đã ghi {n} dấu vân tay vào {DEFAULT_INDEX}")
     else:
-        print("dùng: python -m tools.fuzzy build [--password infected]")
+        print("dùng: python -m tools.fuzzy build [--data data/train] [--password infected]")

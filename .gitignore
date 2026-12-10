@@ -1,6 +1,8 @@
 # --- Mẫu độc: TUYỆT ĐỐI không commit (CLAUDE.md mục 9, 10) ---
 data/malicious/*
 data/injection/*
+data/train/
+data/reserve/
 !data/malicious/.gitkeep
 !data/injection/.gitkeep
 

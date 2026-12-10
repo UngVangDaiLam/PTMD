@@ -1,0 +1,42 @@
+# Bộ gói SẠCH "giống độc" (CLAUDE.md mục 7): nhỏ, có setup.py/cmdclass tuỳ biến, gọi HTTP,
+# đọc biến môi trường, chạy subprocess, đọc credential... nhưng hành vi hợp lệ.
+# Tải trên máy bất kỳ (không chạy code của gói):
+#   python -m scripts.fetch_sdist --from-file data/benign_list.txt --out data/benign
+# Phiên bản đã chốt ngày 10/12/2026; phần sau dấu # là lý do chọn (chép vào cột ly_do của fetched.csv).
+
+# Gửi dữ liệu qua webhook / HTTP (đối chứng với stealer dùng Discord/Telegram)
+discord-webhook==1.4.1        # gửi dữ liệu tới Discord webhook
+dhooks==1.1.4                 # client Discord webhook
+telegram-send==0.39.2         # gửi tin qua Telegram bot API, đọc file cấu hình chứa token
+analytics-python==1.4.post1   # gửi telemetry về máy chủ (giống beacon)
+ipify==1.0.0                  # gọi API lấy IP công khai (giống beacon thu thập thông tin)
+speedtest-cli==2.1.3          # nhiều request HTTP, gửi thông tin máy tới speedtest.net
+
+# Tải file / chạy binary tải về (đối chứng với downloader_dropper)
+wget==3.2                     # tải file từ URL ghi xuống đĩa
+pyngrok==9.1.5                # tải binary ngrok rồi chạy nó; mở tunnel (giống reverse shell/dropper)
+
+# Biến môi trường, credential, dữ liệu trình duyệt (đối chứng với stealer)
+python-dotenv==1.2.4          # đọc .env và os.environ
+envparse==0.2.0               # đọc biến môi trường, gói rất nhỏ
+keyring==25.7.0               # đọc/ghi mật khẩu trong kho credential hệ điều hành
+browser-cookie3==0.20.1       # đọc cookie trình duyệt (giống hệt hành vi stealer, nhưng là thư viện hợp lệ)
+pynput==1.8.2                 # theo dõi bàn phím/chuột (giống keylogger)
+
+# Thu thập thông tin hệ thống, subprocess (đối chứng với beacon)
+getmac==0.9.6                 # chạy lệnh hệ thống lấy địa chỉ MAC
+distro==1.9.0                 # đọc thông tin hệ điều hành, gọi lsb_release
+py-cpuinfo==9.0.0             # subprocess + đọc thông tin CPU
+GPUtil==1.4.0                 # gọi nvidia-smi qua subprocess, gói rất nhỏ
+pyperclip==1.11.0             # gọi xclip/pbcopy qua subprocess, đọc clipboard
+
+# setup.py tuỳ biến, cmdclass / build_ext riêng (đối chứng với cmdclass độc)
+netifaces==0.11.0             # setup.py tự viết, cmdclass build_ext, đọc giao diện mạng
+simplejson==4.3.0             # cmdclass build_ext tuỳ biến
+markupsafe==3.0.4             # build_ext tuỳ biến, cho phép lỗi khi build
+pyyaml==6.0.4                 # setup.py dài, cmdclass tuỳ biến
+wrapt==2.5.2                  # setup.py tuỳ biến, phần mở rộng C
+
+# Tên hay bị typosquat (thử check_typosquat có báo nhầm gói thật không)
+colorama==0.4.6               # gói thật, tên hay bị giả mạo (colourama, colorama-py...)
+termcolor==3.4.0              # gói thật, tên hay bị giả mạo (termcolour, termcolor2...)

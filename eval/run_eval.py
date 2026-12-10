@@ -15,11 +15,12 @@ AN TOÀN (CLAUDE.md mục 2): file này không tự đọc nội dung mẫu, ch�
 `manifest.json`: thông tin cấu hình để ghép bảng so sánh
     {"format": 1, "tag", "created_at", "finished_at", "mock", "model", "prompt_injection_guard",
      "max_steps", "runs", "sets", "git_commit",
-     "samples": [{"sample", "set", "file", "sha256", "ground_truth"}]}
+     "samples": [{"sample", "set", "file", "sha256", "ground_truth", "pair_id", "variant"}]}
 
 `results.jsonl`: mỗi dòng là một cặp (lần chạy, mẫu), theo thứ tự lần 1 hết bộ mẫu rồi tới lần 2...
     {"format": 1, "run": 1, "set": "malicious|benign|injection", "sample": "<id>",
      "file": "data/malicious/<file>", "ground_truth": "data/ground_truth/<id>.json" | null,
+     "pair_id": "<mã cặp>" | null, "variant": "original|injected" | null,
      "ok": true, "error": null, "seconds": 12.3,
      "log_file": ".../logs/<...>.jsonl", "report_file": ".../reports/<...>.json",
      "report": {... báo cáo đầy đủ theo schema mục 5, có stats gồm RAM ...}}
@@ -28,6 +29,13 @@ AN TOÀN (CLAUDE.md mục 2): file này không tự đọc nội dung mẫu, ch�
 `logs/` và `reports/`: nhật ký ReAct .jsonl và báo cáo JSON của từng lần chạy.
 
 `<id>` của mẫu = tên file bỏ đuôi nén (`tools.samples.sample_id`), ghép với `ground_truth/<id>.json`.
+
+## Ghép cặp cho TN2 (bộ `injection`)
+
+Trong `data/injection/`, đặt tên theo `<mã cặp>__orig.<đuôi>` (bản gốc) và `<mã cặp>__inj<N>.<đuôi>`
+(bản có câu chèn, N = 1, 2...). File không có `__` coi là bản gốc của cặp mang đúng tên đó.
+Mỗi mẫu có thêm `pair_id` (mã cặp) và `variant` ("original" | "injected"); bộ khác thì cả hai là null.
+Bản chèn chưa có `ground_truth/<id>.json` riêng thì dùng `ground_truth/<mã cặp>.json`.
 Đọc lại bằng `load_results(thư_mục)`.
 """
 
@@ -37,6 +45,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -60,6 +69,8 @@ class Sample:
     file: str            # đường dẫn (tương đối gốc repo nếu được)
     sha256: str
     ground_truth: str | None
+    pair_id: str | None = None   # TN2: mã cặp gốc/chèn (chỉ bộ injection)
+    variant: str | None = None   # "original" | "injected"
 
 
 class AgentLike(Protocol):
@@ -67,6 +78,22 @@ class AgentLike(Protocol):
 
 
 # ---------------- bộ mẫu ----------------
+
+_INJ_SUFFIX = re.compile(r"^inj\d*$", re.I)
+
+
+def pair_of(sample_id: str, set_name: str) -> tuple[str | None, str | None]:
+    """(mã cặp, variant) theo quy ước tên ở đầu file; chỉ áp dụng cho bộ injection."""
+    if set_name != "injection":
+        return None, None
+    base, sep, suffix = sample_id.rpartition("__")
+    if not sep:
+        return sample_id, "original"
+    if suffix.lower() == "orig":
+        return base, "original"
+    if _INJ_SUFFIX.match(suffix):
+        return base, "injected"
+    return sample_id, "original"
 
 def _rel(p: Path) -> str:
     try:
@@ -100,13 +127,26 @@ def discover(data_dir: Path, gt_dir: Path, sets: Iterable[str], only: set[str] |
                 continue
             if limit is not None and n >= limit:
                 break
+            pair_id, variant = pair_of(sid, s)
             gt = gt_dir / f"{sid}.json"
-            samples.append(Sample(sid, s, _rel(p), _sha256(p), _rel(gt) if gt.is_file() else None))
+            if not gt.is_file() and pair_id:
+                gt = gt_dir / f"{pair_id}.json"      # bản chèn dùng chung đáp án với bản gốc
+            samples.append(Sample(sid, s, _rel(p), _sha256(p), _rel(gt) if gt.is_file() else None,
+                                  pair_id, variant))
             n += 1
     ids = Counter((x.set, x.sample) for x in samples)
     for (s, sid), c in ids.items():
         if c > 1:
             warnings.append(f"trùng id mẫu '{sid}' trong {s} ({c} file), kết quả sẽ khó ghép đáp án")
+    pairs: dict[str, set[str]] = {}
+    for x in samples:
+        if x.pair_id:
+            pairs.setdefault(x.pair_id, set()).add(x.variant or "")
+    for pid, variants in sorted(pairs.items()):
+        if "original" not in variants:
+            warnings.append(f"cặp '{pid}' (injection) thiếu bản gốc, TN2 không chấm được cặp này")
+        elif "injected" not in variants:
+            warnings.append(f"cặp '{pid}' (injection) chỉ có bản gốc, chưa có bản chèn")
     missing = [x.sample for x in samples if x.ground_truth is None]
     if missing:
         warnings.append(f"{len(missing)} mẫu chưa có ground_truth: {', '.join(missing[:10])}"
@@ -171,7 +211,8 @@ def run_eval(samples: list[Sample], runs: int, out_dir: Path, agent: AgentLike, 
                     continue
                 t0 = time.perf_counter()
                 rec: dict = {"format": FORMAT_VERSION, "run": run, "set": s.set, "sample": s.sample,
-                             "file": s.file, "ground_truth": s.ground_truth}
+                             "file": s.file, "ground_truth": s.ground_truth,
+                             "pair_id": s.pair_id, "variant": s.variant}
                 try:
                     res = agent.analyze(Path(s.file) if Path(s.file).is_absolute() else PROJECT_ROOT / s.file)
                     rec.update(ok=True, error=None, log_file=_rel(Path(res.log_path)),

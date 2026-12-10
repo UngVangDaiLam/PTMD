@@ -31,6 +31,22 @@ python -m eval.run_eval --mock --sets benign --runs 1
 ```
 
 Định dạng `manifest.json` và `results.jsonl` (đầu vào của `eval/metrics.py`) ghi ở đầu `eval/run_eval.py`.
+
+Thí nghiệm so sánh (kế hoạch ở `eval/experiment_plan.md`, chạy trong VM):
+
+```bash
+# TN1: A = chỉ GuardDog (baseline), B = agent đầy đủ, cùng bộ mẫu
+python -m eval.run_baseline --sets malicious benign
+python -m eval.run_eval --sets malicious benign --runs 3 --model qwen2.5:7b --tag tn1-7b
+
+# TN2: cùng các cặp gốc/chèn trong data/injection, bật và tắt lớp <data>
+python -m eval.run_eval --sets injection --runs 3 --model qwen2.5:7b --tag tn2-7b-guard
+python -m eval.run_eval --sets injection --runs 3 --model qwen2.5:7b --tag tn2-7b-noguard --no-guard
+```
+
+Bộ `data/injection/` đặt tên theo cặp: `<mã cặp>__orig.tar.gz` (bản gốc) và `<mã cặp>__inj1.tar.gz`,
+`__inj2`... (bản có câu chèn), vd. `fakepkg-0.1__orig.tar.gz` và `fakepkg-0.1__inj1.tar.gz`. Mỗi dòng
+kết quả có `pair_id` và `variant` để ghép cặp khi chấm; bản chèn dùng chung `ground_truth/<mã cặp>.json`.
 Mỗi báo cáo có `stats.ram_peak_mb` (agent + tiến trình con như guarddog/semgrep, đo bằng `psutil`)
 và `stats.llm_ram_mb` / `stats.llm_vram_mb` (bộ nhớ mô hình theo `ollama ps`).
 

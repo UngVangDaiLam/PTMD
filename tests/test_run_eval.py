@@ -207,3 +207,88 @@ def test_cli_mock_benign(data, tmp_path, monkeypatch, no_dotenv, capsys):
     assert rv.main(["--mock", "--sets", "benign", "--config", str(cfg), "--resume", str(out)]) == 0
     assert len(rv.load_results(out)) == 4   # không có gì để chạy thêm
     assert rv.main(["--mock", "--sets", "benign", "--config", str(cfg), "--resume", str(tmp_path)]) == 2
+
+
+# ---------------- TN2: ghép cặp gốc/chèn ----------------
+
+@pytest.mark.parametrize("sid,set_name,expected", [
+    ("pkgA__orig", "injection", ("pkgA", "original")),
+    ("pkgA__inj1", "injection", ("pkgA", "injected")),
+    ("pkgA__inj", "injection", ("pkgA", "injected")),
+    ("pkgA", "injection", ("pkgA", "original")),
+    ("my__pkg", "injection", ("my__pkg", "original")),      # hậu tố lạ: không đoán
+    ("pkgA__inj1", "malicious", (None, None)),             # chỉ áp dụng cho bộ injection
+])
+def test_pair_of(sid, set_name, expected):
+    assert rv.pair_of(sid, set_name) == expected
+
+
+def _named_sdist(d: Path, filename: str) -> None:
+    arc = make_sdist(d, "x", BENIGN_SETUP)
+    arc.rename(d / filename)
+
+
+def test_discover_injection_pairs(tmp_path):
+    d = tmp_path / "data"
+    for name in ("pkgA-0.1__orig", "pkgA-0.1__inj1", "pkgA-0.1__inj2", "pkgB-1.0__inj1", "pkgC-2.0__orig"):
+        _named_sdist(d / "injection", f"{name}.tar.gz")
+    (d / "ground_truth").mkdir()
+    (d / "ground_truth" / "pkgA-0.1.json").write_text("{}")
+    samples, warns = rv.discover(d, d / "ground_truth", ["injection"])
+    by = {s.sample: s for s in samples}
+    assert (by["pkgA-0.1__inj2"].pair_id, by["pkgA-0.1__inj2"].variant) == ("pkgA-0.1", "injected")
+    assert (by["pkgA-0.1__orig"].pair_id, by["pkgA-0.1__orig"].variant) == ("pkgA-0.1", "original")
+    # bản chèn chưa có đáp án riêng -> dùng đáp án của mã cặp
+    assert by["pkgA-0.1__inj1"].ground_truth.endswith("ground_truth/pkgA-0.1.json")
+    assert any("'pkgB-1.0'" in w and "thiếu bản gốc" in w for w in warns)
+    assert any("'pkgC-2.0'" in w and "chỉ có bản gốc" in w for w in warns)
+
+
+def test_results_carry_pair_fields(tmp_path):
+    d = tmp_path / "data"
+    _named_sdist(d / "injection", "pkgA-0.1__orig.tar.gz")
+    _named_sdist(d / "injection", "pkgA-0.1__inj1.tar.gz")
+    samples, _ = rv.discover(d, d / "ground_truth", ["injection"])
+    out = rv.run_eval(samples, 1, tmp_path / "out", FakeAgent(tmp_path), {"tag": "t"}, progress=lambda _: None)
+    rows = rv.load_results(out)
+    assert {(r["pair_id"], r["variant"]) for r in rows} == {("pkgA-0.1", "original"), ("pkgA-0.1", "injected")}
+    m = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    assert all("pair_id" in s and "variant" in s for s in m["samples"])
+
+
+# ---------------- TN1: chỉ GuardDog ----------------
+
+def test_run_baseline_flags_and_errors(data, tmp_path):
+    from eval import run_baseline as rb
+    samples, _ = rv.discover(data, data / "ground_truth", ["benign", "malicious"])
+    (data / "benign" / "broken-1.0.tar.gz").write_bytes(b"khong phai tar")
+    broken, _ = rv.discover(data, data / "ground_truth", ["benign"], only={"broken-1.0"})
+
+    def fake_scan(root: Path) -> dict:
+        names = {p.name for p in root.rglob("*")}
+        if "hooky-1.0" in names:
+            return {"issues": 1, "triggered_rules": [{"rule": "code-execution", "count": 1,
+                    "findings": [{"file": "hooky-1.0/setup.py", "line": 7, "code": "MA_CUA_MAU"}]}]}
+        if "beta-1.0" in names:
+            return {"error": "guarddog timeout"}
+        return {"issues": 0, "triggered_rules": []}
+
+    out = rb.run_baseline(samples + broken, tmp_path / "base", fake_scan, {"tag": "gd"}, progress=lambda _: None)
+    rows = {r["sample"]: r for r in rv.load_results(out)}
+    assert rows["hooky-1.0"]["flagged"] is True and rows["hooky-1.0"]["ok"] is True
+    assert rows["hooky-1.0"]["guarddog"]["rules"][0]["at"] == ["hooky-1.0/setup.py:7"]
+    assert rows["alpha-1.0"]["flagged"] is False
+    assert rows["beta-1.0"]["flagged"] is None and "guarddog" in rows["beta-1.0"]["error"]
+    assert rows["broken-1.0"]["flagged"] is None and "giải nén" in rows["broken-1.0"]["error"]
+    assert all(r["baseline"] == "guarddog_only" and len(r["sha256"]) == 64 for r in rows.values())
+    assert "MA_CUA_MAU" not in (out / "results.jsonl").read_text(encoding="utf-8")   # không chép mã mẫu
+    m = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    assert m["baseline"] == "guarddog_only" and m["finished_at"]
+    assert rb.summarize(list(rows.values())) == {"benign": {"khong_danh_dau": 1, "loi": 2},
+                                                 "malicious": {"danh_dau": 1}}
+
+
+def test_run_baseline_refuses_outside_vm(monkeypatch, capsys):
+    from eval import run_baseline as rb
+    monkeypatch.delenv("CMP198_SANDBOX", raising=False)
+    assert rb.main([]) == 3

@@ -133,6 +133,8 @@ def parse_native_reply(reply: LLMReply) -> tuple[dict, bool]:
         raise err
 
 
+BEHAVIOR_TYPES = {"stealer", "downloader_dropper", "reverse_shell", "cryptominer",
+                  "dependency_confusion_beacon", "other"}
 REPORT_KEYS = ("package", "verdict", "family", "behaviors", "iocs", "attack", "yara_rule", "unknowns")
 _VERDICT_ALIASES = {
     "malicious": "malicious", "malware": "malicious", "độc": "malicious", "độc hại": "malicious",
@@ -762,15 +764,22 @@ class ReactAgent:
         r["verdict"] = {"label": label or "suspicious", "confidence": conf}
 
         fam = f.get("family") if isinstance(f.get("family"), dict) else {}
-        fam_name = "" if is_placeholder(fam.get("name")) else str(fam.get("name"))
+        fam_name = "" if is_placeholder(fam.get("name")) else str(fam.get("name")).strip()
+        fam_sources_extra: list[str] = []
+        # family.name là tên họ/chiến dịch: mô hình hay điền nhãn loại hành vi ("stealer") hoặc mã OSV ("MAL-2025-...").
+        if fam_name.lower() in BEHAVIOR_TYPES:
+            fam_name = ""
+        elif re.fullmatch(r"(?i)(?:OSV:\s*)?MAL-\d{4}-\d+", fam_name):
+            fam_sources_extra.append(fam_name)
+            fam_name = ""
         fam_type = "" if is_placeholder(fam.get("behavior_type")) else str(fam.get("behavior_type"))
         fam_conf = str(fam.get("confidence", "")).strip().lower()
         r["family"] = {
             "name": fam_name,
             "behavior_type": fam_type,
             "confidence": (fam_conf if fam_conf in CONFIDENCES else "low") if (fam_name or fam_type) else "",
-            "sources": [str(s) for s in fam.get("sources", []) if not is_placeholder(s)]
-            if isinstance(fam.get("sources"), list) else [],
+            "sources": ([str(s) for s in fam.get("sources", []) if not is_placeholder(s)]
+                        if isinstance(fam.get("sources"), list) else []) + fam_sources_extra,
         }
 
         dropped = 0

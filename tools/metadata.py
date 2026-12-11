@@ -23,6 +23,31 @@ DESCRIPTION = (
 INPUT_SCHEMA = {"path": "thư mục gói, mặc định '.' (gốc gói)"}
 
 MAX_FILES_LISTED = 80
+MAX_CODE_IOCS = 15
+CODE_SUFFIXES = {".py", ".pyw", ".pth", ".sh", ".ps1", ".bat", ".cmd", ".js", ".vbs"}
+
+
+def code_iocs(root: Path) -> list[dict]:
+    """IOC (URL, tên miền, IP, webhook, token, đường dẫn) trong các file MÃ của gói, kèm file:dòng.
+    Chỉ đọc text; bỏ URL/tên miền phổ biến (github.com, pypi.org...) và IP nội bộ. Giúp mô hình nhỏ có
+    sẵn GIÁ TRỊ IOC thay vì chỉ thấy tên biến ở chỗ sử dụng."""
+    from tools.common import extract_iocs, iter_files
+    out: list[dict] = []
+    seen: set[tuple[str, str]] = set()
+    for f in iter_files(root, CODE_SUFFIXES):
+        try:
+            text = f.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        rel = f.relative_to(root).as_posix()
+        for i in extract_iocs(text):
+            if i.get("common") or i.get("private") or (i["type"], i["value"]) in seen:
+                continue
+            seen.add((i["type"], i["value"]))
+            out.append({"type": i["type"], "value": i["value"], "file": rel, "line": i["line"]})
+            if len(out) >= MAX_CODE_IOCS:
+                return out
+    return out
 MAX_STR = 200
 MAX_FILE_BYTES = 1024 * 1024  # bỏ qua file metadata lớn bất thường
 
@@ -232,7 +257,7 @@ def run(input: dict) -> dict:
         or (out.get("pyproject") or {}).get("version") \
         or (out.get("setup_py") or {}).get("setup_kwargs", {}).get("version")
     # Thứ tự khoá: thông tin quan trọng trước, danh sách file sau cùng (bị cắt trước nếu quá dài).
-    head = {"name": name, "version": version}
+    head = {"name": name, "version": version, "iocs_in_code": code_iocs(root)}
     tail_keys = ("files_count", "python_files", "non_python_binaries", "files_truncated", "files")
     body = {k: v for k, v in out.items() if k not in tail_keys}
     return {**head, **body, **{k: out[k] for k in tail_keys}}

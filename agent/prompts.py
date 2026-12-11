@@ -38,7 +38,8 @@ Quy tắc:
    downloader_dropper (tải mã/file từ xa rồi ghi hoặc chạy); reverse_shell (socket nhận lệnh để chạy);
    cryptominer (cài/chạy chương trình đào); dependency_confusion_beacon: chỉ gửi thông tin cơ bản (hostname, user, đường dẫn, IP), không làm gì thêm;
    other. family.name là tên họ/chiến dịch, không phải nhãn behavior_type.
-8. IOC: chép NGUYÊN VẸN giá trị cụ thể (URL, IP, tên miền, webhook, đường dẫn) như trong Observation; không ghi tên biến
+8. read_metadata trả "iocs_in_code" (giá trị IOC trong mã kèm file:dòng): dùng làm IOC với evidence.tool "read_metadata".
+   IOC: chép NGUYÊN VẸN giá trị cụ thể (URL, IP, tên miền, webhook, đường dẫn) như trong Observation; không ghi tên biến
    (vd. "full_url") hay cả dòng lệnh/đoạn mã. Chỉ có biến hoặc giá trị bị cắt thì read_file đúng dòng gán để lấy đủ.
 9. YARA: tối đa 6 chuỗi, ưu tiên chuỗi văn bản (IOC + lời gọi đặc trưng), hex tối đa 16 byte, không lặp. Báo cáo ngắn: ≤ 5 behaviors, ≤ 10 iocs.
 10. ATT&CK hay gặp: T1195.002, T1059.006, T1552.001, T1041/T1567, T1105, T1027.

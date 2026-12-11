@@ -517,6 +517,7 @@ def test_read_file_cap_and_scan_nudge(tmp_path, cfg):
                                                                      "start_line": i}} for i in range(1, 6)]
     llm = ScriptedLLM(reads + [{"thought": "", "action": "guarddog_scan", "action_input": {"path": "."}},
                                {"thought": "", "action": "final_answer", "action_input": GOOD_FINAL}])
+    llm.num_ctx = 32768   # test này kiểm tra chặn/nhắc, không kiểm tra rút gọn ngữ cảnh (system prompt đã ~4k token)
     r = ReactAgent(llm, cfg, registry_factory=fake_registry).analyze(arc).report
     assert r["stats"]["read_file_capped"] == 2          # lượt 4 và 5 bị chặn, không gọi tool
     assert r["stats"]["tool_calls"] == 4                # 3 read_file + guarddog
@@ -919,3 +920,15 @@ def test_yara_calls_capped(tmp_path, cfg):
     res = ReactAgent(llm, cfg, registry_factory=reg).analyze(arc)
     assert len(calls) == 2 and res.report["stats"]["yara_capped"] == 2
     assert "Không thử thêm" in llm.seen[3][-1]["content"]
+
+
+def test_ioc_problem_rejects_code_snippets():
+    from agent.react_loop import ioc_problem
+    # đúng báo cáo pyaacv: dòng lệnh và lời gọi hàm bị ghi làm IOC
+    assert ioc_problem("path", "subprocess.run(download_command, shell=True, text=True)")
+    assert ioc_problem("url", "powershell -Command Invoke-WebRequest -Uri 'https://github.com/h")
+    assert ioc_problem("", "os.system('curl x')")
+    assert ioc_problem("url", "https://github.com/h") is None
+    assert ioc_problem("path", "C:\\Users\\Public\\a.exe") is None
+    assert ioc_problem("path", "~/.config/discord/Local Storage") is None
+    assert ioc_problem("url", "http://x.oast.fun/?a=1&b=2") is None

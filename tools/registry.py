@@ -108,6 +108,28 @@ class PathEscapeError(ValueError):
     pass
 
 
+# Mô tả rút gọn đưa vào system prompt (SLM có ctx 8192: system prompt dài làm phải cắt lịch sử sớm).
+SHORT_DESCRIPTIONS = {
+    "read_metadata": ("Đọc setup.py (AST, không chạy), pyproject, setup.cfg, PKG-INFO: tên, phiên bản, cmdclass, "
+                      "danh sách file, import và lời gọi đáng ngờ. Gọi đầu tiên.", {"path": "'.'"}),
+    "check_typosquat": ("So tên gói với gói PyPI phổ biến (offline).", {"name": "tên gói (tuỳ chọn)"}),
+    "guarddog_scan": ("Quét bằng GuardDog; trả rule bị kích hoạt kèm file:dòng.", {"path": "'.'"}),
+    "semgrep_scan": ("Quét bằng rule Semgrep tự viết (cmdclass gọi mạng, exec base64, gửi env/thông tin máy, "
+                     "tải rồi chạy, webhook, credential); kèm gợi ý ATT&CK, loại hành vi.", {"path": "'.'"}),
+    "read_file": ("Đọc đoạn file có số dòng, kèm IOC trong đoạn đó.",
+                  {"path": "file", "start_line": "mặc định 1", "max_lines": "mặc định 80"}),
+    "decode_string": ("Giải base64/hex/zlib/rot13/... một chuỗi; chỉ để đọc, không chạy.",
+                      {"data": "chuỗi", "methods": "\"auto\" hoặc danh sách"}),
+    "hash_lookup": ("Tra hash/tên gói trên VirusTotal (chỉ hash), OTX, OSV (MAL-), PyPI.",
+                    {"name": "tên gói", "version": "phiên bản"}),
+    "fuzzy_similarity": ("So ssdeep/TLSH với mẫu độc đã biết họ.", {"path": "'.'"}),
+    "ml_classify": ("Mô hình ML dự đoán loại hành vi; chỉ là nguồn tham khảo.", {"path": "'.'"}),
+    "yara_generate_test": ("Biên dịch luật YARA, chạy trên gói, bộ độc, bộ sạch; trả TPR/FPR. "
+                           "Tên CMP198_PyPI_<họ>, mục tiêu TPR≥0.9, FPR=0.",
+                           {"rule": "toàn văn luật", "family": "họ/loại hành vi (tuỳ chọn)"}),
+}
+
+
 def resolve_in_root(root: Path, p: object) -> Path:
     """Đường dẫn tương đối so với gốc gói; không cho thoát ra ngoài."""
     raw = str(p if p not in (None, "") else ".").replace("\\", "/")
@@ -216,8 +238,9 @@ class Registry:
         for t in self.tools.values():
             if t.name in self.unavailable:
                 continue
-            args = ", ".join(f'"{k}": {v}' for k, v in t.input_schema.items())
-            lines.append(f"- {t.name}: {t.description}\n  action_input: {{{args}}}")
+            desc, schema = SHORT_DESCRIPTIONS.get(t.name, (t.description, t.input_schema))
+            args = ", ".join(f'"{k}": {v}' for k, v in schema.items())
+            lines.append(f"- {t.name}: {desc} Input: {{{args}}}")
         return "\n".join(lines)
 
     def ollama_tools(self, include_final: bool = True) -> list[dict]:

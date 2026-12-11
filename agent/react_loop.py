@@ -281,6 +281,9 @@ _URL_RE = re.compile(r"^(?:https?|wss?|ftp)://[^\s/]+\S*$", re.I)
 _IP_RE = re.compile(r"^(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?$")
 _DOMAIN_RE = re.compile(r"^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\.?$", re.I)
 _IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+# Đoạn mã hoặc dòng lệnh: lời gọi hàm có đối số, gán tham số, hoặc bắt đầu bằng lệnh shell.
+_CODE_RE = re.compile(r"\w\([^)]*[,=][^)]*\)|\w\(\s*\)|\b\w+=\w|^\s*(?:powershell|cmd(?:\.exe)?|curl|wget|bash|sh|python3?|"
+                      r"subprocess|os\.system|exec|eval)\b|\s-(?:Command|Uri|OutFile|c)\s", re.I)
 
 
 def ioc_problem(ioc_type: object, value: object) -> str | None:
@@ -289,6 +292,8 @@ def ioc_problem(ioc_type: object, value: object) -> str | None:
     t = str(ioc_type or "").strip().lower()
     if not v:
         return "giá trị rỗng"
+    if not (_URL_RE.match(v) and " " not in v) and _CODE_RE.search(v):
+        return "là đoạn mã/lệnh, không phải IOC; trích riêng URL/IP/tên miền trong đó"
     if t in ("url", "webhook"):
         return None if _URL_RE.match(v) else "không phải URL đầy đủ (thiếu http(s)://...)"
     if t == "ip":

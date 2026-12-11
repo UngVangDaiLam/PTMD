@@ -14,6 +14,7 @@ llm:
 agent:
   max_steps: 12
   max_read_file: 3               # SLM nhỏ hay đọc cả file theo từng đoạn; quá số lượt thì bị nhắc dùng tool quét
+  max_yara_calls: 3              # tối đa số lần thử luật YARA mỗi gói (mỗi lần quét toàn bộ mẫu)
   observation_max_chars: 2000    # rút gọn output tool trước khi đưa lại cho SLM
   observation_max_lines: 40
   prompt_injection_guard: true   # bọc dữ liệu mẫu trong <data>...</data>

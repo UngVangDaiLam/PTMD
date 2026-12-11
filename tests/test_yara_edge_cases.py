@@ -1,3 +1,4 @@
+import pytest
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -52,3 +53,36 @@ def test_run_warns_when_both_sample_sets_are_empty(tmp_path, monkeypatch):
     assert result["fpr"] is None
     assert result["meets_target"] is False
     assert "trống" in result["warning"]
+
+# ---------------- tự sửa lỗi cú pháp SLM hay mắc (theo log uus/pyaacv/suyo) ----------------
+
+def test_repair_rule_cases():
+    from tools.yara_tool import repair_rule
+    r, f = repair_rule('cmp198_PyPI_cryptominer { strings: $a = "subprocess.run" condition: $a }')
+    assert r.startswith("rule cmp198_PyPI_cryptominer") and "thêm từ khoá 'rule'" in f
+    r, f = repair_rule('rule suyo_stealer { strings: $a = "import os" wide_string }')
+    assert "wide_string" not in r and "ascii wide" in r and "condition:" in r and "any of them" in r  # file .py là ASCII
+    r, f = repair_rule('rule x { meta: description = "Mã độc đánh cắp" strings: $a = "abc" condition: $a }')
+    assert all(ord(c) < 128 for c in r) and 'description = "Ma doc danh cap"' in r
+    r, f = repair_rule('```yara\nrule x { strings: $a = "abc" condition: $a }\n```')
+    assert r.startswith("rule x") and not r.endswith("```")
+    assert repair_rule('rule x { strings: $a = "abc" condition: $a }')[1] == []
+
+
+def test_run_auto_fixes_and_reports(tmp_path):
+    pytest.importorskip("yara")
+    from tools import yara_tool
+    (tmp_path / "m").mkdir(); (tmp_path / "b").mkdir()
+    pkg = tmp_path / "pkg"; pkg.mkdir(); (pkg / "a.py").write_text("import subprocess\nsubprocess.run(x)\n")
+    out = yara_tool.run({"rule": 'cmp198_PyPI_x { strings: $a = "subprocess.run" wide_string }', "path": str(pkg),
+                         "_malicious_dir": str(tmp_path / "m"), "_benign_dir": str(tmp_path / "b"),
+                         "_ground_truth": str(tmp_path / "gt")})
+    assert out["compiled"] is True and out["auto_fixed"] and out["rule_used"].startswith("rule cmp198_PyPI_x")
+    assert out["current_package"]["matched"] is True
+
+
+def test_run_prose_rule_gives_template():
+    pytest.importorskip("yara")
+    from tools import yara_tool
+    out = yara_tool.run({"rule": "CÓ THỂ LÀ MÃ DỊCH CHUYỂN TỪ OSV VÀ METADATA"})
+    assert "error" in out and "rule CMP198_PyPI_" in out["template"]

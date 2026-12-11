@@ -71,6 +71,7 @@ Các trường `stats` khác cần để ý khi chấm điểm:
 | `degenerate_replies` | Số lần mô hình trả phản hồi bị lặp (vd. chuỗi hex lặp trong luật YARA) hoặc bị cắt vì chạm `llm.num_predict`. Phản hồi đó bị loại khỏi lịch sử; 2 lần không đọc được liên tiếp thì agent dừng sớm (`early_stop`) và chuyển sang lượt buộc `final_answer` |
 | `evidence_fixed` | Số nhận định có `evidence.tool` được chuẩn hoá (vd. mô hình ghi `"Semgrep"` → `semgrep_scan`, `"OSV"` → `hash_lookup`), hoặc được quy về `read_file` vì file trích dẫn là file `read_file` đã đọc (tên mô hình ghi giữ ở `evidence.tool_claimed`). Khi chấm có thể lọc riêng các nhận định này |
 | `iocs_invalid` | Số IOC bị loại vì không phải giá trị cụ thể đúng loại (vd. tên biến `full_url` ghi là url, chữ thường ghi là domain); chi tiết trong `unknowns` |
+| `yara_capped` | Số lần mô hình muốn gọi `yara_generate_test` sau khi đã dùng hết `agent.max_yara_calls` lượt (mặc định 3; mỗi lượt quét cả bộ mẫu nên rất chậm). Luật lỗi cú pháp phổ biến (thiếu từ khoá `rule`, thiếu `condition`, modifier `wide_string`, ký tự có dấu) được tự sửa; output tool có `auto_fixed` và `rule_used` |
 | `package_subdir` | Thư mục con chứa gói thật bên trong file mẫu (vd. `tmp/tmpXXXX/<gói>/<gói>-<ver>` của DataDog); agent dùng thư mục này làm gốc |
 
 Kết luận `benign` mà không có `guarddog_scan` hay `semgrep_scan` nào chạy thành công bị hạ mức tin cậy xuống `low`.

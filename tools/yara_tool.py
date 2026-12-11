@@ -113,6 +113,47 @@ def lint(rule: str) -> list[str]:
     return warns
 
 
+RULE_TEMPLATE = (
+    'rule CMP198_PyPI_<ho> {\n'
+    '    meta:\n        description = "mo ta ngan, chi ky tu ASCII"\n        author = "agent"\n'
+    '    strings:\n        $a = "requests.post"\n        $b = "discord.com/api/webhooks"\n'
+    '    condition:\n        2 of them\n}'
+)
+MODIFIER_FIX = {"wide_string": "ascii wide", "ascii_string": "ascii", "nocase_string": "nocase",
+                "fullword_string": "fullword", "string_wide": "ascii wide", "string_ascii": "ascii"}
+
+
+def _ascii(text: str) -> str:
+    import unicodedata
+    text = text.replace("đ", "d").replace("Đ", "D").replace("“", '"').replace("”", '"').replace("’", "'")
+    return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
+
+
+def repair_rule(rule: str) -> tuple[str, list[str]]:
+    """Sửa các lỗi cú pháp SLM hay mắc mà không đổi ý nghĩa luật: bọc ```yara, thiếu từ khoá `rule`,
+    modifier viết sai (wide_string), thiếu phần condition (thêm `any of them`), ký tự không phải ASCII."""
+    fixes: list[str] = []
+    r = rule.strip()
+    if r.startswith("```"):
+        r = re.sub(r"^```[a-zA-Z]*\s*|\s*```$", "", r).strip()
+        fixes.append("bỏ khối ```")
+    if not re.match(r"^\s*(?:(?:private|global)\s+)*rule\s", r) and not r.startswith("import") \
+            and re.match(r"^\s*[A-Za-z_]\w*\s*(?::[\w\s]+)?\{", r):
+        r = "rule " + r
+        fixes.append("thêm từ khoá 'rule'")
+    for bad, good in MODIFIER_FIX.items():
+        if re.search(rf"\b{bad}\b", r):
+            r = re.sub(rf"\b{bad}\b", good, r)
+            fixes.append(f"modifier '{bad}' -> '{good}'")
+    if re.search(r"\bstrings\s*:", r) and not re.search(r"\bcondition\s*:", r) and r.rstrip().endswith("}"):
+        r = r.rstrip()[:-1].rstrip() + "\n    condition:\n        any of them\n}"
+        fixes.append("thiếu condition: thêm 'any of them'")
+    if any(ord(c) > 127 for c in r):
+        r = _ascii(r)
+        fixes.append("bỏ dấu / ký tự không phải ASCII")
+    return r, fixes
+
+
 def run(input: dict) -> dict:
     if yara is None:
         return {"error": "chưa cài yara-python"}
@@ -123,12 +164,21 @@ def run(input: dict) -> dict:
         return {"error": f"luật quá dài (> {MAX_RULE_CHARS} ký tự)"}
     if re.search(r"^\s*include\s+\"", rule, flags=re.M):
         return {"error": "không cho phép 'include' trong luật"}
+    fixes: list[str] = []
     try:
         rules = yara.compile(source=rule, includes=False)
-    except yara.SyntaxError as e:
-        return {"error": f"lỗi cú pháp YARA: {e}", "hint": "sửa luật rồi gọi lại"}
     except yara.Error as e:
-        return {"error": f"lỗi biên dịch YARA: {e}"}
+        fixed, fixes = repair_rule(rule)
+        if not fixes:
+            return {"error": f"lỗi cú pháp YARA: {e}",
+                    "hint": "sửa luật theo đúng mẫu rồi gọi lại (rule <tên> { strings: ... condition: ... })",
+                    "template": RULE_TEMPLATE}
+        try:
+            rules = yara.compile(source=fixed, includes=False)
+        except yara.Error as e2:
+            return {"error": f"lỗi cú pháp YARA: {e}; sau khi tự sửa ({', '.join(fixes)}) vẫn lỗi: {e2}",
+                    "hint": "viết lại luật theo đúng mẫu, ngắn gọn, chỉ ký tự ASCII", "template": RULE_TEMPLATE}
+        rule = fixed
 
     mal_dir = Path(input.get("_malicious_dir", PROJECT_ROOT / "data" / "malicious"))
     ben_dir = Path(input.get("_benign_dir", PROJECT_ROOT / "data" / "benign"))
@@ -138,6 +188,10 @@ def run(input: dict) -> dict:
     family = str(input.get("family") or "").strip().lower()
 
     out: dict = {"compiled": True, "lint_warnings": lint(rule)}
+    if fixes:
+        # Trả luật đã sửa để mô hình dùng đúng bản này trong final_answer.yara_rule.
+        out["auto_fixed"] = fixes
+        out["rule_used"] = rule
 
     root = Path(input.get("path", "."))
     if root.is_dir():

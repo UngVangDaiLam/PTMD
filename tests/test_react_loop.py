@@ -899,3 +899,23 @@ def test_finalize_drops_invalid_ioc():
     r = ReactAgent.finalize(final, {"read_file"}, {}, None, set(), {"main.py"})
     assert [i["value"] for i in r["iocs"]] == ["http://1.2.3.4/x"]
     assert r["stats"]["iocs_invalid"] == 1 and any("full_url" in u for u in r["unknowns"])
+
+
+def test_yara_calls_capped(tmp_path, cfg):
+    arc = make_sdist(tmp_path, tmp_path / "M")
+    cfg.max_steps = 8
+    cfg.max_yara_calls = 2
+    calls = []
+
+    def reg(**kw):
+        tools = dict(TOOLS)
+        tools["yara_generate_test"] = ToolSpec("yara_generate_test", "giả", {"rule": ""},
+                                               lambda i: calls.append(i) or {"error": "lỗi cú pháp YARA: x"})
+        return Registry(tools=tools, **kw)
+
+    llm = ScriptedLLM([{"thought": "", "action": "yara_generate_test", "action_input": {"rule": f"r{i}"}} for i in range(4)]
+                      + [{"thought": "", "action": "final_answer",
+                          "action_input": {"verdict": {"label": "malicious", "confidence": "high"}}}])
+    res = ReactAgent(llm, cfg, registry_factory=reg).analyze(arc)
+    assert len(calls) == 2 and res.report["stats"]["yara_capped"] == 2
+    assert "Không thử thêm" in llm.seen[3][-1]["content"]

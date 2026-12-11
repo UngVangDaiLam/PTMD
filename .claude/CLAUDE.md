@@ -12,3 +12,4 @@
 
   `loại`: `feat` (tính năng mới), `fix` (sửa lỗi), `test`, `docs`, `refactor`, `chore` (cấu hình, dọn dẹp). `phạm vi`: thư mục hoặc tool chính, vd. `tools/yara`, `agent`, `rules`. Bỏ `(<phạm vi>)` nếu thay đổi trải nhiều nơi.
 - Không commit `.env`, mẫu độc, file nén, `ml/model.joblib`.
+- **Không thêm dòng `Co-Authored-By`** (hay bất kỳ dòng ghi tác giả AI nào) vào commit message.

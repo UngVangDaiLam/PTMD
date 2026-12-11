@@ -345,6 +345,7 @@ def compact(obj: object, max_chars: int, max_lines: int) -> str:
 class AgentConfig:
     max_steps: int = 12
     max_read_file: int = 3
+    max_yara_calls: int = 3
     observation_max_chars: int = 2000
     observation_max_lines: int = 40
     prompt_injection_guard: bool = True
@@ -366,6 +367,7 @@ class AgentConfig:
         return cls(
             max_steps=int(a.get("max_steps", 12)),
             max_read_file=int(a.get("max_read_file", 3)),
+            max_yara_calls=int(a.get("max_yara_calls", 3)),
             observation_max_chars=int(a.get("observation_max_chars", 2000)),
             observation_max_lines=int(a.get("observation_max_lines", 40)),
             prompt_injection_guard=bool(a.get("prompt_injection_guard", True)),
@@ -454,7 +456,7 @@ class ReactAgent:
                 compact({"extract_warnings": extract_warnings[:20]}, 1000, 25), guard)
 
         stats = {"steps": 0, "tool_calls": 0, "tool_errors": 0, "format_errors": 0, "final_retries": 0,
-                 "unavailable_calls": 0, "context_trims": 0, "read_file_capped": 0, "scan_nudges": 0,
+                 "unavailable_calls": 0, "context_trims": 0, "read_file_capped": 0, "yara_capped": 0, "scan_nudges": 0,
                  "duplicate_calls": 0, "early_stop": False, "forced_final": False, "llm_errors": 0,
                  "degenerate_replies": 0,
                  "tokens": 0, "seconds": 0,
@@ -462,6 +464,7 @@ class ReactAgent:
         called_ok: set[str] = set()
         attempted: set[str] = set()
         read_file_calls = 0
+        yara_calls = 0
         dup_streak = 0
         llm_failed = False
         parse_streak = 0
@@ -577,6 +580,11 @@ class ReactAgent:
                 summary = compact({"note": f"đã dùng hết {self.cfg.max_read_file} lượt read_file. Đừng đọc tiếp; "
                                            "dùng guarddog_scan/semgrep_scan hoặc trả final_answer."}, 500, 5)
                 tool_ms = 0
+            elif act["action"] == "yara_generate_test" and yara_calls >= self.cfg.max_yara_calls:
+                stats["yara_capped"] += 1
+                summary = compact({"note": f"đã thử yara_generate_test {self.cfg.max_yara_calls} lần. Không thử thêm; "
+                                           "trả final_answer ngay, yara_rule để chuỗi rỗng nếu chưa có luật đạt."}, 500, 5)
+                tool_ms = 0
             elif act["action"] in unavailable:
                 stats["unavailable_calls"] += 1
                 res = reg.call(act["action"], act["action_input"])
@@ -589,6 +597,8 @@ class ReactAgent:
                 attempted.add(act["action"])
                 if act["action"] == "read_file":
                     read_file_calls += 1
+                elif act["action"] == "yara_generate_test":
+                    yara_calls += 1
                 res = reg.call(act["action"], act["action_input"])
                 tool_ms = res.ms
                 iocs_in(res.output, seen_iocs)
@@ -600,7 +610,7 @@ class ReactAgent:
                     if act["action"] == "read_metadata":
                         facts = res.output
                     elif act["action"] == "yara_generate_test" and isinstance(act["action_input"], dict):
-                        yara_runs.append({"rule": str(act["action_input"].get("rule", "")),
+                        yara_runs.append({"rule": str(res.output.get("rule_used") or act["action_input"].get("rule", "")),
                                           "tpr": res.output.get("tpr"), "fpr": res.output.get("fpr"),
                                           "meets_target": res.output.get("meets_target", False)})
                 else:

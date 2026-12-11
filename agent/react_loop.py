@@ -277,6 +277,34 @@ def _norm_rel(p: object) -> str:
     return str(p or "").replace("\\", "/").strip().lstrip("./").strip("/")
 
 
+_URL_RE = re.compile(r"^(?:https?|wss?|ftp)://[^\s/]+\S*$", re.I)
+_IP_RE = re.compile(r"^(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?$")
+_DOMAIN_RE = re.compile(r"^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\.?$", re.I)
+_IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+
+def ioc_problem(ioc_type: object, value: object) -> str | None:
+    """IOC phải là GIÁ TRỊ cụ thể, không phải tên biến (vd. 'full_url') hay mô tả. Trả lý do nếu không hợp lệ."""
+    v = str(value or "").strip()
+    t = str(ioc_type or "").strip().lower()
+    if not v:
+        return "giá trị rỗng"
+    if t in ("url", "webhook"):
+        return None if _URL_RE.match(v) else "không phải URL đầy đủ (thiếu http(s)://...)"
+    if t == "ip":
+        ok = bool(_IP_RE.match(v)) and all(0 <= int(x) <= 255 for x in v.split(":")[0].split("."))
+        return None if ok else "không phải địa chỉ IP"
+    if t == "domain":
+        return None if _DOMAIN_RE.match(v) or _URL_RE.match(v) else "không phải tên miền"
+    if t == "path":
+        return None if ("/" in v or "\\" in v or v.startswith("~")) else "không phải đường dẫn"
+    if t == "token":
+        ok = (len(v) >= 16 and " " not in v and not _IDENT_RE.match(v)) or len(v) >= 24
+        return None if ok else "quá ngắn hoặc giống tên biến"
+    # loại khác/không ghi: chỉ chặn trường hợp rõ ràng là tên biến
+    return "giống tên biến, không phải giá trị" if _IDENT_RE.match(v) and len(v) < 32 else None
+
+
 def is_degenerate(text: str, done_reason: str = "") -> bool:
     """Phản hồi hỏng kiểu SLM hay gặp: bị cắt vì chạm num_predict, hoặc lặp đi lặp lại một đoạn
     (vd. chuỗi hex 'F4 8B 55 10 ...' trong luật YARA). Lặp: đoạn 40 ký tự cuối xuất hiện ≥ 4 lần."""
@@ -764,6 +792,12 @@ class ReactAgent:
                             it = {**it, "value": fixed}
                         if still_cut:
                             unknowns.append(f"IOC có thể bị cắt cụt, chưa khôi phục được giá trị đầy đủ: {fixed[:150]}")
+                        why = ioc_problem(it.get("type"), it["value"])
+                        if why:
+                            dropped += 1
+                            r["stats"]["iocs_invalid"] = r["stats"].get("iocs_invalid", 0) + 1
+                            unknowns.append(f"[IOC không hợp lệ: {why}] {it.get('type', '')}: {it['value'][:150]}")
+                            continue
                     r[key].append(it)
                 else:
                     dropped += 1

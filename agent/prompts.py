@@ -65,6 +65,8 @@ Quy tắc:
 8. Luật YARA (yara_generate_test): ngắn gọn, tối đa 6 chuỗi; ưu tiên chuỗi văn bản (IOC, tên hàm, lời gọi đặc trưng);
    chuỗi hex tối đa 16 byte; không bao giờ lặp lại một mẫu byte. final_answer cũng phải ngắn (≤ 5 behaviors, ≤ 10 iocs).
 9. IOC: chép NGUYÊN VẸN giá trị (URL, webhook, IP, tên miền) như trong Observation; không tóm tắt, không thêm chữ.
+   IOC là GIÁ TRỊ cụ thể (vd. "https://...", "1.2.3.4"), KHÔNG phải tên biến như "full_url", "webhook"; nếu mã
+   chỉ dùng biến thì đọc dòng gán giá trị cho biến đó (read_file/decode_string), không tìm được thì ghi vào unknowns.
    Nếu Observation chỉ có một phần giá trị thì dùng read_file đọc đúng dòng đó để lấy đủ.
 10. ATT&CK thường gặp: T1195.002 (chuỗi cung ứng), T1059.006 (Python), T1552.001 (đọc credential trong file), T1041/T1567 (gửi dữ liệu ra ngoài), T1105 (tải công cụ), T1027 (làm rối).
 

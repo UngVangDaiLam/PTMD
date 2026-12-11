@@ -878,3 +878,24 @@ def test_evidence_tool_alias_and_read_file():
     assert r["behaviors"][1]["evidence"]["tool_claimed"] == "ml_classify"
     assert r["attack"] == [] and any("T1041" in u for u in r["unknowns"])
     assert any("Bandit" not in u and "y" in u for u in r["unknowns"])
+
+
+def test_ioc_problem_rejects_variable_names():
+    from agent.react_loop import ioc_problem
+    assert ioc_problem("url", "full_url")                      # đúng log uus: tên biến
+    assert ioc_problem("url", "https://x.example/a?b=1") is None
+    assert ioc_problem("webhook", "https://discord.com/api/webhooks/1/abc") is None
+    assert ioc_problem("ip", "10.0.0.1:4444") is None and ioc_problem("ip", "999.1.1.1")
+    assert ioc_problem("domain", "evil.example.com") is None and ioc_problem("domain", "hostname")
+    assert ioc_problem("path", "~/.ssh/id_rsa") is None and ioc_problem("path", "ssh_key")
+    assert ioc_problem("token", "ghp_" + "a1B2" * 9) is None and ioc_problem("token", "TOKEN")
+    assert ioc_problem("", "webhook_url")
+
+
+def test_finalize_drops_invalid_ioc():
+    final = {"verdict": {"label": "malicious", "confidence": "high"},
+             "iocs": [{"type": "url", "value": "full_url", "evidence": {"tool": "read_file", "file": "main.py", "line": 28}},
+                      {"type": "url", "value": "http://1.2.3.4/x", "evidence": {"tool": "read_file", "file": "main.py", "line": 9}}]}
+    r = ReactAgent.finalize(final, {"read_file"}, {}, None, set(), {"main.py"})
+    assert [i["value"] for i in r["iocs"]] == ["http://1.2.3.4/x"]
+    assert r["stats"]["iocs_invalid"] == 1 and any("full_url" in u for u in r["unknowns"])

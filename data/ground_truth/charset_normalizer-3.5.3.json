@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "charset_normalizer",
+    "version": "3.5.3",
+    "sha256": "a250888753faa289e2997962fbb17c4960cbdb58575533ca6fceee68c224bdff"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "Nhóm A (Build/Cấu hình): Gói nhỏ; có cấu hình build/kiểm tra môi trường."
+}

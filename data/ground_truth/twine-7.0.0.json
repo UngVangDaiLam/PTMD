@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "twine",
+    "version": "7.0.0",
+    "sha256": "85cdb29c518efef867360ae4acd4b0dfd61c8654a22fca08e6f8539f05022177"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "Nhóm B (Credential/HTTP): Đọc `.pypirc` (trùng regex credential), đọc biến môi trường token và gửi HTTP POST lên PyPI."
+}

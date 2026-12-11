@@ -17,6 +17,7 @@ agent:
   observation_max_chars: 2000    # rút gọn output tool trước khi đưa lại cho SLM
   observation_max_lines: 40
   prompt_injection_guard: true   # bọc dữ liệu mẫu trong <data>...</data>
+  native_tool_calling: false     # false = tự parse JSON; true = tool calling gốc của Ollama
 
 extract:
   temp_root: null                # null = thư mục tạm hệ thống

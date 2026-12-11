@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "psutil",
+    "version": "7.2.2",
+    "sha256": "0746f5f8d406af344fd547f1c8daa5f5c33dbc293bb8d6a16d80b4bb88f59372"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "Nhóm A (setup.py/Hệ thống): `setup.py` tuỳ biến kiểm tra OS/env; đọc thông tin process, mạng, người dùng (dễ nhầm trinh sát máy)."
+}

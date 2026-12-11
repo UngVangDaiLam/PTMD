@@ -164,6 +164,38 @@ class ToolResult:
     ms: int
 
 
+_INT_PARAMS = {"start_line", "max_lines"}
+_BOOL_PARAMS = {"include_files"}
+
+FINAL_ANSWER_TOOL: dict = {
+    "type": "function",
+    "function": {
+        "name": "final_answer",
+        "description": (
+            "Kết thúc phân tích và nộp báo cáo JSON cuối cùng. CHỈ gọi sau khi đã kiểm tra bằng "
+            "read_metadata và các tool phù hợp."
+        ),
+        "parameters": {
+            "type": "object",
+            "required": ["verdict"],
+            "properties": {
+                "package": {"type": "object", "description": "{\"name\": \"...\", \"version\": \"...\"}"},
+                "verdict": {
+                    "type": "object",
+                    "description": "{\"label\": \"malicious|suspicious|benign\", \"confidence\": \"high|medium|low\"}",
+                },
+                "family": {"type": "object", "description": "họ/loại hành vi và nguồn nếu độc"},
+                "behaviors": {"type": "array", "description": "danh sách hành vi kèm evidence từ tool"},
+                "iocs": {"type": "array", "description": "danh sách IOC kèm evidence từ tool"},
+                "attack": {"type": "array", "description": "kỹ thuật MITRE ATT&CK kèm evidence"},
+                "yara_rule": {"type": "string", "description": "luật YARA đã kiểm tra bằng yara_generate_test"},
+                "unknowns": {"type": "array", "description": "điểm chưa rõ (không bịa)"},
+            },
+        },
+    },
+}
+
+
 @dataclass
 class Registry:
     root: Path
@@ -187,6 +219,26 @@ class Registry:
             args = ", ".join(f'"{k}": {v}' for k, v in t.input_schema.items())
             lines.append(f"- {t.name}: {t.description}\n  action_input: {{{args}}}")
         return "\n".join(lines)
+
+    def ollama_tools(self, include_final: bool = True) -> list[dict]:
+        """Chuyển danh sách tool allowlist sang schema `tools` cho Ollama `/api/chat`."""
+        out = []
+        for t in self.tools.values():
+            props = {}
+            for k, desc in t.input_schema.items():
+                ptype = "integer" if k in _INT_PARAMS else "boolean" if k in _BOOL_PARAMS else "string"
+                props[k] = {"type": ptype, "description": str(desc)}
+            out.append({
+                "type": "function",
+                "function": {
+                    "name": t.name,
+                    "description": t.description,
+                    "parameters": {"type": "object", "properties": props},
+                },
+            })
+        if include_final:
+            out.append(FINAL_ANSWER_TOOL)
+        return out
 
     def call(self, name: str, action_input: object) -> ToolResult:
         t0 = time.perf_counter()

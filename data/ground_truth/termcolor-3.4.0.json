@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "termcolor",
+    "version": "3.4.0",
+    "sha256": "06089fbd67abe6b4b3547771a2119880ddec0da03b2649c4462d2b9a94b05af5"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "Nhóm B (Biến môi trường): Gói cực nhỏ; đọc biến môi trường (`NO_COLOR`, `FORCE_COLOR`, `ANSI_COLORS_DISABLED`)."
+}

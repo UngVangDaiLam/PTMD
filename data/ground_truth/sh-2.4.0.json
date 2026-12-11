@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "sh",
+    "version": "2.4.0",
+    "sha256": "a250aef68509ed93419c9a1d90b0647cd5cbe26107ba94d3717ef5b6d595ffd9"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "Nhóm D (Subprocess/Shell): Gói nhỏ; bọc `subprocess` để gọi trực tiếp các lệnh shell hệ thống."
+}

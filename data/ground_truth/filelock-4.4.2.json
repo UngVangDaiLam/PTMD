@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "filelock",
+    "version": "4.4.2",
+    "sha256": "e7b6e583ddc6ed5c6989122d4d01ce7b3f7a7fbcf1399397cb6a35b0bec849ce"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "Nhóm B (Hệ thống tệp): Gói nhỏ; tạo/khoá file tạm và kiểm tra quyền hệ điều hành."
+}

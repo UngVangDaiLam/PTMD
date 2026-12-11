@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "websocket_client",
+    "version": "1.9.2",
+    "sha256": "0fcb57545848be86992e128218fd96dd87a6769ffdb1a968dff79632b85604d0"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "Nhóm C (Socket/Proxy): Gói nhỏ; mở kết nối WebSocket và đọc cấu hình proxy env."
+}

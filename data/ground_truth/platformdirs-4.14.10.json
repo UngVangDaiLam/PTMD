@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "platformdirs",
+    "version": "4.14.10",
+    "sha256": "4c3da89ceb5c706064290a7c1e38bda618f8efeeecb10b738312a35ed6d9e2f0"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "Nhóm B (Biến môi trường/OS): Gói rất nhỏ; đọc `os.environ` (`APPDATA`, `XDG_CONFIG_HOME`, `USERPROFILE`...) và đường dẫn hệ thống."
+}

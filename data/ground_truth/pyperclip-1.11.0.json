@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "pyperclip",
+    "version": "1.11.0",
+    "sha256": "244035963e4428530d9e3a6101a1ef97209c6825edab1567beac148ccc1db1b6"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "Nhóm D (Clipboard/WinAPI): Gói cực nhỏ; đọc/ghi clipboard bằng `ctypes`/`subprocess` (hành vi giống clipper/stealer)."
+}

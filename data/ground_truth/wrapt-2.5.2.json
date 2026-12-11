@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "wrapt",
+    "version": "2.5.2",
+    "sha256": "551cb49e88b3722faad780303833bc4fa70685fb1773270fb98b40d39d9fddbf"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "Nhóm A (setup.py tuỳ biến): Gói nhỏ; `setup.py` có `cmdclass` và đọc biến môi trường khi build."
+}

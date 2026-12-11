@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "ptyprocess",
+    "version": "0.7.0",
+    "sha256": "5c5d0a3b48ceee0b48485e0c26037c0acd7d29765ca3fbb5cb3831d347423220"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "Nhóm D (Subprocess/PTY): Gói rất nhỏ; tạo pseudo-terminal (`pty`) và chạy tiến trình con."
+}

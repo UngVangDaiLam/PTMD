@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "httplib2",
+    "version": "0.32.1",
+    "sha256": "37900eb8a74576bd99fc39ae1dc8409f95f965d45b56cbcb2194bb55f58a90e1"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "Nhóm C (HTTP/Socket): Gói HTTP nhỏ; tự mở socket và đọc biến môi trường proxy."
+}

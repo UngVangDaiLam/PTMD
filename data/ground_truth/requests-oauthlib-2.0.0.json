@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "requests-oauthlib",
+    "version": "2.0.0",
+    "sha256": "b3dffaebd884d8cd778494369603a9e7b58d29111bf6b41bdc2dcd87203af4e9"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "Nhóm C (HTTP/Token): Gói nhỏ; trao đổi OAuth token qua HTTP."
+}

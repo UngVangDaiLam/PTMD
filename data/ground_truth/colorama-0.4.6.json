@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "colorama",
+    "version": "0.4.6",
+    "sha256": "08695f5cb7ed6e0531a20572697297273c47b8cae5a63ffc6d6ed5c201be6e44"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "Nhóm B (Biến môi trường/WinAPI): Gói rất nhỏ; đọc `os.environ` và gọi Win32 API qua `ctypes` trên Windows."
+}

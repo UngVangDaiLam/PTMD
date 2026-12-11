@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "certifi",
+    "version": "2026.11.20",
+    "sha256": "af1cb240a8133f105aa52684a3a3258339d7f2fd0bd4e2812698ff5cf5588c4e"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "Nhóm C (Mạng/SSL): Gói cực nhỏ; quản lý và đọc đường dẫn chứng chỉ SSL hệ thống."
+}

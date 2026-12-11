@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "pkginfo",
+    "version": "2.0",
+    "sha256": "f7b4f267881785582c923631a0fa7e275b0d390a5cbab54aa4ec0ecc7eddb375"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "Nhóm D (Metadata): Gói nhỏ; đọc và phân tích metadata của các gói Python."
+}

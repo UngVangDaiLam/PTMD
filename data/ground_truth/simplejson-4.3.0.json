@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "simplejson",
+    "version": "4.3.0",
+    "sha256": "ffe34ab51a0d37e6d1c661a5672df00d2d5e18804e38eac07abffb83fa5ec3d7"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "Nhóm A (setup.py tuỳ biến): Gói nhỏ; `setup.py` có `cmdclass` (`build_ext`) tuỳ biến."
+}

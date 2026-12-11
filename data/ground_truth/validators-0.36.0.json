@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "validators",
+    "version": "0.36.0",
+    "sha256": "92ad9ed00bbed320b784cec0ea90b213cf08904cf605b3d0852cfa4108e32a2c"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "Nhóm D (Regex/IOC): Gói nhỏ; chứa nhiều regex URL, IP, domain, email."
+}

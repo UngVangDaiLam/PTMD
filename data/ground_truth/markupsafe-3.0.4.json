@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "markupsafe",
+    "version": "3.0.4",
+    "sha256": "2e9ad7dd851bf45fab9f75cbff4cb493fee9979e8d8c7c9c3ee119022518edd6"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "Nhóm A (setup.py tuỳ biến): Gói nhỏ; `setup.py` có `cmdclass` tuỳ biến (`build_ext`)."
+}

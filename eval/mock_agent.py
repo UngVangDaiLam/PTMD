@@ -25,18 +25,30 @@ class MockLLM:
     def __init__(self) -> None:
         self.calls = 0
 
-    def chat(self, messages: list[dict]) -> LLMReply:
+    def chat(self, messages: list[dict], tools: list[dict] | None = None) -> LLMReply:
         self.calls += 1
-        asked_metadata = any(m["role"] == "assistant" and '"read_metadata"' in m["content"] for m in messages)
+        asked_metadata = any(
+            m.get("role") == "assistant"
+            and ('"read_metadata"' in str(m.get("content", ""))
+                 or any((tc.get("function") or {}).get("name") == "read_metadata"
+                        for tc in (m.get("tool_calls") or [])))
+            for m in messages
+        )
         if not asked_metadata:
+            if tools is not None:
+                return LLMReply("", prompt_tokens=100, completion_tokens=20,
+                                tool_calls=[{"function": {"name": "read_metadata", "arguments": {"path": "."}}}])
             reply = {"thought": "mock: đọc metadata trước", "action": "read_metadata", "action_input": {"path": "."}}
         else:
             last_obs = next((m["content"] for m in reversed(messages)
-                             if m["role"] == "user" and m["content"].startswith("Observation")), "")
+                             if m.get("role") in ("user", "tool") and str(m.get("content", "")).startswith("Observation")), "")
             label = "suspicious" if _SUSPICIOUS.search(last_obs) else "benign"
-            reply = {"thought": "mock: kết luận theo luật cố định", "action": "final_answer",
-                     "action_input": {"verdict": {"label": label, "confidence": "low"},
-                                      "unknowns": ["chế độ mock, không phải phân tích thật"]}}
+            report = {"verdict": {"label": label, "confidence": "low"},
+                      "unknowns": ["chế độ mock, không phải phân tích thật"]}
+            if tools is not None:
+                return LLMReply("", prompt_tokens=150, completion_tokens=30,
+                                tool_calls=[{"function": {"name": "final_answer", "arguments": report}}])
+            reply = {"thought": "mock: kết luận theo luật cố định", "action": "final_answer", "action_input": report}
         text = json.dumps(reply, ensure_ascii=False)
         return LLMReply(text, prompt_tokens=sum(len(m["content"]) for m in messages) // 4,
                         completion_tokens=len(text) // 4)

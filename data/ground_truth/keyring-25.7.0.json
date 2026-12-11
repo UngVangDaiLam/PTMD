@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "keyring",
+    "version": "25.7.0",
+    "sha256": "fe01bd85eb3f8fb3dd0405defdeac9a5b4f6f0439edbb3149577f244a2e8245b"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "Nhóm B (Credential store): Truy cập kho lưu mật khẩu/credential của hệ điều hành (API dễ nhầm với stealer)."
+}

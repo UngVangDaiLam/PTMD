@@ -31,9 +31,9 @@ from datetime import datetime
 from pathlib import Path
 
 from agent import prompts
-from agent.llm import LLM
+from agent.llm import LLM, LLMReply
 from agent.memory import PeakMemory, llm_memory
-from tools.registry import TOOLS, Registry
+from tools.registry import FINAL_ANSWER_TOOL, TOOLS, Registry
 from tools.safe_extract import ExtractionError, Limits, extracted, package_root
 
 FINAL = "final_answer"
@@ -97,6 +97,40 @@ def parse_action(text: str) -> dict:
     if ai is None:
         ai = {}
     return {"thought": str(obj.get("thought", "")), "action": action.strip(), "action_input": ai, "obj": obj}
+
+
+def parse_native_reply(reply: LLMReply) -> tuple[dict, bool]:
+    """Parse phản hồi ở chế độ native tool calling của Ollama. Trả (act, used_tool_call)."""
+    tcs = getattr(reply, "tool_calls", None) or []
+    if tcs:
+        tc = tcs[0] if isinstance(tcs[0], dict) else {}
+        fn = tc.get("function") if isinstance(tc.get("function"), dict) else {}
+        name = str(fn.get("name") or "").strip()
+        if not name:
+            raise ValueError("tool_call thiếu tên hàm")
+        raw_args = fn.get("arguments", {})
+        if isinstance(raw_args, str):
+            try:
+                args = json.loads(raw_args) if raw_args.strip() else {}
+            except json.JSONDecodeError as e:
+                raise ValueError(f"arguments không phải JSON: {e.msg}") from e
+        elif raw_args is None:
+            args = {}
+        elif isinstance(raw_args, dict):
+            args = raw_args
+        else:
+            raise ValueError("arguments phải là object JSON")
+        if not isinstance(args, dict):
+            raise ValueError("arguments phải là object JSON")
+        return {"thought": str(reply.content or "").strip(), "action": name, "action_input": args,
+                "obj": {"thought": reply.content or "", "action": name, "action_input": args}}, True
+    try:
+        return parse_action(reply.content), False
+    except ValueError as err:
+        obj = _as_dict(reply.content)
+        if obj and any(k in obj for k in REPORT_KEYS):
+            return {"thought": "", "action": FINAL, "action_input": obj, "obj": obj}, False
+        raise err
 
 
 REPORT_KEYS = ("package", "verdict", "family", "behaviors", "iocs", "attack", "yara_rule", "unknowns")
@@ -286,6 +320,7 @@ class AgentConfig:
     observation_max_chars: int = 2000
     observation_max_lines: int = 40
     prompt_injection_guard: bool = True
+    native_tool_calling: bool = False
     logs_dir: Path = Path("logs")
     reports_dir: Path = Path("reports")
     temp_root: Path | None = None
@@ -306,6 +341,7 @@ class AgentConfig:
             observation_max_chars=int(a.get("observation_max_chars", 2000)),
             observation_max_lines=int(a.get("observation_max_lines", 40)),
             prompt_injection_guard=bool(a.get("prompt_injection_guard", True)),
+            native_tool_calling=bool(a.get("native_tool_calling", False)),
             logs_dir=Path(paths.get("logs", "logs")),
             reports_dir=Path(paths.get("reports", "reports")),
             temp_root=Path(tr) if tr else None,
@@ -378,8 +414,11 @@ class ReactAgent:
                                     runtime={"_package_sha256": sha})
         unavailable: dict[str, str] = dict(getattr(reg, "unavailable", {}) or {})
         guard = self.cfg.prompt_injection_guard
+        native = self.cfg.native_tool_calling
+        ollama_tools = reg.ollama_tools(include_final=True) if native else None
+        sys_msg = prompts.native_system_prompt() if native else prompts.system_prompt(reg.describe(), unavailable)
         messages: list[dict] = [
-            {"role": "system", "content": prompts.system_prompt(reg.describe(), unavailable)},
+            {"role": "system", "content": sys_msg},
             {"role": "user", "content": prompts.task_prompt(filename, guard)},
         ]
         if extract_warnings:
@@ -411,14 +450,15 @@ class ReactAgent:
             step += 1
             stats["steps"] = step
             # Báo sắp hết bước từ bước áp chót: nếu final_answer lỗi vẫn còn một bước để nhắc lại.
-            if step >= max_steps - 1 and messages[-1]["role"] == "user" \
-                    and not messages[-1]["content"].startswith("final_answer vừa rồi"):
-                messages.append({"role": "user", "content": prompts.last_step_prompt(max_steps - step + 1)})
+            if step >= max_steps - 1 and messages[-1].get("role") in ("user", "tool") \
+                    and not str(messages[-1].get("content", "")).startswith("final_answer vừa rồi"):
+                messages.append({"role": "user",
+                                 "content": prompts.last_step_prompt(max_steps - step + 1, native=native)})
             t0 = time.perf_counter()
             try:
                 if self._trim_context(messages):
                     stats["context_trims"] += 1
-                reply = self.llm.chat(messages)
+                reply = self.llm.chat(messages, tools=ollama_tools) if native else self.llm.chat(messages)  # type: ignore[call-arg]
             except Exception as e:  # LLM lỗi mạng/timeout: ghi log rồi dừng
                 self._log(fh, step=step, thought="", action="llm_error", action_input={},
                           observation_summary=f"{type(e).__name__}: {e}", tokens=0,
@@ -426,9 +466,18 @@ class ReactAgent:
                 llm_failed = True
                 break
             stats["tokens"] += reply.tokens
+            if native and getattr(reply, "tool_calls", None):
+                assistant_msg: dict = {"role": "assistant", "content": reply.content or "", "tool_calls": reply.tool_calls}
+                raw_reply = json.dumps({"content": reply.content, "tool_calls": reply.tool_calls}, ensure_ascii=False)
+            else:
+                assistant_msg = {"role": "assistant", "content": reply.content}
+                raw_reply = reply.content
 
             try:
-                act = parse_action(reply.content)
+                if native:
+                    act, used_tc = parse_native_reply(reply)
+                else:
+                    act, used_tc = parse_action(reply.content), False
             except ValueError as e:
                 stats["format_errors"] += 1
                 parse_streak += 1
@@ -440,13 +489,13 @@ class ReactAgent:
                                      "content": "(phản hồi bị lặp hoặc quá dài, đã bị cắt và loại bỏ)"})
                     obs = prompts.degenerate_reply_prompt()
                 else:
-                    messages.append({"role": "assistant", "content": reply.content})
-                    obs = prompts.format_error_prompt(str(e))
+                    messages.append(assistant_msg)
+                    obs = prompts.format_error_prompt(str(e), native=native)
                 messages.append({"role": "user", "content": obs})
                 self._log(fh, step=step, thought="", action="parse_error", action_input={},
                           observation_summary=f"{e}" + ("; phản hồi bị lặp/cắt" if degenerate else ""),
                           tokens=reply.tokens, ms=int((time.perf_counter() - t0) * 1000),
-                          raw=reply.content[:RAW_LOG_CHARS])
+                          raw=raw_reply[:RAW_LOG_CHARS])
                 if parse_streak >= 2:
                     # 2 lần liền không đọc được: thử thêm cũng tốn ~7 phút/lần với 7b trên CPU.
                     # Chuyển sang lượt buộc final_answer ngắn gọn.
@@ -454,7 +503,7 @@ class ReactAgent:
                     break
                 continue
             parse_streak = 0
-            messages.append({"role": "assistant", "content": reply.content})
+            messages.append(assistant_msg)
 
             if act["action"] == FINAL:
                 report, found = extract_report(act)
@@ -468,12 +517,12 @@ class ReactAgent:
                     messages.append({"role": "user", "content": prompts.final_retry_prompt(reason)})
                     self._log(fh, step=step, thought=act["thought"], action="final_answer_invalid",
                               action_input=act["action_input"], observation_summary=reason,
-                              tokens=reply.tokens, ms=ms, raw=reply.content[:RAW_LOG_CHARS])
+                              tokens=reply.tokens, ms=ms, raw=raw_reply[:RAW_LOG_CHARS])
                     continue
                 final = report
                 self._log(fh, step=step, thought=act["thought"], action=FINAL, action_input=final,
                           observation_summary=f"báo cáo lấy từ: {found}", tokens=reply.tokens, ms=ms,
-                          raw=reply.content[:RAW_LOG_CHARS])
+                          raw=raw_reply[:RAW_LOG_CHARS])
                 break
 
             key = json.dumps([act["action"], act["action_input"]], sort_keys=True, ensure_ascii=False, default=str)
@@ -531,11 +580,18 @@ class ReactAgent:
                 summary = compact(res.output, self.cfg.observation_max_chars, self.cfg.observation_max_lines)
                 cache[key] = summary
             obs = prompts.observation_prompt(summary, guard)
-            if step >= SCAN_NUDGE_AFTER and stats["scan_nudges"] == 0 and not attempted & set(SCANNERS) \
-                    and any(t in reg.names() for t in SCANNERS):
-                stats["scan_nudges"] += 1
-                obs += "\n" + prompts.scan_nudge_prompt()
-            messages.append({"role": "user", "content": obs})
+            nudge = (step >= SCAN_NUDGE_AFTER and stats["scan_nudges"] == 0 and not attempted & set(SCANNERS)
+                     and any(t in reg.names() for t in SCANNERS))
+            if used_tc:
+                messages.append({"role": "tool", "content": obs})
+                if nudge:
+                    stats["scan_nudges"] += 1
+                    messages.append({"role": "user", "content": prompts.scan_nudge_prompt()})
+            else:
+                if nudge:
+                    stats["scan_nudges"] += 1
+                    obs += "\n" + prompts.scan_nudge_prompt()
+                messages.append({"role": "user", "content": obs})
             self._log(fh, step=step, thought=act["thought"], action=act["action"], action_input=act["action_input"],
                       observation_summary=summary, tokens=reply.tokens,
                       ms=int((time.perf_counter() - t0) * 1000), tool_ms=tool_ms)
@@ -558,9 +614,10 @@ class ReactAgent:
         chỉ để lấy báo cáo, không chạy tool nào. Ghi log và đánh dấu stats.forced_final."""
         messages.append({"role": "user", "content": prompts.forced_final_prompt()})
         t0 = time.perf_counter()
+        native = self.cfg.native_tool_calling
         try:
             self._trim_context(messages)
-            reply = self.llm.chat(messages)
+            reply = self.llm.chat(messages, tools=[FINAL_ANSWER_TOOL]) if native else self.llm.chat(messages)  # type: ignore[call-arg]
         except Exception as e:
             self._log(fh, step=step, thought="", action="llm_error", action_input={},
                       observation_summary=f"{type(e).__name__}: {e}", tokens=0,
@@ -569,24 +626,26 @@ class ReactAgent:
         stats["tokens"] += reply.tokens
         stats["forced_final"] = True
         ms = int((time.perf_counter() - t0) * 1000)
+        raw_reply = (json.dumps({"content": reply.content, "tool_calls": reply.tool_calls}, ensure_ascii=False)
+                     if native and getattr(reply, "tool_calls", None) else reply.content)
         try:
-            act = parse_action(reply.content)
+            act = parse_native_reply(reply)[0] if native else parse_action(reply.content)
         except ValueError as e:
             stats["format_errors"] += 1
             self._log(fh, step=step, thought="", action="parse_error", action_input={},
                       observation_summary=f"lượt buộc final_answer: {e}", tokens=reply.tokens, ms=ms,
-                      raw=reply.content[:RAW_LOG_CHARS])
+                      raw=raw_reply[:RAW_LOG_CHARS])
             return None
         report, found = extract_report(act)
         if act["action"] != FINAL and found == "missing":
             self._log(fh, step=step, thought=act["thought"], action="final_answer_invalid",
                       action_input=act["action_input"],
                       observation_summary="lượt buộc final_answer: mô hình vẫn gọi tool",
-                      tokens=reply.tokens, ms=ms, raw=reply.content[:RAW_LOG_CHARS])
+                      tokens=reply.tokens, ms=ms, raw=raw_reply[:RAW_LOG_CHARS])
             return None
         self._log(fh, step=step, thought=act["thought"], action=FINAL, action_input=report,
                   observation_summary=f"lượt buộc final_answer sau khi hết bước; báo cáo lấy từ: {found}",
-                  tokens=reply.tokens, ms=ms, raw=reply.content[:RAW_LOG_CHARS])
+                  tokens=reply.tokens, ms=ms, raw=raw_reply[:RAW_LOG_CHARS])
         return report
 
     def _ctx_budget_chars(self) -> int:
@@ -596,10 +655,11 @@ class ReactAgent:
         """Rút gọn khi lịch sử ước lượng vượt ngân sách ctx. Cắt MỘT LƯỢT mọi Observation cũ
         (trừ KEEP_FULL_OBSERVATIONS cái mới nhất) và ghi đè vào messages, để các bước sau phần
         đầu prompt lại ổn định (Ollama dùng lại KV cache). Trả True nếu có cắt."""
-        if sum(len(m["content"]) for m in messages) <= self._ctx_budget_chars():
+        if sum(len(str(m.get("content") or "")) for m in messages) <= self._ctx_budget_chars():
             return False
         obs_idx = [i for i, m in enumerate(messages)
-                   if m["role"] == "user" and m["content"].startswith("Observation")]
+                   if m.get("role") in ("user", "tool") and isinstance(m.get("content"), str)
+                   and m["content"].startswith("Observation")]
         changed = False
         for i in obs_idx[:-KEEP_FULL_OBSERVATIONS]:
             c = messages[i]["content"]
@@ -608,7 +668,7 @@ class ReactAgent:
             c = c[:OLD_OBSERVATION_CHARS]
             if "<data>" in c and "</data>" not in c:
                 c += "\n</data>"
-            messages[i] = {"role": messages[i]["role"], "content": c + TRIMMED_MARK}
+            messages[i] = {**messages[i], "content": c + TRIMMED_MARK}
             changed = True
         return changed
 

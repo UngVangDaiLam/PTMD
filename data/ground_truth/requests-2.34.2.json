@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "requests",
+    "version": "2.34.2",
+    "sha256": "f288924cae4e29463698d6d60bc6a4da69c89185ad1e0bcc4104f584e960b9ed"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "Nhóm C (HTTP/Proxy/Netrc): Gọi HTTP, tự đọc biến môi trường proxy và `.netrc`."
+}

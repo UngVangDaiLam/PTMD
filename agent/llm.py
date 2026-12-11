@@ -6,7 +6,7 @@ Chỉ gửi tin nhắn văn bản (đặc trưng đã trích), không bao giờ 
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol
 
 import requests
@@ -18,6 +18,7 @@ class LLMReply:
     prompt_tokens: int = 0
     completion_tokens: int = 0
     done_reason: str = ""          # Ollama: "stop" (xong) hoặc "length" (chạm num_predict, bị cắt)
+    tool_calls: list[dict] = field(default_factory=list)
 
     @property
     def tokens(self) -> int:
@@ -44,7 +45,7 @@ class OllamaClient:
         self.num_predict = num_predict
         self.repeat_penalty = repeat_penalty
 
-    def chat(self, messages: list[dict]) -> LLMReply:
+    def chat(self, messages: list[dict], tools: list[dict] | None = None) -> LLMReply:
         body: dict = {
             "model": self.model,
             "messages": messages,
@@ -55,16 +56,21 @@ class OllamaClient:
             body["options"]["num_predict"] = int(self.num_predict)
         if self.repeat_penalty:
             body["options"]["repeat_penalty"] = float(self.repeat_penalty)
-        if self.json_mode:
+        if tools:
+            body["tools"] = tools
+        elif self.json_mode:
             body["format"] = "json"
         r = requests.post(f"{self.host}/api/chat", json=body, timeout=self.timeout_s)
         r.raise_for_status()
         data = r.json()
+        msg = data.get("message", {}) or {}
+        tool_calls = msg.get("tool_calls") or []
         return LLMReply(
-            content=data.get("message", {}).get("content", ""),
+            content=msg.get("content", "") or "",
             prompt_tokens=int(data.get("prompt_eval_count", 0) or 0),
             completion_tokens=int(data.get("eval_count", 0) or 0),
             done_reason=str(data.get("done_reason", "") or ""),
+            tool_calls=list(tool_calls) if isinstance(tool_calls, list) else [],
         )
 
     def memory_usage(self) -> dict | None:

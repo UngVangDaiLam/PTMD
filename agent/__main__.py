@@ -30,6 +30,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--model", help="ghi đè llm.model, vd. qwen2.5:3b")
     p.add_argument("--max-steps", type=int)
     p.add_argument("--no-guard", action="store_true", help="tắt lớp bọc <data> (chỉ dùng cho thí nghiệm so sánh)")
+    p.add_argument("--native-tools", action="store_true", help="dùng tool calling gốc của Ollama thay vì tự parse JSON")
     args = parser.parse_args(argv)
 
     try:
@@ -53,6 +54,8 @@ def main(argv: list[str] | None = None) -> int:
         acfg.max_steps = args.max_steps
     if args.no_guard:
         acfg.prompt_injection_guard = False
+    if args.native_tools:
+        acfg.native_tool_calling = True
 
     result = ReactAgent(OllamaClient.from_config(cfg), acfg).analyze(args.package)
     r = result.report

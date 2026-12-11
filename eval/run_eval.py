@@ -271,7 +271,7 @@ def _load_config(path: str) -> dict:
 
 
 def build_agent(cfg: dict, out_dir: Path, mock: bool, model: str | None, no_guard: bool,
-                max_steps: int | None):
+                max_steps: int | None, native_tools: bool = False):
     from agent.react_loop import AgentConfig, ReactAgent
 
     if model:
@@ -282,6 +282,8 @@ def build_agent(cfg: dict, out_dir: Path, mock: bool, model: str | None, no_guar
         acfg.max_steps = max_steps
     if no_guard:
         acfg.prompt_injection_guard = False
+    if native_tools:
+        acfg.native_tool_calling = True
     if mock:
         from eval.mock_agent import MockLLM
         llm = MockLLM()
@@ -301,6 +303,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--model", help="ghi đè llm.model, vd. qwen2.5:3b")
     ap.add_argument("--max-steps", type=int)
     ap.add_argument("--no-guard", action="store_true", help="tắt lớp bọc <data> (thí nghiệm so sánh)")
+    ap.add_argument("--native-tools", action="store_true", help="dùng tool calling gốc của Ollama thay vì tự parse JSON")
     ap.add_argument("--mock", action="store_true", help="dùng LLM giả, không cần Ollama")
     ap.add_argument("--tag", default="", help="nhãn thí nghiệm, vd. 7b-guard")
     ap.add_argument("--out", default="eval/results")
@@ -348,9 +351,10 @@ def main(argv: list[str] | None = None) -> int:
         ts = datetime.now().strftime("%Y%m%d_%H%M%S")
         out_dir = Path(a.out) / (f"{ts}_{a.tag}" if a.tag else ts)
 
-    agent, acfg, llm = build_agent(cfg, out_dir, a.mock, a.model, a.no_guard, a.max_steps)
+    agent, acfg, llm = build_agent(cfg, out_dir, a.mock, a.model, a.no_guard, a.max_steps, a.native_tools)
     manifest = {"tag": a.tag, "created_at": datetime.now().isoformat(timespec="seconds"), "mock": a.mock,
                 "model": getattr(llm, "model", None), "prompt_injection_guard": acfg.prompt_injection_guard,
+                "native_tool_calling": acfg.native_tool_calling,
                 "max_steps": acfg.max_steps, "sets": a.sets, "in_vm": in_vm, "git_commit": _git_commit()}
     print(f"{len(samples)} mẫu x {runs} lần -> {out_dir}")
     run_eval(samples, runs, out_dir, agent, manifest, resume=bool(a.resume))

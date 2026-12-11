@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "click",
+    "version": "8.5.1",
+    "sha256": "9bbfada76703fd1d784b83eea012e3e8c6a001a876543ef104fa56aaaeb072b4"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "Nhóm B (Biến môi trường): Đọc biến môi trường (`LANG`, `LC_ALL`...) và xử lý dòng lệnh."
+}

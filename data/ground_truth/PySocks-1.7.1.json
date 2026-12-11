@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "PySocks",
+    "version": "1.7.1",
+    "sha256": "3f8804571ebe159c380ac6de37643bb4685970655d3bba243530d6558b799aa0"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "Nhóm C (Socket/Proxy): Gói cực nhỏ; tạo kết nối socket qua SOCKS proxy."
+}

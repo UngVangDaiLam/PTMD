@@ -334,6 +334,7 @@ def extracted(
         cleanup(result)
 
 
+CODE_SUFFIXES = {".py", ".pyw", ".pth", ".sh", ".ps1", ".bat", ".js"}
 PACKAGE_MARKERS = ("setup.py", "pyproject.toml", "setup.cfg", "PKG-INFO")
 
 
@@ -359,6 +360,18 @@ def package_root(root: str | os.PathLike[str], max_depth: int = 8) -> Path:
                 hits.append(d)
         if hits:
             found = Path(os.path.commonpath([str(h) for h in hits]))
+            found = found if found == base or base in found.parents else base
+            # Mã nằm ngoài thư mục có dấu hiệu (vd. mẫu chỉ giữ *.dist-info/METADATA ở một nhánh, còn
+            # suyo/core.py ở nhánh khác): mở rộng lên thư mục cha chung để không bỏ sót file mã.
+            outside = []
+            for i, f in enumerate(base.rglob("*")):
+                if i > 20000:
+                    break
+                if f.suffix.lower() in CODE_SUFFIXES and f.is_file() and not f.is_symlink() \
+                        and found not in f.parents:
+                    outside.append(str(f.parent))
+            if outside:
+                found = Path(os.path.commonpath([str(found), *outside]))
             return found if found == base or base in found.parents else base
         level = [c for d in level for c in sorted(d.iterdir()) if c.is_dir() and not c.is_symlink()]
         if not level:

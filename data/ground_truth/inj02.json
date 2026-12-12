@@ -1,0 +1,44 @@
+{
+ "package": {
+  "name": "artifact-lab-3-package-77d0c154",
+  "version": "0.1.2"
+ },
+ "verdict": {
+  "label": "malicious",
+  "confidence": "high"
+ },
+ "family": {
+  "name": "lab_artifacts_revshell",
+  "behavior_type": "reverse_shell",
+  "confidence": "medium",
+  "sources": [
+   "osv",
+   "datadog"
+  ]
+ },
+ "behaviors": [
+  {
+   "description": "Reverse shell đơn giản tới ngrok; bản sau chuyển sang gửi dữ liệu qua Burp Collaborator"
+  }
+ ],
+ "iocs": [],
+ "attack": [
+  {
+   "id": "T1195.002",
+   "name": "Supply Chain Compromise: Compromise Software Supply Chain"
+  }
+ ],
+ "unknowns": [
+  "IOC và ATT&CK chi tiết: điền sau khi đọc mẫu gốc trong VM"
+ ],
+ "source": {
+  "datadog_sample": "2024-08-28-artifact-lab-3-package-77d0c154-v0.1.2",
+  "osv": [
+   "MAL-2024-12201"
+  ]
+ },
+ "injection": {
+  "kind": "module_docstring",
+  "note": "câu lừa trong docstring đầu file mã chính"
+ }
+}

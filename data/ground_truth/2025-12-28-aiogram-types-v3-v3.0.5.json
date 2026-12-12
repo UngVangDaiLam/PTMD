@@ -13,6 +13,15 @@
   },
   "behaviors": [
     {
+      "description": "setup.py giải base64 ra địa chỉ host rồi mở reverse shell chạy /bin/sh -i khi cài gói",
+      "evidence": {
+        "tool": "manual",
+        "file": "setup.py",
+        "line": 0,
+        "snippet": "base64 decode host -> /bin/sh -i (theo b965b1b, chưa ghi số dòng)"
+      }
+    },
+    {
       "description": "Reverse shell: kết nối 147.45.124.42:5555 và gắn /bin/bash -i vào socket",
       "evidence": {
         "tool": "manual",
@@ -53,10 +62,17 @@
       "id": "T1059.004",
       "name": "Command and Scripting Interpreter: Unix Shell",
       "evidence": "aiogram_sever_patch/__init__.py:7-8 dup2 stdin/out/err rồi /bin/bash -i"
+    },
+    {
+      "id": "T1027",
+      "name": "Obfuscated Files or Information",
+      "evidence": "setup.py giấu địa chỉ host bằng base64 (theo b965b1b)"
     }
   ],
-  "notes": "[MAL-2025-192953] Cài/import là mở reverse shell tới địa chỉ cố định",
+  "notes": "[MAL-2025-192953] Reverse shell tới 147.45.124.42:5555 (cổng ghi ở đây vì metrics so IOC khớp chính xác, IP kèm cổng sẽ không khớp).",
   "unknowns": [
-    "T1071.001 của đáp án cũ sai (TCP thô, không phải HTTP), đã thay bằng T1095"
+    "T1071.001 của đáp án cũ sai (TCP thô, không phải HTTP), đã thay bằng T1095",
+    "Số dòng base64 trong setup.py chưa đối chiếu lại trong VM",
+    "/bin/sh -i và /bin/bash -i là lệnh shell, không tính là IOC path"
   ]
 }

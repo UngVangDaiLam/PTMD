@@ -148,6 +148,16 @@ def repair_rule(rule: str) -> tuple[str, list[str]]:
     if re.search(r"\bstrings\s*:", r) and not re.search(r"\bcondition\s*:", r) and r.rstrip().endswith("}"):
         r = r.rstrip()[:-1].rstrip() + "\n    condition:\n        any of them\n}"
         fixes.append("thiếu condition: thêm 'any of them'")
+    # Chuỗi "..." của YARA chỉ nhận escape \\ \" \t \n \r \xNN; SLM hay chép nguyên mã Python/PowerShell
+    # (vd. \' hoặc C:\Users) -> "unexpected invalid". Nhân đôi dấu \ không hợp lệ bên trong chuỗi.
+    def _fix_escapes(m: re.Match) -> str:
+        def one(e: re.Match) -> str:   # xử lý từng cặp \X để "\\\\" hợp lệ không bị tách sai
+            return e.group(0) if re.fullmatch(r'\\(?:[\\"tnr]|x[0-9A-Fa-f]{2})', e.group(0)) else "\\" + e.group(0)
+        return re.sub(r'\\(?:x[0-9A-Fa-f]{2}|.)', one, m.group(0))
+    r2 = re.sub(r'"(?:[^"\\\n]|\\.)*"', _fix_escapes, r)
+    if r2 != r:
+        r = r2
+        fixes.append("sửa ký tự \\ không hợp lệ trong chuỗi")
     if any(ord(c) > 127 for c in r):
         r = _ascii(r)
         fixes.append("bỏ dấu / ký tự không phải ASCII")

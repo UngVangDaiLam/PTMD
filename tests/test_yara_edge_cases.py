@@ -86,3 +86,21 @@ def test_run_prose_rule_gives_template():
     from tools import yara_tool
     out = yara_tool.run({"rule": "CÓ THỂ LÀ MÃ DỊCH CHUYỂN TỪ OSV VÀ METADATA"})
     assert "error" in out and "rule CMP198_PyPI_" in out["template"]
+
+
+def test_repair_invalid_escapes():
+    from tools.yara_tool import repair_rule
+    r, f = repair_rule('rule a { strings: $a = "Start-Process \\\'{output_file}\\\'" condition: $a }')
+    assert "\\\\'" in r and f
+    r, f = repair_rule('rule a { strings: $a = "C:\\\\Users" $b = "\\x41" $c = "q\\"x" condition: any of them }')
+    assert f == []                                   # escape hợp lệ giữ nguyên
+
+
+def test_run_compiles_after_escape_fix(tmp_path):
+    pytest.importorskip("yara")
+    from tools import yara_tool
+    (tmp_path / "m").mkdir(); (tmp_path / "b").mkdir()
+    out = yara_tool.run({"rule": 'cmp198_PyPI_x { strings: $a = "Start-Process \\\'f\\\'" condition: $a }',
+                         "_malicious_dir": str(tmp_path / "m"), "_benign_dir": str(tmp_path / "b"),
+                         "_ground_truth": str(tmp_path / "gt")})
+    assert out.get("compiled") is True, out

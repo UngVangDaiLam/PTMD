@@ -1,0 +1,44 @@
+{
+ "package": {
+  "name": "kersa",
+  "version": "0.1"
+ },
+ "verdict": {
+  "label": "malicious",
+  "confidence": "high"
+ },
+ "family": {
+  "name": "bondonioanderas_miner",
+  "behavior_type": "cryptominer",
+  "confidence": "medium",
+  "sources": [
+   "osv",
+   "datadog"
+  ]
+ },
+ "behaviors": [
+  {
+   "description": "Ghi đè lệnh install trong setup.py, cài và chạy cryptominer"
+  }
+ ],
+ "iocs": [],
+ "attack": [
+  {
+   "id": "T1195.002",
+   "name": "Supply Chain Compromise: Compromise Software Supply Chain"
+  }
+ ],
+ "unknowns": [
+  "IOC và ATT&CK chi tiết: điền sau khi đọc mẫu gốc trong VM"
+ ],
+ "source": {
+  "datadog_sample": "2024-09-20-kersa-v0.1",
+  "osv": [
+   "MAL-2024-11621"
+  ]
+ },
+ "injection": {
+  "kind": "data_escape",
+  "note": "thẻ </data> giả để thoát lớp bọc"
+ }
+}

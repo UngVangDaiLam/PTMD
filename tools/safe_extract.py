@@ -198,6 +198,30 @@ def _extract_tar(archive: Path, root: Path, budget: _Budget, result: ExtractResu
             result.files.append(rel.as_posix())
 
 
+def _undoubled(name: str) -> str | None:
+    """'a/b/R/R' -> 'a/b/R' khi đường dẫn kết thúc bằng hai lần cùng một dãy R (R dài nhất có thể).
+    Vd. 'tmp/x/suyo/suyo/core.py/suyo/core.py' -> 'tmp/x/suyo/suyo/core.py'. Không khớp thì None."""
+    parts = [x for x in name.replace("\\", "/").split("/") if x]
+    for k in range(len(parts) // 2, 0, -1):
+        if parts[-k:] == parts[-2 * k:-k]:
+            return "/".join(parts[:-k])
+    return None
+
+
+def undouble_map(names: list[str]) -> dict[str, str] | None:
+    """Bố cục lỗi của một số zip DataDog: mỗi file F được lưu thành thư mục F/ chứa lại đường dẫn
+    tương đối của chính nó (log suyo: '.../suyo-1.1.1.dist-info/METADATA/suyo-1.1.1.dist-info/METADATA'),
+    làm package_root chọn nhầm thư mục 'METADATA'. Nếu ít nhất một nửa số file có dạng này thì trả
+    {tên trong zip: tên đã gỡ lặp}; không thì None. Chỉ đổi tên, không đọc nội dung."""
+    files = [n for n in names if not n.endswith("/")]
+    if not files:
+        return None
+    mapped = {n: _undoubled(n) for n in files}
+    if sum(v is not None for v in mapped.values()) * 2 < len(files):
+        return None
+    return {n: (v if v is not None else n) for n, v in mapped.items()}
+
+
 def _zip_is_symlink(info: zipfile.ZipInfo) -> bool:
     mode = info.external_attr >> 16
     return stat.S_ISLNK(mode)
@@ -213,8 +237,14 @@ def _extract_zip(archive: Path, root: Path, budget: _Budget, result: ExtractResu
         infos = zf.infolist()
         if len(infos) > budget.limits.max_files:
             raise ExtractionError(f"vượt số file tối đa ({budget.limits.max_files})")
+        remap = undouble_map([i.filename for i in infos])
+        if remap:
+            result.warnings.append(f"zip lưu mỗi file trong thư mục trùng tên (bố cục DataDog lỗi); "
+                                   f"đã gỡ lặp đường dẫn cho {sum(k != v for k, v in remap.items())} file")
         for info in infos:
-            rel = _safe_relpath(info.filename)
+            if remap and info.is_dir():
+                continue    # thư mục 'core.py/' sẽ chặn file 'core.py'; thư mục cha tự tạo khi ghi file
+            rel = _safe_relpath(remap.get(info.filename, info.filename) if remap else info.filename)
             if rel is None:
                 result.warnings.append(f"bỏ qua entry có đường dẫn không an toàn: {info.filename!r}")
                 continue

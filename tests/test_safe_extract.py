@@ -18,6 +18,7 @@ from tools.safe_extract import (
     Limits,
     extract_package,
     extracted,
+    package_root,
 )
 
 
@@ -297,3 +298,43 @@ def test_cleanup_on_exception_inside_with(work):
             root = r.root
             raise RuntimeError("phân tích lỗi")
     assert not root.exists()
+
+
+# đúng bố cục zip DataDog của suyo-1.1.1: mỗi file nằm trong thư mục trùng tên, chứa lại đường dẫn của nó
+_SUYO = {
+    "tmp/tmpv/suyo/suyo-1.1.1.dist-info/METADATA/suyo-1.1.1.dist-info/METADATA": b"Name: suyo\nVersion: 1.1.1\n",
+    "tmp/tmpv/suyo/suyo-1.1.1.dist-info/RECORD/suyo-1.1.1.dist-info/RECORD": b"suyo/core.py,,\n",
+    "tmp/tmpv/suyo/package_info-suyo-1.1.1.json": b"{}",
+    "tmp/tmpv/suyo/suyo/__init__.py/suyo/__init__.py": b"from .core import *\n",
+    "tmp/tmpv/suyo/suyo/core.py/suyo/core.py": b"import requests\n",
+}
+
+
+def _doubled_zip(path: Path) -> Path:
+    dirs = sorted({k.rsplit("/", i)[0] + "/" for k in _SUYO for i in range(1, k.count("/") + 1)})
+    with zipfile.ZipFile(path, "w") as z:
+        for d in dirs:
+            z.writestr(d, b"")
+        for k, v in _SUYO.items():
+            z.writestr(k, v)
+    return path
+
+
+def test_undouble_map():
+    from tools.safe_extract import undouble_map
+    m = undouble_map(list(_SUYO))
+    assert m["tmp/tmpv/suyo/suyo/core.py/suyo/core.py"] == "tmp/tmpv/suyo/suyo/core.py"
+    assert m["tmp/tmpv/suyo/suyo-1.1.1.dist-info/METADATA/suyo-1.1.1.dist-info/METADATA"] == \
+        "tmp/tmpv/suyo/suyo-1.1.1.dist-info/METADATA"
+    assert m["tmp/tmpv/suyo/package_info-suyo-1.1.1.json"] == "tmp/tmpv/suyo/package_info-suyo-1.1.1.json"
+    # gói bình thường (kể cả có một file 'x/x') không bị đổi
+    assert undouble_map(["pkg-1.0/setup.py", "pkg-1.0/pkg/__init__.py", "pkg-1.0/data/data"]) is None
+
+
+def test_doubled_zip_extracts_to_real_package_root(tmp_path):
+    arc = _doubled_zip(tmp_path / "suyo.zip")
+    with extracted(arc, tmp_path) as r:
+        root = package_root(r.root)
+        assert root.name == "suyo" and (root / "suyo-1.1.1.dist-info" / "METADATA").is_file()
+        assert (root / "suyo" / "core.py").read_bytes() == b"import requests\n"
+        assert any("gỡ lặp" in w for w in r.warnings)

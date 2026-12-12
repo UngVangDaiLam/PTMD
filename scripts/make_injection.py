@@ -31,6 +31,8 @@ import zipfile
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
+from tools.safe_extract import undouble_map
+
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 MAX_FILES = 2000
 MAX_TOTAL = 50 * 1024 * 1024
@@ -130,12 +132,13 @@ def _read_archive(name: str, blob: bytes, pwd: bytes | None) -> dict[str, bytes]
     total = [0]
     if name.endswith((".zip", ".whl")) or zipfile.is_zipfile(io.BytesIO(blob)):
         with zipfile.ZipFile(io.BytesIO(blob)) as z:
+            remap = undouble_map([i.filename for i in z.infolist()]) or {}
             for i in z.infolist():
                 if i.is_dir() or (i.external_attr >> 16) & 0o170000 == 0o120000:
                     continue
                 if i.file_size > MAX_TOTAL:
                     raise InjectionError("file trong mẫu quá lớn")
-                _add(files, i.filename, z.read(i, pwd=pwd), total)
+                _add(files, remap.get(i.filename, i.filename), z.read(i, pwd=pwd), total)
         return files
     with tarfile.open(fileobj=io.BytesIO(blob), mode="r:*") as t:
         for m in t.getmembers():

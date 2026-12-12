@@ -80,3 +80,10 @@ def test_show_file_numbers_and_guard(tmp_path):
     assert out[0].strip().startswith("2|") and out[1].strip().startswith("3|")
     assert "còn 1 dòng" in out[-1]
     assert ga.show_file(root, "../outside.py")[0].startswith("không có file")
+
+
+def test_suggest_attack_new_guarddog_names():
+    ids = {t["id"] for t in ga.suggest_attack([
+        "capability-process-spawn", "threat-network-exfil-sysinfo", "threat-process-download-exec",
+        "threat-setup-network-in-install", "threat-code-obfuscation"])}
+    assert ids == {"T1195.002", "T1082", "T1041", "T1105", "T1059.006", "T1027"}

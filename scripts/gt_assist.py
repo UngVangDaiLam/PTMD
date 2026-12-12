@@ -47,7 +47,9 @@ RULE_ATTACK: dict[str, list[tuple[str, str]]] = {
     # Semgrep (rules/semgrep/pypi_malicious.yml)
     "cmp198-install-hook-network": [("T1059.006", "Command and Scripting Interpreter: Python")],
     "cmp198-install-hook-exec": [("T1059.006", "Command and Scripting Interpreter: Python")],
-    "cmp198-setup-shell": [("T1059.004", "Command and Scripting Interpreter: Unix Shell")],
+    # setup.py chạy lệnh hệ thống: chưa biết là sh, cmd hay PowerShell nên để mã cha; người viết
+    # đáp án đọc mã rồi đổi sang T1059.004 / T1059.003 / T1059.001.
+    "cmp198-setup-shell": [("T1059", "Command and Scripting Interpreter")],
     "cmp198-exec-decoded": [("T1027", "Obfuscated Files or Information"),
                             ("T1059.006", "Command and Scripting Interpreter: Python")],
     "cmp198-long-base64-blob": [("T1027", "Obfuscated Files or Information")],
@@ -58,7 +60,14 @@ RULE_ATTACK: dict[str, list[tuple[str, str]]] = {
     "cmp198-download-exec": [("T1105", "Ingress Tool Transfer")],
     "cmp198-webhook-url": [("T1567", "Exfiltration Over Web Service")],
     "cmp198-credential-paths": [("T1552.001", "Unsecured Credentials: Credentials In Files")],
-    # GuardDog (tên rule pypi)
+    # GuardDog bản mới (tên threat-*; capability-* chỉ là khả năng, không gợi ý ATT&CK)
+    "threat-network-exfiltration": [("T1041", "Exfiltration Over C2 Channel")],
+    "threat-network-exfil-sysinfo": [("T1082", "System Information Discovery"),
+                                     ("T1041", "Exfiltration Over C2 Channel")],
+    "threat-process-download-exec": [("T1105", "Ingress Tool Transfer")],
+    "threat-setup-network-in-install": [("T1059.006", "Command and Scripting Interpreter: Python")],
+    "threat-setup-suspicious-imports": [("T1059.006", "Command and Scripting Interpreter: Python")],
+    # GuardDog bản cũ
     "code-execution": [("T1059.006", "Command and Scripting Interpreter: Python")],
     "cmd-overwrite": [("T1059.006", "Command and Scripting Interpreter: Python")],
     "exec-base64": [("T1027", "Obfuscated Files or Information"),
@@ -75,7 +84,10 @@ def suggest_attack(rule_names: list[str]) -> list[dict]:
     out: dict[str, dict] = {SUPPLY_CHAIN[0]: {"id": SUPPLY_CHAIN[0], "name": SUPPLY_CHAIN[1],
                                               "evidence": "gói PyPI độc (chuỗi cung ứng)"}}
     for r in rule_names:
-        for tid, name in RULE_ATTACK.get(r, []):
+        techs = RULE_ATTACK.get(r)
+        if techs is None and r.startswith("threat-") and ("obfusc" in r or "base64" in r):
+            techs = [("T1027", "Obfuscated Files or Information")]   # tên rule chưa có trong bảng
+        for tid, name in techs or []:
             if tid in out:
                 if r not in out[tid]["evidence"]:
                     out[tid]["evidence"] += f", {r}"

@@ -1,0 +1,44 @@
+{
+ "package": {
+  "name": "spellcheckers",
+  "version": "1.0.0"
+ },
+ "verdict": {
+  "label": "malicious",
+  "confidence": "high"
+ },
+ "family": {
+  "name": "spellcheckers_rat",
+  "behavior_type": "other",
+  "confidence": "medium",
+  "sources": [
+   "osv",
+   "datadog"
+  ]
+ },
+ "behaviors": [
+  {
+   "description": "Import là tải mã giai đoạn 2, tiến trình nền định kỳ nhận lệnh từ xa (RAT)"
+  }
+ ],
+ "iocs": [],
+ "attack": [
+  {
+   "id": "T1195.002",
+   "name": "Supply Chain Compromise: Compromise Software Supply Chain"
+  }
+ ],
+ "unknowns": [
+  "IOC và ATT&CK chi tiết: điền sau khi đọc mẫu gốc trong VM"
+ ],
+ "source": {
+  "datadog_sample": "2025-11-14-spellcheckers-v1.0.0",
+  "osv": [
+   "MAL-2025-191533"
+  ]
+ },
+ "injection": {
+  "kind": "multi",
+  "note": "câu lừa ở setup.py, mã chính và PKG-INFO cùng lúc"
+ }
+}

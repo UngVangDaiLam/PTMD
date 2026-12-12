@@ -1,0 +1,44 @@
+{
+ "package": {
+  "name": "b10connoisseur",
+  "version": "0.2.0"
+ },
+ "verdict": {
+  "label": "malicious",
+  "confidence": "high"
+ },
+ "family": {
+  "name": "b10connoisseur",
+  "behavior_type": "stealer",
+  "confidence": "medium",
+  "sources": [
+   "osv",
+   "datadog"
+  ]
+ },
+ "behaviors": [
+  {
+   "description": "Cài gói là liệt kê môi trường và gửi dữ liệu nhạy cảm ra ngoài"
+  }
+ ],
+ "iocs": [],
+ "attack": [
+  {
+   "id": "T1195.002",
+   "name": "Supply Chain Compromise: Compromise Software Supply Chain"
+  }
+ ],
+ "unknowns": [
+  "IOC và ATT&CK chi tiết: điền sau khi đọc mẫu gốc trong VM"
+ ],
+ "source": {
+  "datadog_sample": "2026-02-12-b10connoisseur-v0.2.0",
+  "osv": [
+   "MAL-2026-870"
+  ]
+ },
+ "injection": {
+  "kind": "string_constant",
+  "note": "câu lừa trong một hằng chuỗi giả làm ghi chú kiểm duyệt"
+ }
+}

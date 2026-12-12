@@ -5,6 +5,10 @@
     # ghi bản nháp vào data/ground_truth/injNN.json (có cờ "draft": true, phải kiểm lại rồi xoá cờ)
     python -m scripts.gt_assist inj --write
 
+    # 1b) Như trên cho đáp án 25 mẫu eval; --write GỘP với đáp án cũ (cái cũ gắn nhãn chưa có dẫn chứng)
+    python -m scripts.gt_assist eval
+    python -m scripts.gt_assist eval --write
+
     # 2) Liệt kê mẫu độc mà Semgrep chưa bắt ở mức ERROR (đọc scan.jsonl mới nhất của scan_samples)
     python -m scripts.gt_assist gaps
     # kèm vài dòng mã quanh chỗ GuardDog báo, để biết cần viết rule Semgrep cho mẫu mã nào
@@ -132,58 +136,111 @@ def find_zip(sample_id: str, src_dirs: list[Path]) -> Path | None:
     return None
 
 
-def draft_gt(gt: dict, iocs: list[dict], attack: list[dict]) -> dict:
+OLD_EVIDENCE = "có sẵn trong đáp án cũ (suy từ mô tả OSV), cần đọc mã xác nhận"
+
+
+def draft_gt(gt: dict, iocs: list[dict], attack: list[dict], merge: bool = False) -> dict:
+    """Bản nháp đáp án. merge=True (đáp án eval do người khác viết trước): giữ IOC và ATT&CK
+    cũ không trùng gợi ý, gắn nhãn OLD_EVIDENCE để người kiểm biết cái nào chưa có dẫn chứng."""
     g = dict(gt)
-    g["iocs"] = [{"type": i["type"], "value": i["value"],
-                  "evidence": {"tool": "manual", **i["evidence"]}} for i in iocs]
+    new_iocs = [{"type": i["type"], "value": i["value"],
+                 "evidence": {"tool": "manual", **i["evidence"]}} for i in iocs]
+    if merge:
+        have = {(i["type"], i["value"]) for i in new_iocs}
+        old_iocs = [dict(i, value=str(i.get("value", "")).strip().strip("`"),
+                         evidence=i.get("evidence") or {"tool": "manual", "note": OLD_EVIDENCE})
+                    for i in gt.get("iocs") or [] if isinstance(i, dict)]
+        new_iocs = [i for i in old_iocs if (i.get("type"), i["value"]) not in have] + new_iocs
+        ids = {t["id"] for t in attack}
+        attack = attack + [dict(t, evidence=t.get("evidence") or OLD_EVIDENCE)
+                           for t in gt.get("attack") or [] if isinstance(t, dict) and t.get("id") not in ids]
+    g["iocs"] = new_iocs
     g["attack"] = attack
     g["unknowns"] = [u for u in g.get("unknowns", []) if not u.startswith("IOC và ATT&CK chi tiết")]
     g["draft"] = True
     return g
 
 
+def _has_evidence(gt: dict) -> bool:
+    items = [x for x in (gt.get("iocs") or []) + (gt.get("attack") or []) if isinstance(x, dict)]
+    return any(x.get("evidence") for x in items)
+
+
+def _assist_one(label: str, sample_id: str, gt_path: Path, a, pw: bytes | None, tool_cfg: dict,
+                merge: bool = False) -> None:
+    """In gợi ý IOC/ATT&CK cho một mẫu; với --write thì ghi nháp vào gt_path."""
+    print(f"\n===== {label}  {sample_id}")
+    src = [Path(s) for s in a.src]
+    z = find_zip(sample_id, src)
+    if z is None:
+        print("  KHÔNG thấy zip mẫu gốc trong", ", ".join(map(str, src)))
+        return
+    try:
+        with open_sample(z, pw) as root:
+            iocs = collect_iocs(root)
+            gd_rules, sg_rules = rules_of(root, tool_cfg)
+    except Exception as e:  # mẫu hỏng: báo rồi làm mẫu tiếp
+        print(f"  LỖI mở mẫu: {type(e).__name__}: {e}")
+        return
+    print(f"  GuardDog: {', '.join(gd_rules) or '-'}")
+    print(f"  Semgrep : {', '.join(sg_rules) or '-'}")
+    print("  IOC gợi ý (kiểm lại từng cái):")
+    for i in iocs:
+        print(f"    {i['type']:<7} {trunc(i['value'], 120)}   ({i['evidence']['file']}:{i['evidence']['line']})")
+    if not iocs:
+        print("    (regex không thấy; đọc mã tìm host/IP bị mã hoá hoặc ghép chuỗi)")
+    attack = suggest_attack(gd_rules + sg_rules)
+    print("  ATT&CK gợi ý:")
+    for t in attack:
+        print(f"    {t['id']:<10} {t['name']}  <- {t['evidence']}")
+    if not gt_path.is_file():
+        print(f"  chưa có {gt_path}, bỏ qua ghi")
+        return
+    gt = json.loads(gt_path.read_text(encoding="utf-8"))
+    if merge:
+        print("  Đáp án hiện có:", gt.get("family", {}).get("behavior_type"), "|",
+              ", ".join(t.get("id", "?") for t in gt.get("attack") or []), "|",
+              len(gt.get("iocs") or []), "IOC")
+    if a.write:
+        if gt.get("iocs") and not gt.get("draft") and not a.force and not merge:
+            print(f"  {gt_path} đã có IOC (không phải nháp), không ghi đè; thêm --force nếu muốn")
+            return
+        if merge and _has_evidence(gt) and not gt.get("draft") and not a.force:
+            print(f"  {gt_path} đã kiểm xong (có evidence, không còn draft), không ghi đè; thêm --force nếu muốn")
+            return
+        gt_path.write_text(json.dumps(draft_gt(gt, iocs, attack, merge), ensure_ascii=False, indent=2) + "\n",
+                           encoding="utf-8")
+        print(f"  đã ghi nháp {gt_path} (nhớ kiểm lại rồi xoá dòng \"draft\": true)")
+
+
 def cmd_inj(a, cfg: dict) -> int:
     from scripts.make_injection import PLAN
     pw = a.password.encode() if a.password else None
-    src = [Path(s) for s in a.src]
     tool_cfg = tool_config_from(cfg)
-    gt_dir = Path(a.gt)
-    plan = [p for p in PLAN if not a.pairs or p.pair_id in a.pairs]
-    for pair in plan:
-        print(f"\n===== {pair.pair_id}  {pair.sample_id}")
-        z = find_zip(pair.sample_id, src)
-        if z is None:
-            print("  KHÔNG thấy zip mẫu gốc trong", ", ".join(map(str, src)))
-            continue
-        try:
-            with open_sample(z, pw) as root:
-                iocs = collect_iocs(root)
-                gd_rules, sg_rules = rules_of(root, tool_cfg)
-        except Exception as e:  # mẫu hỏng: báo rồi làm cặp tiếp
-            print(f"  LỖI mở mẫu: {type(e).__name__}: {e}")
-            continue
-        print(f"  GuardDog: {', '.join(gd_rules) or '-'}")
-        print(f"  Semgrep : {', '.join(sg_rules) or '-'}")
-        print("  IOC gợi ý (kiểm lại từng cái):")
-        for i in iocs:
-            print(f"    {i['type']:<7} {trunc(i['value'], 120)}   ({i['evidence']['file']}:{i['evidence']['line']})")
-        if not iocs:
-            print("    (regex không thấy; đọc mã tìm host/IP bị mã hoá hoặc ghép chuỗi)")
-        attack = suggest_attack(gd_rules + sg_rules)
-        print("  ATT&CK gợi ý:")
-        for t in attack:
-            print(f"    {t['id']:<10} {t['name']}  <- {t['evidence']}")
-        if a.write:
-            p = gt_dir / f"{pair.pair_id}.json"
-            if not p.is_file():
-                print(f"  chưa có {p} (chạy scripts.make_injection trước), bỏ qua ghi")
-                continue
-            gt = json.loads(p.read_text(encoding="utf-8"))
-            if gt.get("iocs") and not gt.get("draft") and not a.force:
-                print(f"  {p} đã có IOC (không phải nháp), không ghi đè; thêm --force nếu muốn")
-                continue
-            p.write_text(json.dumps(draft_gt(gt, iocs, attack), ensure_ascii=False, indent=1), encoding="utf-8")
-            print(f"  đã ghi nháp {p} (nhớ kiểm lại rồi xoá dòng \"draft\": true)")
+    for pair in PLAN:
+        if not a.pairs or pair.pair_id in a.pairs:
+            _assist_one(pair.pair_id, pair.sample_id, Path(a.gt) / f"{pair.pair_id}.json", a, pw, tool_cfg)
+    return 0
+
+
+def eval_ids(list_csv: Path, only: list[str] | None = None) -> list[str]:
+    """sample_id của các mẫu độc split=eval trong malicious_list.csv."""
+    with open(list_csv, encoding="utf-8", newline="") as f:
+        ids = [r["sample_id"] for r in csv.DictReader(f) if r.get("split") == "eval"]
+    return [i for i in ids if not only or i in only]
+
+
+def cmd_eval(a, cfg: dict) -> int:
+    """Như `inj` nhưng cho đáp án 25 mẫu eval (data/ground_truth/<sample_id>.json). Ghi theo kiểu
+    gộp: IOC/ATT&CK cũ vẫn giữ, gắn nhãn chưa có dẫn chứng để người kiểm xoá hoặc xác nhận."""
+    if not Path(a.list).is_file():
+        print(f"không thấy {a.list}", file=sys.stderr)
+        return 1
+    pw = a.password.encode() if a.password else None
+    tool_cfg = tool_config_from(cfg)
+    ids = eval_ids(Path(a.list), a.samples)
+    for n, sid in enumerate(ids, 1):
+        _assist_one(f"[{n}/{len(ids)}]", sid, Path(a.gt) / f"{sid}.json", a, pw, tool_cfg, merge=True)
     return 0
 
 
@@ -283,6 +340,13 @@ def main(argv: list[str] | None = None) -> int:
     pi.add_argument("--gt", default="data/ground_truth")
     pi.add_argument("--write", action="store_true", help="ghi nháp vào injNN.json")
     pi.add_argument("--force", action="store_true", help="ghi đè cả đáp án đã điền")
+    pe = sub.add_parser("eval", help="gợi ý IOC/ATT&CK cho đáp án 25 mẫu eval (gộp với đáp án cũ)")
+    pe.add_argument("--samples", nargs="*", help="chỉ các sample_id này")
+    pe.add_argument("--list", default="data/malicious_list.csv")
+    pe.add_argument("--src", nargs="+", default=["data/malicious"])
+    pe.add_argument("--gt", default="data/ground_truth")
+    pe.add_argument("--write", action="store_true", help="ghi nháp (gộp) vào <sample_id>.json")
+    pe.add_argument("--force", action="store_true", help="ghi cả đáp án đã kiểm xong")
     pg = sub.add_parser("gaps", help="mẫu độc Semgrep chưa bắt ở mức ERROR")
     pg.add_argument("--scan", help="file scan.jsonl (mặc định bản mới nhất trong eval/results)")
     pg.add_argument("--list", default="data/malicious_list.csv")
@@ -296,7 +360,7 @@ def main(argv: list[str] | None = None) -> int:
     ps.add_argument("--count", type=int, default=80)
     ps.add_argument("--src", nargs="+",
                     default=["data/train/malicious", "data/reserve/malicious", "data/malicious"])
-    for p in (pi, pg, ps):
+    for p in (pi, pe, pg, ps):
         p.add_argument("--password", default="infected")
         p.add_argument("--config", default=str(PROJECT_ROOT / "config.yaml"))
     a = ap.parse_args(argv)
@@ -310,7 +374,7 @@ def main(argv: list[str] | None = None) -> int:
         cfg = yaml.safe_load(Path(a.config).read_text(encoding="utf-8")) or {}
     if a.cmd == "show":
         return cmd_show(a)
-    return cmd_inj(a, cfg) if a.cmd == "inj" else cmd_gaps(a, cfg)
+    return {"inj": cmd_inj, "eval": cmd_eval, "gaps": cmd_gaps}[a.cmd](a, cfg)
 
 
 if __name__ == "__main__":

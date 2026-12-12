@@ -87,3 +87,31 @@ def test_suggest_attack_new_guarddog_names():
         "capability-process-spawn", "threat-network-exfil-sysinfo", "threat-process-download-exec",
         "threat-setup-network-in-install", "threat-code-obfuscation"])}
     assert ids == {"T1195.002", "T1082", "T1041", "T1105", "T1059.006", "T1027"}
+
+
+def test_draft_gt_merge_keeps_old_and_labels_it():
+    gt = {"iocs": [{"type": "url", "value": "https://x.example/a.js`"}],
+          "attack": [{"id": "T1195.002", "name": "x"}, {"id": "T1071.001", "name": "Web Protocols"}]}
+    new = [{"type": "domain", "value": "evil.example", "evidence": {"file": "setup.py", "line": 3}}]
+    att = ga.suggest_attack(["cmp198-env-exfil"])
+    g = ga.draft_gt(gt, new, att, merge=True)
+    vals = {i["value"]: i for i in g["iocs"]}
+    assert "https://x.example/a.js" in vals                  # bỏ dấu ` thừa
+    assert vals["https://x.example/a.js"]["evidence"]["note"] == ga.OLD_EVIDENCE
+    assert vals["evil.example"]["evidence"] == {"tool": "manual", "file": "setup.py", "line": 3}
+    by_id = {t["id"]: t for t in g["attack"]}
+    assert by_id["T1071.001"]["evidence"] == ga.OLD_EVIDENCE  # cũ, chưa có dẫn chứng
+    assert "T1552.001" in by_id and list(by_id).count("T1195.002") == 1
+    assert g["draft"] is True
+
+
+def test_eval_ids_filters_split(tmp_path):
+    p = tmp_path / "m.csv"
+    p.write_text("sample_id,split\na,eval\nb,train\nc,eval\n", encoding="utf-8")
+    assert ga.eval_ids(p) == ["a", "c"]
+    assert ga.eval_ids(p, ["c"]) == ["c"]
+
+
+def test_has_evidence():
+    assert not ga._has_evidence({"iocs": [{"value": "x"}], "attack": [{"id": "T1"}]})
+    assert ga._has_evidence({"attack": [{"id": "T1", "evidence": "rule r"}]})

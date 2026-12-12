@@ -33,7 +33,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from agent import prompts
-from agent.attack import check_attack
+from agent.attack import TECHNIQUES, attack_hints, check_attack
 from agent.llm import LLM, LLMReply
 from agent.memory import PeakMemory, llm_memory
 from tools.common import COMMON_DOMAINS, is_internal_ip_host
@@ -563,6 +563,7 @@ class ReactAgent:
         cache: dict[str, str] = {}
         facts: dict = {}
         osv_ids: list[str] = []
+        hints: list[dict] = []
         seen_iocs: set[str] = set()
         read_files: set[str] = set()
         yara_runs: list[dict] = []
@@ -717,6 +718,7 @@ class ReactAgent:
                     if act["action"] == "read_file":
                         read_files.add(_norm_rel(res.output.get("resolved_path")
                                                  or (act["action_input"] or {}).get("path")))
+                    hints += attack_hints(act["action"], res.output)
                     if act["action"] == "read_metadata":
                         facts = res.output
                     elif act["action"] == "hash_lookup":
@@ -758,7 +760,7 @@ class ReactAgent:
                 stats["llm_errors"] = stats.get("llm_errors", 0) + 1
             final = self._forced_final(messages, fh, step + 1, stats)
 
-        report = self.finalize(final, called_ok, facts, yara_runs, seen_iocs, read_files, osv_ids)
+        report = self.finalize(final, called_ok, facts, yara_runs, seen_iocs, read_files, osv_ids, hints)
         report["stats"].update(stats)
         if final is None:
             report["unknowns"].append("agent không trả final_answer trong giới hạn bước")
@@ -847,7 +849,8 @@ class ReactAgent:
     @classmethod
     def finalize(cls, final: dict | None, called_ok: set[str], facts: dict,
                  yara_runs: list[dict] | None = None, seen_iocs: set[str] | None = None,
-                 read_files: set[str] | None = None, osv_ids: list[str] | None = None) -> dict:
+                 read_files: set[str] | None = None, osv_ids: list[str] | None = None,
+                 attack_hints: list[dict] | None = None) -> dict:
         """Chuẩn hoá báo cáo theo schema; nhận định không có bằng chứng từ tool đã gọi
         thành công bị chuyển sang `unknowns` (CLAUDE.md mục 5)."""
         r = cls._empty_report()
@@ -928,6 +931,11 @@ class ReactAgent:
             items = f.get(key) if isinstance(f.get(key), list) else []
             for it in items:
                 ev = fix_ev(it.get("evidence")) if isinstance(it, dict) else None
+                # Hành vi chỉ có tên tool mà không có file lẫn snippet là không trích được gì (log pyaacv buoi6e:
+                # "Gửi thông tin qua webhook", evidence {tool: yara_generate_test, file: "", snippet: ""}).
+                if key == "behaviors" and ev is not None and not (str(ev.get("file") or "").strip()
+                                                                  or str(ev.get("snippet") or "").strip()):
+                    ev = None
                 if ev is not None:
                     if ev != it.get("evidence"):
                         r["stats"]["evidence_fixed"] = r["stats"].get("evidence_fixed", 0) + 1
@@ -986,8 +994,25 @@ class ReactAgent:
 
         r["unknowns"] = unknowns
         cls._add_supply_chain(r, called_ok, facts, osv_ids or [])
+        cls._add_tool_attack(r, attack_hints or [])
         r["stats"]["unsupported_claims"] = dropped
         return r
+
+    @staticmethod
+    def _add_tool_attack(r: dict, hints: list[dict]) -> None:
+        """Mô hình nhỏ bỏ sót phần lớn ATT&CK (buoi6e: 8/12 mã trong đáp án). Thêm kỹ thuật mà rule của
+        Semgrep/GuardDog hoặc decode_string đã chỉ ra (bảng trong agent/attack.py), kèm vị trí làm bằng chứng.
+        Không thêm cho kết luận benign: thí nghiệm prompt injection phải giữ nguyên báo cáo của mô hình."""
+        if r["verdict"]["label"] == "benign":
+            return
+        have = {a["id"] for a in r["attack"]}
+        for h in hints:
+            tid = h.get("id")
+            if tid in have or tid not in TECHNIQUES:
+                continue
+            have.add(tid)
+            r["attack"].append({"id": tid, "name": TECHNIQUES[tid], "evidence": h["evidence"], "added_by": "agent"})
+            r["stats"]["attack_added"] = r["stats"].get("attack_added", 0) + 1
 
     @staticmethod
     def _add_supply_chain(r: dict, called_ok: set[str], facts: dict, osv_ids: list[str]) -> None:

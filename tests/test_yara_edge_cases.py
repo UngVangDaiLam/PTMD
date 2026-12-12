@@ -160,3 +160,18 @@ def test_real_broken_rules_compile_and_match():
                        (SUYO_RULE, b'url = "https://discord.com/api/webhooks/1/x"')):
         fixed, _ = repair_rule(fix_wide_only(rule)[0])
         assert yara.compile(source=fixed).match(data=data)
+
+
+def test_hint_when_rule_misses_current_package(tmp_path):
+    pytest.importorskip("yara")
+    from tools import yara_tool
+    pkg = tmp_path / "pkg"; pkg.mkdir()
+    (pkg / "setup.py").write_text("subprocess.run(download_command, shell=True, text=True)\n")
+    for d in ("m", "b"):
+        (tmp_path / d).mkdir()
+    base = {"_malicious_dir": str(tmp_path / "m"), "_benign_dir": str(tmp_path / "b"),
+            "_ground_truth": str(tmp_path / "gt"), "path": str(pkg)}
+    out = yara_tool.run({**base, "rule": 'rule a { strings: $a = "download_command, shell=True)" condition: $a }'})
+    assert out["current_package"]["matched"] is False and "NGUYÊN VĂN" in out["hint"]
+    out = yara_tool.run({**base, "rule": 'rule a { strings: $a = "download_command, shell=True" condition: $a }'})
+    assert out["current_package"]["matched"] is True and "hint" not in out

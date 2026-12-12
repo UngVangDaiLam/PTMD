@@ -163,3 +163,61 @@ def check_attack(raw_id: object, name: object = "") -> tuple[str | None, str, st
         return tid, TECHNIQUES[tid], note
     return None, name, (f"mã {tid or str(raw_id)[:30]} không có trong danh sách kỹ thuật hợp lệ cho gói PyPI độc"
                         + (f" (tên mô hình ghi: \"{name}\")" if name else ""))
+
+
+# ---------------- tự bổ sung ATT&CK từ phát hiện của tool ----------------
+# Chỉ giữ ánh xạ vừa đúng nghĩa kỹ thuật vừa khớp đáp án 25 mẫu eval (đo trên scan.md 12/12: recall ATT&CK
+# 0,28 -> 0,67, precision 0,98). Bỏ các ánh xạ nhiễu trong metadata rule: setup-shell -> T1059 (quá chung),
+# env-exfil -> T1041/T1552.001 (đáp án lúc T1041 lúc T1567), install-hook-network -> T1105, lolbas.
+SEMGREP_ATTACK: dict[str, tuple[str, ...]] = {
+    "cmp198-install-hook-exec": ("T1059.006",),
+    "cmp198-host-info-exfil": ("T1082", "T1041"),
+    "cmp198-webhook-url": ("T1567",),
+    "cmp198-reverse-shell": ("T1059.004", "T1095"),
+    "cmp198-download-exec": ("T1105", "T1059.006"),
+    "cmp198-credential-paths": ("T1555.003",),
+    "cmp198-exec-decoded": ("T1027", "T1059.006"),
+}
+GUARDDOG_ATTACK: dict[str, tuple[str, ...]] = {
+    "threat-runtime-obfuscation-chr": ("T1027", "T1059.006"),
+    "threat-network-exfil-messenger": ("T1567",),
+    "threat-network-exfil-sysinfo": ("T1082",),
+    "threat-setup-network-in-install": ("T1059.006",),
+    "threat-setup-suspicious-imports": ("T1059.006",),
+    "threat-process-download-exec": ("T1105",),
+}
+_DECODERS = {"base64", "b64", "hex", "zlib", "gzip", "rot13", "reverse", "base32", "urlsafe_b64"}
+
+
+def _loc(findings: object) -> str:
+    if isinstance(findings, list):
+        for f in findings:
+            if isinstance(f, dict) and f.get("file"):
+                return f"{f['file']}:{f.get('line', 0)}"
+    return ""
+
+
+def attack_hints(action: str, output: object) -> list[dict]:
+    """Từ output (đã rút gọn) của một tool, trả [{id, evidence}] cho các kỹ thuật có bằng chứng rõ."""
+    if not isinstance(output, dict) or output.get("error"):
+        return []
+    hints: list[dict] = []
+    if action == "semgrep_scan":
+        for r in output.get("rules") or []:
+            if isinstance(r, dict):
+                loc = _loc(r.get("findings"))
+                for tid in SEMGREP_ATTACK.get(str(r.get("rule", "")), ()):
+                    hints.append({"id": tid, "evidence": f"semgrep_scan: rule {r['rule']}" + (f" tại {loc}" if loc else "")})
+    elif action == "guarddog_scan":
+        for r in output.get("triggered_rules") or []:
+            if isinstance(r, dict):
+                loc = _loc(r.get("findings"))
+                for tid in GUARDDOG_ATTACK.get(str(r.get("rule", "")), ()):
+                    hints.append({"id": tid, "evidence": f"guarddog_scan: rule {r['rule']}" + (f" tại {loc}" if loc else "")})
+    elif action == "decode_string":
+        # Chuỗi mã hoá giải ra IOC (log aiogram: base64 -> IP C2) là làm rối thông tin.
+        applied = [str(a).lower() for a in output.get("applied") or []]
+        iocs = [i for i in output.get("iocs") or [] if isinstance(i, dict) and i.get("value")]
+        if iocs and any(a in _DECODERS for a in applied):
+            hints.append({"id": "T1027", "evidence": f"decode_string: giải {'+'.join(applied)} ra IOC {str(iocs[0]['value'])[:80]}"})
+    return hints

@@ -294,6 +294,11 @@ def run(input: dict) -> dict:
     if root.is_dir():
         hit, hits = match_files(rules, _load_files(root))
         out["current_package"] = {"matched": hit, "hits": hits}
+        if not hit:
+            # Log pyaacv buoi6e: mô hình viết "subprocess.run(download_command, shell=True)" trong khi mã thật có
+            # thêm ", text=True" nên luật không khớp cả gói nguồn (TPR 0).
+            out["hint"] = ("luật KHÔNG khớp cả gói đang phân tích: chép NGUYÊN VĂN chuỗi ngắn từ output read_file/"
+                           "semgrep (vd. một IOC, một lời gọi hàm), đừng tự viết lại đoạn mã")
 
     def scan(d: Path, want_family: str | None) -> tuple[list[str], list[str], list[str]]:
         matched, missed, errors = [], [], []

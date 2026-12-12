@@ -1216,3 +1216,44 @@ def test_repair_ioc_near_copy_of_long_ioc():
     other = "https://discord.com/api/webhooks/999/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
     assert repair_ioc(other, {real}) == (other, False)              # khác hẳn: giữ nguyên
     assert repair_ioc("http://192.0.2.10/a", {"http://192.0.2.11/a"})[0] == "http://192.0.2.10/a"   # IOC ngắn không đoán
+
+
+def test_behavior_without_file_or_snippet_goes_to_unknowns():
+    """Log pyaacv buoi6e: hành vi bịa chỉ có tên tool, file/snippet rỗng."""
+    final = {"verdict": {"label": "malicious", "confidence": "high"}, "behaviors": [
+        {"description": "Gửi thông tin qua webhook", "evidence": {"tool": "semgrep_scan", "file": "", "line": 0, "snippet": ""}},
+        {"description": "Tải file", "evidence": {"tool": "semgrep_scan", "file": "setup.py", "line": 13, "snippet": ""}}]}
+    r = ReactAgent.finalize(final, {"semgrep_scan"}, {"name": "x"})
+    assert [b["description"] for b in r["behaviors"]] == ["Tải file"]
+    assert any("Gửi thông tin qua webhook" in u for u in r["unknowns"])
+
+
+def test_attack_hints_from_tools():
+    from agent.attack import attack_hints
+    sg = {"rules": [{"rule": "cmp198-reverse-shell", "findings": [{"file": "setup.py", "line": 44}]},
+                    {"rule": "cmp198-setup-shell", "findings": [{"file": "setup.py", "line": 44}]}]}
+    h = attack_hints("semgrep_scan", sg)
+    assert [x["id"] for x in h] == ["T1059.004", "T1095"] and "setup.py:44" in h[0]["evidence"]
+    gd = {"triggered_rules": [{"rule": "threat-process-download-exec", "findings": [{"file": "a.py", "line": 3}]},
+                              {"rule": "capability-network-outbound"}]}
+    assert [x["id"] for x in attack_hints("guarddog_scan", gd)] == ["T1105"]
+    assert attack_hints("decode_string", {"applied": ["base64"], "iocs": [{"type": "ip", "value": "147.45.124.42"}]})[0]["id"] == "T1027"
+    assert attack_hints("decode_string", {"applied": [], "iocs": [{"type": "url", "value": "https://x.example"}]}) == []
+    assert attack_hints("decode_string", {"applied": ["base64"], "iocs": []}) == []
+    assert attack_hints("semgrep_scan", {"error": "x"}) == [] and attack_hints("read_file", sg) == []
+
+
+def test_finalize_adds_tool_attack_not_for_benign():
+    hints = [{"id": "T1059.004", "evidence": "semgrep_scan: rule cmp198-reverse-shell tại setup.py:44"},
+             {"id": "T1095", "evidence": "semgrep_scan: rule cmp198-reverse-shell tại setup.py:44"},
+             {"id": "T1095", "evidence": "trùng"}]
+    final = {"verdict": {"label": "malicious", "confidence": "high"},
+             "attack": [{"id": "T1059.004", "name": "Unix Shell", "evidence": "semgrep: setup.py:44"}]}
+    r = ReactAgent.finalize(final, {"semgrep_scan"}, {"name": "x"}, attack_hints=hints)
+    ids = [a["id"] for a in r["attack"]]
+    assert ids.count("T1059.004") == 1 and ids.count("T1095") == 1
+    added = next(a for a in r["attack"] if a["id"] == "T1095")
+    assert added["added_by"] == "agent" and "setup.py:44" in added["evidence"]
+    r = ReactAgent.finalize({"verdict": {"label": "benign", "confidence": "high"}}, {"semgrep_scan"}, {"name": "x"},
+                            attack_hints=hints)
+    assert r["attack"] == []

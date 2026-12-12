@@ -1,7 +1,8 @@
 # Ghi chú bộ gói PyPI sạch (`data/benign/`)
 
 - **Người phụ trách:** Phan Bảo (Giai đoạn 1 & 2)
-- **Tổng số gói:** 28 gói `.tar.gz` tải bằng `pip download --no-deps --no-binary :all: -d data/benign <tên>` (không cài, không chạy mã).
+- **Tổng số gói:** 28 gói `.tar.gz` tải bằng `python -m scripts.fetch_sdist --out data/benign <tên>` (tải trực tiếp sdist từ PyPI JSON API và kiểm tra SHA-256, không chạy `setup.py`; không dùng `pip download --no-binary :all:`).
+  *(Ghi chú: bộ 25 gói sạch chính thức của nhóm trong `data/benign_list.txt` cũng tải bằng `python -m scripts.fetch_sdist --from-file data/benign_list.txt --out data/benign`.)*
 - **Mục đích chọn:** Tập trung vào các gói sạch kích thước nhỏ/vừa nhưng có đặc điểm dễ gây báo nhầm (*false positive*) tương tự gói độc: `setup.py` tuỳ biến (`cmdclass`), đọc biến môi trường (`os.environ`), gọi HTTP/socket/proxy, đọc kho credential/file cấu hình (`.pypirc`, `.env`, keyring), hoặc dùng `subprocess`/`ctypes`.
 - **Lưu ý bàn giao:** File `.tar.gz` bị `.gitignore` chặn nên không đẩy lên Git; cần gửi trực tiếp 28 file trong `data/benign/` cho Trần Bảo đưa vào VM. Các file đáp án `data/ground_truth/<id>.json` đã được tạo tương ứng để commit lên repo.
 

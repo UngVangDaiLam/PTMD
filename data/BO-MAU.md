@@ -113,10 +113,13 @@ Sau đó:
 - Gói sạch cho train (29 gói trong `data/train_benign_list.txt`, không trùng gói nào với `data/benign_list.txt`): `python -m scripts.fetch_sdist --from-file data/train_benign_list.txt --out data/train/benign`.
 - Chỉ mục fuzzy và mô hình ML dựng từ **tập train**, không dựng từ `data/malicious`:
   ```bash
+  python -m scripts.make_train_gt          # data/train/ground_truth: họ + loại hành vi từ malicious_list.csv
   python -m tools.fuzzy build --data data/train --password infected
   python -m ml.train --data data/train --password infected
   ```
-  (`data/train/` cần thư mục `benign/` (tải ở bước trên) và `ground_truth/` riêng.)
+  (`data/train/` cần thư mục `benign/` (tải ở bước trên) và `ground_truth/`. Đáp án train chỉ có họ và
+  loại hành vi, lấy từ OSV/DataDog, không có IOC/ATT&CK; đủ cho nhãn của ML và fuzzy. Lớp `other` của
+  tập train chỉ có 1 mẫu nên `ml.train` bỏ lớp này khỏi cross-validation nhưng vẫn học ở mô hình cuối.)
 - Quét bằng GuardDog/Semgrep: `python -m scripts.scan_samples --password infected`, xem mẫu nào lọt để cân nhắc thay từ `reserve`.
 
 `data/train/` và `data/reserve/` chứa mẫu độc: **phải thêm vào `.gitignore` trước khi chép mẫu**.

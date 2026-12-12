@@ -63,11 +63,17 @@ def train(data_dir: Path, out: Path, password: bytes | None = None, cv: int = 5)
     if len(set(y)) < 2:
         raise SystemExit(f"cần ít nhất 2 lớp để huấn luyện, hiện có: {sorted(set(y))}")
     report = None
-    min_class = min(y.count(c) for c in set(y))
-    folds = min(cv, min_class)
+    # Lớp chỉ có 1 mẫu không chia fold được: bỏ khỏi CV (vẫn học ở mô hình cuối), để 1 lớp lẻ
+    # không làm mất cross-validation của cả bộ.
+    tiny = sorted(c for c in set(y) if y.count(c) < 2)
+    keep = [i for i, c in enumerate(y) if c not in tiny]
+    Xc, yc = [X[i] for i in keep], [y[i] for i in keep]
+    folds = min(cv, min(yc.count(c) for c in set(yc))) if len(set(yc)) >= 2 else 0
+    if tiny:
+        print(f"lớp chỉ 1 mẫu, không đưa vào cross-validation: {tiny}", file=sys.stderr)
     if folds >= 2:
-        pred = cross_val_predict(build_pipeline(), X, y, cv=StratifiedKFold(folds, shuffle=True, random_state=0))
-        report = classification_report(y, pred, zero_division=0)
+        pred = cross_val_predict(build_pipeline(), Xc, yc, cv=StratifiedKFold(folds, shuffle=True, random_state=0))
+        report = classification_report(yc, pred, zero_division=0)
         print(f"Cross-validation {folds} fold:\n{report}")
     else:
         print("ít mẫu quá, bỏ qua cross-validation", file=sys.stderr)

@@ -403,6 +403,24 @@ def test_ml_train_and_classify(dataset, tmp_path):
     assert "chưa có mô hình" in ml_classify.run({"path": str(probe), "_model_path": str(tmp_path / "none")})["error"]
 
 
+def test_ml_train_single_sample_class_keeps_cv(dataset, tmp_path):
+    """Một lớp chỉ có 1 mẫu (vd. 'other' của tập train thật) không được làm mất cross-validation."""
+    pytest.importorskip("sklearn")
+    from ml.train import train
+    data = tmp_path / "mldata"
+    shutil.copytree(dataset["malicious"], data / "malicious")
+    shutil.copytree(dataset["benign"], data / "benign")
+    shutil.copytree(dataset["ground_truth"], data / "ground_truth")
+    src = write_pkg(dataset["work"] / "odd-pkg-0.1", {
+        "setup.py": STEALER_SETUP.format(name="odd-pkg", variant=7, token="tokO" + "C" * 30)})
+    tar_dir(src, data / "malicious" / "odd-pkg-0.1.tar.gz")
+    (data / "ground_truth" / "odd-pkg-0.1.json").write_text(json.dumps({"family": {"behavior_type": "other"}}))
+    bundle = train(data, tmp_path / "model.joblib", cv=3)
+    assert bundle["label_counts"] == {"benign": 3, "other": 1, "stealer": 3}
+    assert bundle["cv_report"] and "other" not in bundle["cv_report"]
+    assert "other" in bundle["classes"]
+
+
 # ---------------- yara_generate_test ----------------
 
 GOOD_RULE = r'''

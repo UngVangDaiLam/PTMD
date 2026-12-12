@@ -121,3 +121,42 @@ def test_repair_rule_drops_semicolons_outside_strings():
     r, f = repair_rule('rule suyo_stealer : Stealer behavior { strings: $a1 = "https://d.example/a;b" wide; '
                        'condition: $a1 }')
     assert '"https://d.example/a;b"' in r and "wide condition" in r and any("';'" in x for x in f)
+
+
+# Các luật lỗi thật lấy từ log buoi6c/buoi6d (12/12).
+AIOGRAM_RULE = 'cmp198_PyPI_aiogram_revshell { strings: $a = "connect(("147.45.124.42",5555))" wide; condition: $a }'
+SUYO_RULE = ('rule suyo_stealer : Malicious code in suyo (PyPI) { strings: $webhook = '
+             '"https://discord.com/api/webhooks/1/x"; condition: $webhook }')
+
+
+def test_fix_tags_drops_sentence_tag():
+    from tools.yara_tool import fix_tags
+    r, changed = fix_tags(SUYO_RULE)
+    assert changed and r.startswith("rule suyo_stealer { strings:")
+    ok = "rule a : Stealer PyPI { condition: true }"
+    assert fix_tags(ok) == (ok, False)
+
+
+def test_fix_inner_quotes_escapes_code_snippet():
+    from tools.yara_tool import fix_inner_quotes
+    r, changed = fix_inner_quotes(AIOGRAM_RULE)
+    assert changed and r'$a = "connect((\"147.45.124.42\",5555))" wide;' in r
+    ok = 'rule a { strings: $a = "x\\"y" ascii $b = "z" condition: any of them }'
+    assert fix_inner_quotes(ok) == (ok, False)
+
+
+def test_repair_rule_name_and_missing_brace():
+    from tools.yara_tool import repair_rule
+    r, f = repair_rule('rule cmp198_PyPI_MAL-2024-11742 { strings: $a = "urlopen" condition: $a }')
+    assert r.startswith("rule cmp198_PyPI_MAL_2024_11742 {") and f
+    r, f = repair_rule('rule a {\n strings:\n  $a = "x{"\n condition:\n  $a')
+    assert r.rstrip().endswith("}") and any("'}'" in x for x in f)
+
+
+def test_real_broken_rules_compile_and_match():
+    yara = pytest.importorskip("yara")
+    from tools.yara_tool import fix_wide_only, repair_rule
+    for rule, data in ((AIOGRAM_RULE, b'        s.connect(("147.45.124.42",5555))\n'),
+                       (SUYO_RULE, b'url = "https://discord.com/api/webhooks/1/x"')):
+        fixed, _ = repair_rule(fix_wide_only(rule)[0])
+        assert yara.compile(source=fixed).match(data=data)

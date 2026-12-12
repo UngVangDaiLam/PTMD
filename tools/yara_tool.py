@@ -150,6 +150,47 @@ def fix_wide_only(rule: str) -> tuple[str, bool]:
     return fixed, fixed != rule
 
 
+_HEADER_RE = re.compile(r"^(\s*(?:(?:private|global)\s+)*rule\s+[A-Za-z_]\w*)\s*:\s*([^{]*?)\s*\{")
+_STR_TAIL_RE = re.compile(r"[\s;]*(?:(?:ascii|wide|nocase|fullword|private|xor(?:\([^)]*\))?"
+                          r"|base64(?:wide)?(?:\([^)]*\))?)[\s;]*)*$")
+
+
+def fix_tags(rule: str) -> tuple[str, bool]:
+    """Tag sau dấu ':' chỉ được là định danh (rule x : tag1 tag2 {). SLM hay viết cả câu mô tả
+    (log suyo: 'rule suyo_stealer : Malicious code in suyo (PyPI) {'): bỏ cả phần tag."""
+    m = _HEADER_RE.match(rule)
+    if not m or re.fullmatch(r"(?:[A-Za-z_]\w*\s*)*", m.group(2)):
+        return rule, False
+    return m.group(1) + " {" + rule[m.end():], True
+
+
+def fix_inner_quotes(rule: str) -> tuple[str, bool]:
+    """Chuỗi chép nguyên mã Python có dấu " bên trong (log aiogram: $a = "connect(("147.45.124.42",5555))").
+    Với mỗi khai báo $x = "...", lấy dấu " CUỐI CÙNG mà sau nó chỉ còn modifier làm dấu đóng, rồi escape các
+    dấu " chưa escape ở giữa. Chỉ dùng khi luật đã lỗi biên dịch; kết quả được biên dịch lại để kiểm."""
+    m = re.search(r"\bstrings\s*:", rule)
+    c = re.search(r"\bcondition\s*:", rule[m.end():]) if m else None
+    if not m or not c:
+        return rule, False
+    start, end = m.end(), m.end() + c.start()
+    parts = re.split(r"(?=\$\w*\s*=)", rule[start:end])
+    changed = False
+    for i, d in enumerate(parts):
+        h = re.match(r"(\$\w*\s*=\s*)\"", d)
+        if not h:
+            continue
+        body = d[h.end():]
+        closes = [j for j, ch in enumerate(body) if ch == '"' and _STR_TAIL_RE.fullmatch(body[j + 1:])]
+        if not closes:
+            continue
+        inner, tail = body[:closes[-1]], body[closes[-1]:]
+        esc = re.sub(r'(?<!\\)"', r'\\"', inner)
+        if esc != inner:
+            parts[i] = h.group(1) + '"' + esc + tail
+            changed = True
+    return (rule[:start] + "".join(parts) + rule[end:], True) if changed else (rule, False)
+
+
 def repair_rule(rule: str) -> tuple[str, list[str]]:
     """Sửa các lỗi cú pháp SLM hay mắc mà không đổi ý nghĩa luật: bọc ```yara, thiếu từ khoá `rule`,
     modifier viết sai (wide_string), thiếu phần condition (thêm `any of them`), ký tự không phải ASCII."""
@@ -159,13 +200,29 @@ def repair_rule(rule: str) -> tuple[str, list[str]]:
         r = re.sub(r"^```[a-zA-Z]*\s*|\s*```$", "", r).strip()
         fixes.append("bỏ khối ```")
     if not re.match(r"^\s*(?:(?:private|global)\s+)*rule\s", r) and not r.startswith("import") \
-            and re.match(r"^\s*[A-Za-z_]\w*\s*(?::[\w\s]+)?\{", r):
+            and re.match(r"^\s*[A-Za-z_][\w\-.]*\s*(?::[^{]*)?\{", r):
         r = "rule " + r
         fixes.append("thêm từ khoá 'rule'")
+    # Tên luật chỉ gồm chữ, số, '_' (log: 'rule cmp198_PyPI_MAL-2024-11742 {').
+    m = re.match(r"^(\s*(?:(?:private|global)\s+)*rule\s+)([A-Za-z_][\w\-.]*)", r)
+    if m and re.search(r"[-.]", m.group(2)):
+        r = m.group(1) + re.sub(r"[-.]", "_", m.group(2)) + r[m.end():]
+        fixes.append("đổi '-'/'.' trong tên luật thành '_'")
+    r, tagged = fix_tags(r)
+    if tagged:
+        fixes.append("bỏ tag không hợp lệ sau dấu ':' (tag chỉ là định danh)")
+    r, quoted = fix_inner_quotes(r)
+    if quoted:
+        fixes.append("escape dấu \" nằm giữa chuỗi")
     for bad, good in MODIFIER_FIX.items():
         if re.search(rf"\b{bad}\b", r):
             r = re.sub(rf"\b{bad}\b", good, r)
             fixes.append(f"modifier '{bad}' -> '{good}'")
+    # Mô hình hay quên dấu '}' cuối luật (log suyo buoi6d lượt đầu).
+    bare = _QUOTED_RE.sub("", r)
+    if bare.count("{") == bare.count("}") + 1 and re.search(r"\bcondition\s*:", r):
+        r = r.rstrip() + "\n}"
+        fixes.append("thêm dấu '}' đóng luật")
     # Luật viết trên một dòng hay ngăn chuỗi bằng ';' (kiểu C): YARA không có dấu này.
     r2 = _outside_quotes(r, lambda seg: re.sub(r"\s*;\s*", " ", seg))
     if r2 != r:

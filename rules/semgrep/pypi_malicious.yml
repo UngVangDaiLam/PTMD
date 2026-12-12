@@ -147,6 +147,47 @@ rules:
       - pattern: subprocess.$R(...)
       - pattern: os.system(...)
 
+  # Reverse shell kinh điển: socket nối ra ngoài, gắn vào stdin/stdout/stderr (dup2 hoặc truyền
+  # thẳng fileno() cho subprocess) rồi mở shell. Bắt buộc fd lấy từ CHÍNH socket đó, để không bắt
+  # nhầm kiểu daemon hoá chuyển stdout sang /dev/null (os.dup2(devnull.fileno(), 1)).
+  - id: cmp198-reverse-shell
+    languages: [python]
+    severity: ERROR
+    message: Socket mạng được gắn vào stdin/stdout/stderr rồi mở shell - reverse shell
+    metadata:
+      attack: [T1059.004, T1095]
+      behavior: reverse_shell
+    pattern-either:
+      - patterns:
+          - pattern-inside: |
+              $S = socket.$CTOR(...)
+              ...
+          - metavariable-regex:
+              metavariable: $CTOR
+              regex: ^(socket|create_connection)$
+          - pattern-inside: |
+              os.dup2($S.fileno(), ...)
+              ...
+          - pattern-either:
+              - pattern: subprocess.$F(...)
+              - pattern: pty.spawn(...)
+              - pattern: os.system(...)
+              - pattern: os.execv(...)
+              - pattern: os.execl(...)
+              - pattern: os.execvp(...)
+              - pattern: os.execlp(...)
+              - pattern: os.execve(...)
+      - patterns:
+          - pattern-inside: |
+              $S = socket.$CTOR(...)
+              ...
+          - metavariable-regex:
+              metavariable: $CTOR
+              regex: ^(socket|create_connection)$
+          - pattern-either:
+              - pattern: subprocess.$F(..., stdin=$S.fileno(), ...)
+              - pattern: subprocess.$F(..., stdout=$S.fileno(), ...)
+
   - id: cmp198-webhook-url
     languages: [python]
     severity: ERROR

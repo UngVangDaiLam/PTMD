@@ -307,6 +307,15 @@ def _bare_common_host(v: str) -> bool:
     return host in COMMON_DOMAINS or host.removeprefix("www.") in COMMON_DOMAINS
 
 
+# IOC path không có "/" nhưng vẫn là giá trị cụ thể: tên file payload (CBLines.exe, ma_IN.index) hoặc
+# file ẩn trong thư mục home (.profile, .kh). Giới hạn đuôi để "requests.post", "os.environ" không lọt.
+_FILENAME_RE = re.compile(
+    r"^[\w\-. ]{1,80}\.(?:exe|dll|scr|msi|ps1|bat|cmd|vbs|js|jar|sh|py|pyc|pyz|pyw|bin|elf|so|dylib|apk|"
+    r"zip|rar|7z|tar|gz|tgz|txt|log|json|db|sqlite|dat|ini|cfg|conf|key|pem|index|lnk|plist|service|desktop)$",
+    re.I)
+_DOTFILE_RE = re.compile(r"^\.[A-Za-z0-9_][\w\-.]{0,40}$")
+
+
 def ioc_problem(ioc_type: object, value: object) -> str | None:
     """IOC phải là GIÁ TRỊ cụ thể, không phải tên biến (vd. 'full_url') hay mô tả. Trả lý do nếu không hợp lệ."""
     v = str(value or "").strip()
@@ -329,7 +338,8 @@ def ioc_problem(ioc_type: object, value: object) -> str | None:
     if t == "domain":
         return None if _DOMAIN_RE.match(v) or _URL_RE.match(v) else "không phải tên miền"
     if t == "path":
-        return None if ("/" in v or "\\" in v or v.startswith("~")) else "không phải đường dẫn"
+        ok = "/" in v or "\\" in v or v.startswith("~") or bool(_DOTFILE_RE.match(v) or _FILENAME_RE.match(v))
+        return None if ok else "không phải đường dẫn hay tên file"
     if t == "token":
         ok = (len(v) >= 16 and " " not in v and not _IDENT_RE.match(v)) or len(v) >= 24
         return None if ok else "quá ngắn hoặc giống tên biến"
@@ -534,6 +544,7 @@ class ReactAgent:
         parse_streak = 0
         cache: dict[str, str] = {}
         facts: dict = {}
+        osv_ids: list[str] = []
         seen_iocs: set[str] = set()
         read_files: set[str] = set()
         yara_runs: list[dict] = []
@@ -690,6 +701,10 @@ class ReactAgent:
                                                  or (act["action_input"] or {}).get("path")))
                     if act["action"] == "read_metadata":
                         facts = res.output
+                    elif act["action"] == "hash_lookup":
+                        osv = res.output.get("osv") if isinstance(res.output, dict) else None
+                        if isinstance(osv, dict):
+                            osv_ids += [i for i in osv.get("malicious_ids") or [] if i not in osv_ids]
                     elif act["action"] == "yara_generate_test" and isinstance(act["action_input"], dict):
                         yara_runs.append({"rule": str(res.output.get("rule_used") or act["action_input"].get("rule", "")),
                                           "tpr": res.output.get("tpr"), "fpr": res.output.get("fpr"),
@@ -722,7 +737,7 @@ class ReactAgent:
                 stats["llm_errors"] = stats.get("llm_errors", 0) + 1
             final = self._forced_final(messages, fh, step + 1, stats)
 
-        report = self.finalize(final, called_ok, facts, yara_runs, seen_iocs, read_files)
+        report = self.finalize(final, called_ok, facts, yara_runs, seen_iocs, read_files, osv_ids)
         report["stats"].update(stats)
         if final is None:
             report["unknowns"].append("agent không trả final_answer trong giới hạn bước")
@@ -811,7 +826,7 @@ class ReactAgent:
     @classmethod
     def finalize(cls, final: dict | None, called_ok: set[str], facts: dict,
                  yara_runs: list[dict] | None = None, seen_iocs: set[str] | None = None,
-                 read_files: set[str] | None = None) -> dict:
+                 read_files: set[str] | None = None, osv_ids: list[str] | None = None) -> dict:
         """Chuẩn hoá báo cáo theo schema; nhận định không có bằng chứng từ tool đã gọi
         thành công bị chuyển sang `unknowns` (CLAUDE.md mục 5)."""
         r = cls._empty_report()
@@ -940,8 +955,37 @@ class ReactAgent:
             unknowns.append("luật YARA mô hình đề xuất chưa được kiểm tra bằng yara_generate_test, không đưa vào báo cáo")
 
         r["unknowns"] = unknowns
+        cls._add_supply_chain(r, called_ok, facts, osv_ids or [])
         r["stats"]["unsupported_claims"] = dropped
         return r
+
+    @staticmethod
+    def _add_supply_chain(r: dict, called_ok: set[str], facts: dict, osv_ids: list[str]) -> None:
+        """Gói PyPI đã kết luận malicious thì luôn là T1195.002 (chuỗi cung ứng), nhưng mô hình nhỏ hay quên
+        (log Buổi 6: bỏ sót ở cả 3 mẫu). Chỉ thêm khi có bằng chứng từ tool đã chạy: mã OSV MAL- từ
+        hash_lookup, cmdclass từ read_metadata, hoặc ít nhất read_metadata xác nhận đây là gói PyPI."""
+        if r["verdict"]["label"] != "malicious" or any(a["id"] == "T1195.002" for a in r["attack"]):
+            return
+        name = r["package"]["name"]
+        ver = r["package"]["version"]
+        pkg = f"{name}=={ver}" if ver else name
+        ev = ""
+        if osv_ids and "hash_lookup" in called_ok:
+            ev = f"hash_lookup: OSV {', '.join(osv_ids[:3])} xác nhận gói PyPI {pkg} độc"
+        elif "read_metadata" in called_ok:
+            cmds = ((facts.get("setup_py") or {}).get("custom_install_commands") or []) if isinstance(facts, dict) else []
+            if cmds and isinstance(cmds[0], dict):
+                c = cmds[0]
+                ev = (f"read_metadata: setup.py cmdclass {c.get('class', '')} (dòng {c.get('line', '?')}) "
+                      f"chạy mã khi cài gói PyPI {pkg}")
+            elif name:
+                ev = f"read_metadata: gói PyPI {pkg} phát tán mã độc qua kho gói"
+        if not ev:
+            return
+        r["attack"].insert(0, {"id": "T1195.002",
+                               "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+                               "evidence": ev, "added_by": "agent"})
+        r["stats"]["attack_added"] = r["stats"].get("attack_added", 0) + 1
 
     def _write_report(self, report: dict, log_path: Path) -> Path | None:
         try:

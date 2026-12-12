@@ -1127,3 +1127,41 @@ def test_duplicate_note_suggests_hash_lookup_first(tmp_path, cfg):
     ReactAgent(llm, cfg, registry_factory=_hash_registry([])).analyze(arc)
     strong = [m["content"] for m in llm.seen[-1] if m["role"] == "user" and "lặp lại lời gọi cũ" in m["content"]]
     assert strong and "chưa dùng (hash_lookup," in strong[0]
+
+
+def test_ioc_problem_accepts_payload_filename_and_dotfile():
+    from agent.react_loop import ioc_problem
+    for v in ("CBLines.exe", "ma_IN.index", ".profile", ".kh", "transformers.pyz", "/tmp/x.sh"):
+        assert ioc_problem("path", v) is None, v
+    for v in ("requests.post", "os.environ", "ssh_key", "output_file"):
+        assert ioc_problem("path", v), v
+
+
+def _mal(attack=None, label="malicious"):
+    return {"verdict": {"label": label, "confidence": "high"}, "attack": attack or []}
+
+
+def test_finalize_adds_t1195_002_from_osv():
+    r = ReactAgent.finalize(_mal(), {"hash_lookup", "read_metadata"}, {"name": "suyo", "version": "1.1.1"},
+                            osv_ids=["MAL-2025-48898"])
+    a = r["attack"][0]
+    assert a["id"] == "T1195.002" and "MAL-2025-48898" in a["evidence"] and a["added_by"] == "agent"
+    assert r["stats"]["attack_added"] == 1
+
+
+def test_finalize_adds_t1195_002_from_cmdclass():
+    facts = {"name": "pyaacv", "version": "0.1",
+             "setup_py": {"custom_install_commands": [{"class": "CustomInstallCommand", "line": 6}]}}
+    r = ReactAgent.finalize(_mal(), {"read_metadata"}, facts)
+    assert r["attack"][0]["id"] == "T1195.002" and "CustomInstallCommand" in r["attack"][0]["evidence"]
+
+
+def test_finalize_t1195_002_not_added_when_not_malicious_or_present_or_no_tool():
+    facts = {"name": "x", "version": "1"}
+    assert ReactAgent.finalize(_mal(label="suspicious"), {"read_metadata"}, facts)["attack"] == []
+    assert ReactAgent.finalize(_mal(label="benign"), {"read_metadata"}, facts)["attack"] == []
+    assert ReactAgent.finalize(_mal(), set(), facts)["attack"] == []          # không tool nào chạy được
+    given = [{"id": "T1195.002", "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+              "evidence": "semgrep: cmdclass"}]
+    r = ReactAgent.finalize(_mal(given), {"semgrep_scan", "read_metadata"}, facts)
+    assert [a["id"] for a in r["attack"]] == ["T1195.002"] and "added_by" not in r["attack"][0]

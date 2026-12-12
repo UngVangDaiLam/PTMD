@@ -21,16 +21,44 @@
    "description": "Tự nhận là demo dependency confusion, thực tế chỉ gửi hostname và thư mục hiện tại"
   }
  ],
- "iocs": [],
+ "iocs": [
+  {
+   "type": "url",
+   "value": "https://3gkkr6u2z1a9rinocp0ue4tw1n7ev4jt.oastify.com",
+   "evidence": {
+    "tool": "manual",
+    "file": "j5gerggnpuiwerbngpiutbgn0iutb0p/__init__.py",
+    "line": 8
+   }
+  },
+  {
+   "type": "domain",
+   "value": "3gkkr6u2z1a9rinocp0ue4tw1n7ev4jt.oastify.com",
+   "evidence": {
+    "tool": "manual",
+    "file": "j5gerggnpuiwerbngpiutbgn0iutb0p/__init__.py",
+    "line": 8
+   }
+  }
+ ],
  "attack": [
   {
    "id": "T1195.002",
-   "name": "Supply Chain Compromise: Compromise Software Supply Chain"
+   "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+   "evidence": "gói PyPI độc (chuỗi cung ứng)"
+  },
+  {
+   "id": "T1041",
+   "name": "Exfiltration Over C2 Channel",
+   "evidence": "rule threat-network-exfiltration, cmp198-host-info-exfil"
+  },
+  {
+   "id": "T1082",
+   "name": "System Information Discovery",
+   "evidence": "rule cmp198-host-info-exfil"
   }
  ],
- "unknowns": [
-  "IOC và ATT&CK chi tiết: điền sau khi đọc mẫu gốc trong VM"
- ],
+ "unknowns": [],
  "source": {
   "datadog_sample": "2024-10-17-j5gerggnpuiwerbngpiutbgn0iutb0p-v0.0.1",
   "osv": [

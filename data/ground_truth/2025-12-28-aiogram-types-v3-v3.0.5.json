@@ -13,10 +13,26 @@
   },
   "behaviors": [
     {
-      "description": "Cài/import là mở reverse shell tới địa chỉ cố định"
+      "description": "setup.py giải base64 ra địa chỉ host rồi mở reverse shell chạy /bin/sh -i khi cài gói"
+    },
+    {
+      "description": "__init__.py kết nối TCP tới 147.45.124.42 cổng 5555 và chạy /bin/bash -i khi import"
     }
   ],
-  "iocs": [],
+  "iocs": [
+    {
+      "type": "ip",
+      "value": "147.45.124.42"
+    },
+    {
+      "type": "path",
+      "value": "/bin/sh -i"
+    },
+    {
+      "type": "path",
+      "value": "/bin/bash -i"
+    }
+  ],
   "attack": [
     {
       "id": "T1195.002",
@@ -27,9 +43,17 @@
       "name": "Python"
     },
     {
-      "id": "T1071.001",
-      "name": "Web Protocols"
+      "id": "T1059.004",
+      "name": "Unix Shell"
+    },
+    {
+      "id": "T1095",
+      "name": "Non-Application Layer Protocol"
+    },
+    {
+      "id": "T1027",
+      "name": "Obfuscated Files or Information"
     }
   ],
-  "notes": "[MAL-2025-192953] Cài/import là mở reverse shell tới địa chỉ cố định"
+  "notes": "[MAL-2025-192953] Reverse shell tới 147.45.124.42:5555 (cổng 5555 ghi ở đây vì metrics so IOC khớp chính xác, IP kèm cổng sẽ không khớp). Bỏ T1071.001: kết nối là socket TCP thô, không qua giao thức web."
 }

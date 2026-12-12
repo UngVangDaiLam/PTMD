@@ -109,6 +109,20 @@ COMMON_DOMAINS = {
     "creativecommons.org", "packaging.python.org", "setuptools.pypa.io", "img.shields.io", "badge.fury.io",
 }
 
+# URL trên tên miền phổ biến nhưng trỏ tới FILE TẢI VỀ: vẫn là IOC (log pyaacv: payload ở
+# https://github.com/holdthatcode/e/raw/main/CBLines.exe bị gắn "common" rồi bị read_metadata bỏ mất).
+_PAYLOAD_PATH = re.compile(
+    r"/(?:raw|releases/download|archive|downloads?)/|"
+    r"\.(?:exe|dll|scr|msi|ps1|bat|cmd|vbs|js|jar|sh|py|pyc|bin|elf|so|dylib|apk|zip|rar|7z)(?:$|[?#])",
+    re.I,
+)
+
+
+def is_payload_url(url: str) -> bool:
+    """URL trỏ tới file tải về (raw/releases/download hoặc đuôi file thực thi/script/nén)."""
+    path = urlparse(url).path or ""
+    return bool(_PAYLOAD_PATH.search(path) or _PAYLOAD_PATH.search(url.split("#")[0]))
+
 
 def _valid_public_ip(s: str) -> bool:
     try:
@@ -146,8 +160,8 @@ def extract_iocs(text: str, max_items: int = 30) -> list[dict]:
                 continue
             host = (urlparse(url).hostname or "").lower()
             common = host in COMMON_DOMAINS or any(host.endswith("." + d) for d in COMMON_DOMAINS)
-            add("url", url, ln, **({"common": True} if common else {}))
-            if host and not _IPV4.fullmatch(host):
+            add("url", url, ln, **({"common": True} if common and not is_payload_url(url) else {}))
+            if host and not _IPV4.fullmatch(host):   # tên miền phổ biến trần vẫn là "common"
                 add("domain", host, ln, **({"common": True} if common else {}))
         for m in _IPV4.finditer(line):
             if _valid_public_ip(m.group(0)):

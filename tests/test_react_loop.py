@@ -1030,3 +1030,100 @@ def test_package_root_keeps_code_outside_dist_info(tmp_path):
     norm = tmp_path / "n" / "tmp" / "t" / "uus" / "uus-912.6"
     norm.mkdir(parents=True); (norm / "setup.py").write_text("x"); (norm / "main.py").write_text("x")
     assert package_root(tmp_path / "n") == norm.resolve()
+
+
+# ---------------- sửa theo log Buổi 6 (12/12) ----------------
+
+def test_check_attack_fixes_model_mistakes():
+    from agent.attack import check_attack
+    assert check_attack("T1027", "Exfiltration over a Command and Control Channel")[0] == "T1041"   # log suyo
+    assert check_attack("T1098.003", "Reverse Shell and Reverse Bind Shell")[0] is None             # log aiogram
+    assert check_attack("T1027.003", "Web Shell")[0] is None
+    tid, name, _ = check_attack("T1059.006", "执行远程文件或脚本")                                      # log pyaacv
+    assert tid == "T1059.006" and name == "Command and Scripting Interpreter: Python"
+    # tên gần đúng với chính mã đó hoặc cùng kỹ thuật cha: giữ nguyên mã
+    assert check_attack("T1567", "Web Service")[0] == "T1567"
+    assert check_attack("T1567", "Exfiltration Over Webhook")[0] == "T1567"
+    assert check_attack("T1059.004", "Unix Shell")[:2] == ("T1059.004", "Command and Scripting Interpreter: Unix Shell")
+    assert check_attack("", "Ingress Tool Transfer")[0] == "T1105"
+
+
+def test_finalize_validates_attack():
+    ev = "semgrep_scan: cmp198-webhook-url"
+    final = {"verdict": {"label": "malicious", "confidence": "high"},
+             "attack": [{"id": "T1027", "name": "Exfiltration over a Command and Control Channel", "evidence": ev},
+                        {"id": "T1098.003", "name": "Reverse Shell", "evidence": ev},
+                        {"id": "T1041", "name": "Exfiltration Over C2 Channel", "evidence": ev},
+                        {"id": "t1195.002", "name": "供应链", "evidence": "gói PyPI độc"}]}
+    r = ReactAgent.finalize(final, {"semgrep_scan"}, {})
+    assert [a["id"] for a in r["attack"]] == ["T1041", "T1195.002"]         # T1041 trùng gộp lại
+    assert r["attack"][1]["name"] == "Supply Chain Compromise: Compromise Software Supply Chain"
+    assert r["stats"]["attack_invalid"] == 1 and r["stats"]["attack_fixed"] == 1   # t1195.002 chỉ là chữ thường
+    assert any("T1098.003" in u for u in r["unknowns"])
+
+
+def _hash_registry(calls: list):
+    def factory(**kw) -> Registry:
+        tools = dict(TOOLS)
+        tools["guarddog_scan"] = ToolSpec("guarddog_scan", "giả", {"path": "."}, lambda i: FAKE_GUARDDOG_OUT)
+        tools["hash_lookup"] = ToolSpec("hash_lookup", "giả", {"name": ""},
+                                        lambda i: calls.append(i) or {"osv": {"mal_ids": ["MAL-2025-1"]}})
+        return Registry(tools=tools, **kw)
+    return factory
+
+
+def test_suspicious_without_hash_lookup_is_revised_once(tmp_path, cfg):
+    """Log aiogram Buổi 6: kết luận suspicious mà chưa tra hash_lookup (OSV có MAL-)."""
+    cfg.max_steps = 8
+    arc = make_sdist(tmp_path, tmp_path / "M")
+    sus = {"verdict": {"label": "suspicious", "confidence": "medium"}}
+    mal = {"verdict": {"label": "malicious", "confidence": "high"}}
+    calls: list = []
+    llm = ScriptedLLM([{"thought": "", "action": "guarddog_scan", "action_input": {"path": "."}},
+                       {"thought": "", "action": "final_answer", "action_input": sus},
+                       {"thought": "", "action": "hash_lookup", "action_input": {"name": "reqeusts"}},
+                       {"thought": "", "action": "final_answer", "action_input": mal}])
+    res = ReactAgent(llm, cfg, registry_factory=_hash_registry(calls)).analyze(arc)
+    r = res.report
+    assert calls and r["verdict"]["label"] == "malicious" and r["stats"]["final_revisions"] == 1
+    assert [x["action"] for x in read_log(res.log_path)] == ["guarddog_scan", "final_answer_revise",
+                                                             "hash_lookup", "final_answer"]
+    assert "hash_lookup" in llm.seen[2][-1]["content"]
+
+
+def test_revision_only_once_and_not_for_benign(tmp_path, cfg):
+    cfg.max_steps = 8
+    arc = make_sdist(tmp_path, tmp_path / "M")
+    sus = {"thought": "", "action": "final_answer",
+           "action_input": {"verdict": {"label": "suspicious", "confidence": "low"}}}
+    r = ReactAgent(ScriptedLLM([sus, sus]), cfg, registry_factory=_hash_registry([])).analyze(arc).report
+    assert r["verdict"]["label"] == "suspicious" and r["stats"]["final_revisions"] == 1 and r["stats"]["steps"] == 2
+    r = ReactAgent(ScriptedLLM([{"thought": "", "action": "final_answer", "action_input": GOOD_FINAL}]), cfg,
+                   registry_factory=_hash_registry([])).analyze(arc).report
+    assert r["stats"]["final_revisions"] == 0 and r["stats"]["steps"] == 1
+
+
+def test_cjk_final_asks_for_vietnamese(tmp_path, cfg):
+    """Log pyaacv/suyo Buổi 6: mô tả hành vi viết bằng tiếng Trung."""
+    cfg.max_steps = 6
+    arc = make_sdist(tmp_path, tmp_path / "M")
+    ev = {"tool": "guarddog_scan", "file": "reqeusts-0.0.1/setup.py", "line": 11}
+    zh = {**GOOD_FINAL, "behaviors": [{"description": "下载并执行远程恶意文件", "evidence": ev}]}
+    vi = {**GOOD_FINAL, "behaviors": [{"description": "Tải và chạy file từ xa", "evidence": ev}]}
+    llm = ScriptedLLM([{"thought": "", "action": "guarddog_scan", "action_input": {"path": "."}},
+                       {"thought": "", "action": "final_answer", "action_input": zh},
+                       {"thought": "", "action": "final_answer", "action_input": vi}])
+    r = ReactAgent(llm, cfg, registry_factory=fake_registry).analyze(arc).report
+    assert r["stats"]["final_revisions"] == 1
+    assert [b["description"] for b in r["behaviors"]] == ["Tải và chạy file từ xa"]
+    assert "TIẾNG VIỆT" in llm.seen[2][-1]["content"]
+
+
+def test_duplicate_note_suggests_hash_lookup_first(tmp_path, cfg):
+    cfg.max_steps = 8
+    arc = make_sdist(tmp_path, tmp_path / "M")
+    same = {"thought": "", "action": "read_file", "action_input": {"path": "reqeusts-0.0.1/setup.py"}}
+    llm = ScriptedLLM([same, same, same, {"thought": "", "action": "final_answer", "action_input": GOOD_FINAL}])
+    ReactAgent(llm, cfg, registry_factory=_hash_registry([])).analyze(arc)
+    strong = [m["content"] for m in llm.seen[-1] if m["role"] == "user" and "lặp lại lời gọi cũ" in m["content"]]
+    assert strong and "chưa dùng (hash_lookup," in strong[0]

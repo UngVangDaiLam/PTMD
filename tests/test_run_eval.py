@@ -164,10 +164,14 @@ def test_end_to_end_with_mock_llm(data, tmp_path, monkeypatch):
     for r in rows.values():
         assert r["ok"] and Path(r["log_file"]).is_file() and Path(r["report_file"]).is_file()
         st = r["report"]["stats"]
-        assert st["steps"] == 2 and st["tool_calls"] == 1 and "ram_peak_mb" in st
+        # suspicious mà chưa tra hash_lookup: agent bắt mô hình xem lại MỘT lần (MockLLM vẫn trả như cũ)
+        revised = r["report"]["verdict"]["label"] == "suspicious"
+        assert st["steps"] == (3 if revised else 2) and st["tool_calls"] == 1 and "ram_peak_mb" in st
+        assert st["final_revisions"] == int(revised)
         assert r["report"]["package"]["sha256"] == next(s.sha256 for s in samples if s.sample == r["sample"])
         log = [json.loads(x) for x in Path(r["log_file"]).read_text(encoding="utf-8").splitlines()]
-        assert [x["action"] for x in log] == ["read_metadata", "final_answer"]
+        assert [x["action"] for x in log] == (["read_metadata", "final_answer_revise", "final_answer"] if revised
+                                              else ["read_metadata", "final_answer"])
     assert list((tmp_path / "tmp").iterdir()) == []   # thư mục tạm đã xoá
 
 

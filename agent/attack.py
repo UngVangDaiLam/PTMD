@@ -1,0 +1,165 @@
+"""Kiểm mã MITRE ATT&CK do mô hình viết (log Buổi 6: T1027.003 ghi tên "Web Shell", T1098.003 ghi
+"Reverse Shell", tên kỹ thuật bằng tiếng Trung).
+
+Bảng dưới là các kỹ thuật Enterprise hợp lý với gói PyPI độc (tên tiếng Anh chuẩn của MITRE).
+- Mã không có trong bảng: coi là không kiểm chứng được, đưa vào `unknowns`. Mã có thật nhưng ngoài
+  bảng (vd. T1098.003 Additional Cloud Roles) gần như luôn là mô hình nhớ nhầm.
+- Tên mô hình viết khớp RÕ với một kỹ thuật KHÁC trong bảng (vd. T1027 + "Exfiltration over a Command
+  and Control Channel"): đổi sang mã của tên đó, vì tên là phần mô hình diễn đạt được hành vi.
+- Còn lại giữ mã, thay tên bằng tên chuẩn (sửa luôn tên tiếng Trung hoặc tên tự bịa).
+"""
+
+from __future__ import annotations
+
+import re
+from difflib import SequenceMatcher
+
+TECHNIQUES: dict[str, str] = {
+    # Truy cập ban đầu / thực thi
+    "T1195": "Supply Chain Compromise",
+    "T1195.001": "Supply Chain Compromise: Compromise Software Dependencies and Development Tools",
+    "T1195.002": "Supply Chain Compromise: Compromise Software Supply Chain",
+    "T1059": "Command and Scripting Interpreter",
+    "T1059.001": "Command and Scripting Interpreter: PowerShell",
+    "T1059.003": "Command and Scripting Interpreter: Windows Command Shell",
+    "T1059.004": "Command and Scripting Interpreter: Unix Shell",
+    "T1059.006": "Command and Scripting Interpreter: Python",
+    "T1059.007": "Command and Scripting Interpreter: JavaScript",
+    "T1106": "Native API",
+    "T1129": "Shared Modules",
+    "T1204": "User Execution",
+    "T1204.002": "User Execution: Malicious File",
+    "T1203": "Exploitation for Client Execution",
+    # Duy trì
+    "T1037": "Boot or Logon Initialization Scripts",
+    "T1053.003": "Scheduled Task/Job: Cron",
+    "T1053.005": "Scheduled Task/Job: Scheduled Task",
+    "T1543": "Create or Modify System Process",
+    "T1543.002": "Create or Modify System Process: Systemd Service",
+    "T1546.004": "Event Triggered Execution: Unix Shell Configuration Modification",
+    "T1546.016": "Event Triggered Execution: Installer Packages",
+    "T1547.001": "Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder",
+    "T1176": "Browser Extensions",
+    # Né tránh phòng thủ
+    "T1027": "Obfuscated Files or Information",
+    "T1027.002": "Obfuscated Files or Information: Software Packing",
+    "T1027.010": "Obfuscated Files or Information: Command Obfuscation",
+    "T1027.013": "Obfuscated Files or Information: Encrypted/Encoded File",
+    "T1140": "Deobfuscate/Decode Files or Information",
+    "T1036": "Masquerading",
+    "T1036.005": "Masquerading: Match Legitimate Name or Location",
+    "T1055": "Process Injection",
+    "T1070.004": "Indicator Removal: File Deletion",
+    "T1112": "Modify Registry",
+    "T1218": "System Binary Proxy Execution",
+    "T1497": "Virtualization/Sandbox Evasion",
+    "T1562.001": "Impair Defenses: Disable or Modify Tools",
+    "T1564.001": "Hide Artifacts: Hidden Files and Directories",
+    "T1620": "Reflective Code Loading",
+    # Truy cập credential
+    "T1003": "OS Credential Dumping",
+    "T1528": "Steal Application Access Token",
+    "T1539": "Steal Web Session Cookie",
+    "T1552": "Unsecured Credentials",
+    "T1552.001": "Unsecured Credentials: Credentials In Files",
+    "T1552.004": "Unsecured Credentials: Private Keys",
+    "T1555": "Credentials from Password Stores",
+    "T1555.003": "Credentials from Password Stores: Credentials from Web Browsers",
+    "T1056.001": "Input Capture: Keylogging",
+    # Khám phá
+    "T1005": "Data from Local System",
+    "T1016": "System Network Configuration Discovery",
+    "T1033": "System Owner/User Discovery",
+    "T1057": "Process Discovery",
+    "T1082": "System Information Discovery",
+    "T1083": "File and Directory Discovery",
+    # Thu thập
+    "T1074": "Data Staged",
+    "T1113": "Screen Capture",
+    "T1115": "Clipboard Data",
+    "T1119": "Automated Collection",
+    "T1560": "Archive Collected Data",
+    # Điều khiển (C2)
+    "T1001": "Data Obfuscation",
+    "T1008": "Fallback Channels",
+    "T1071": "Application Layer Protocol",
+    "T1071.001": "Application Layer Protocol: Web Protocols",
+    "T1071.004": "Application Layer Protocol: DNS",
+    "T1090": "Proxy",
+    "T1095": "Non-Application Layer Protocol",
+    "T1102": "Web Service",
+    "T1105": "Ingress Tool Transfer",
+    "T1132": "Data Encoding",
+    "T1132.001": "Data Encoding: Standard Encoding",
+    "T1219": "Remote Access Tools",
+    "T1568": "Dynamic Resolution",
+    "T1571": "Non-Standard Port",
+    "T1572": "Protocol Tunneling",
+    # Đánh cắp dữ liệu ra ngoài
+    "T1020": "Automated Exfiltration",
+    "T1041": "Exfiltration Over C2 Channel",
+    "T1048": "Exfiltration Over Alternative Protocol",
+    "T1567": "Exfiltration Over Web Service",
+    "T1567.002": "Exfiltration Over Web Service: Exfiltration to Cloud Storage",
+    "T1567.004": "Exfiltration Over Web Service: Exfiltration Over Webhook",
+    # Tác động
+    "T1485": "Data Destruction",
+    "T1486": "Data Encrypted for Impact",
+    "T1496": "Resource Hijacking",
+    "T1496.001": "Resource Hijacking: Compute Hijacking",
+    "T1657": "Financial Theft",
+}
+
+_ID_RE = re.compile(r"T\d{4}(?:\.\d{3})?", re.I)
+_ALIASES = ((r"command\s*(?:and|&)\s*control", "c2"), (r"\bc&c\b", "c2"))
+NAME_MATCH = 0.86        # ngưỡng giống nhau để coi tên mô hình viết là một kỹ thuật khác trong bảng
+
+
+def _norm(s: str) -> str:
+    s = s.lower()
+    for pat, rep in _ALIASES:
+        s = re.sub(pat, rep, s)
+    s = re.sub(r"\b(?:a|an|the|via|using)\b", " ", s)
+    return re.sub(r"[^a-z0-9]+", " ", s).strip()
+
+
+def _names(tid: str) -> list[str]:
+    """Tên đầy đủ "Cha: Con" và riêng phần con (mô hình hay chỉ viết phần con)."""
+    full = TECHNIQUES[tid]
+    return [_norm(full)] + ([_norm(full.split(": ", 1)[1])] if ": " in full else [])
+
+
+def _best_by_name(name: str) -> tuple[str | None, float]:
+    n = _norm(name)
+    if not n:
+        return None, 0.0
+    best, score = None, 0.0
+    for tid in TECHNIQUES:
+        for cand in _names(tid):
+            s = SequenceMatcher(None, n, cand).ratio()
+            if s > score:
+                best, score = tid, s
+    return best, score
+
+
+def check_attack(raw_id: object, name: object = "") -> tuple[str | None, str, str]:
+    """Trả (mã đã kiểm, tên chuẩn, ghi chú). Mã None = không kiểm chứng được, đưa vào unknowns."""
+    m = _ID_RE.search(str(raw_id or ""))
+    tid = m.group(0).upper() if m else ""
+    name = str(name or "").strip()
+    by_name, score = _best_by_name(name)
+    n = _norm(name)
+    # Chỉ đổi mã khi tên KHÔNG hợp với chính mã đó và không cùng kỹ thuật cha
+    # (T1567 + "Web Service" vẫn là T1567; T1567 + "Exfiltration Over Webhook" giữ T1567).
+    own = _names(tid) if tid in TECHNIQUES else []
+    fits_own = bool(n) and any(SequenceMatcher(None, n, c).ratio() >= NAME_MATCH or n in c or c in n for c in own)
+    same_family = bool(tid) and by_name is not None and by_name.split(".")[0] == tid.split(".")[0]
+    if by_name and score >= NAME_MATCH and by_name != tid and not fits_own and not same_family:
+        why = (f"mã {tid} không khớp tên \"{name}\"; đổi sang {by_name}" if tid
+               else f"thiếu mã, suy từ tên \"{name}\"")
+        return by_name, TECHNIQUES[by_name], why
+    if tid in TECHNIQUES:
+        note = "" if not name or _norm(name) in _names(tid) else f"tên \"{name}\" thay bằng tên chuẩn"
+        return tid, TECHNIQUES[tid], note
+    return None, name, (f"mã {tid or str(raw_id)[:30]} không có trong danh sách kỹ thuật hợp lệ cho gói PyPI độc"
+                        + (f" (tên mô hình ghi: \"{name}\")" if name else ""))

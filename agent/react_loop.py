@@ -32,6 +32,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from agent import prompts
+from agent.attack import check_attack
 from agent.llm import LLM, LLMReply
 from agent.memory import PeakMemory, llm_memory
 from tools.common import COMMON_DOMAINS, is_internal_ip_host
@@ -54,6 +55,8 @@ def is_placeholder(v: object) -> bool:
     t = str(v or "").strip()
     return t.lower() in _PLACEHOLDERS or (t.startswith("<") and t.endswith(">") and "\n" not in t)
 SCANNERS = ("guarddog_scan", "semgrep_scan")
+# Thứ tự gợi ý khi mô hình gọi lặp: tra hash (OSV MAL-) trước, rồi quét, rồi các tool phân loại.
+PRIORITY_TOOLS = ("hash_lookup", "guarddog_scan", "semgrep_scan", "fuzzy_similarity", "ml_classify", "yara_generate_test")
 DUP_STOP_STREAK = 3           # gọi trùng liên tiếp chừng này lần thì rút ngắn còn 2 bước để trả final_answer
 SCAN_NUDGE_AFTER = 3           # sau bước này mà chưa thử tool quét nào thì nhắc
 RAW_LOG_CHARS = 2000           # lưu nguyên văn phản hồi của mô hình vào log (final_answer, lỗi định dạng)
@@ -358,6 +361,14 @@ def salvage_flat_report(f: dict) -> tuple[dict, int]:
     return f, fixed
 
 
+_CJK_RE = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]")
+
+
+def has_cjk(obj: object) -> bool:
+    """Báo cáo có chữ Trung/Nhật/Hàn (qwen hay chuyển sang tiếng Trung, log pyaacv/suyo Buổi 6)."""
+    return bool(_CJK_RE.search(json.dumps(obj, ensure_ascii=False, default=str)))
+
+
 def is_degenerate(text: str, done_reason: str = "") -> bool:
     """Phản hồi hỏng kiểu SLM hay gặp: bị cắt vì chạm num_predict, hoặc lặp đi lặp lại một đoạn
     (vd. chuỗi hex 'F4 8B 55 10 ...' trong luật YARA). Lặp: đoạn 40 ký tự cuối xuất hiện ≥ 4 lần."""
@@ -510,7 +521,7 @@ class ReactAgent:
 
         stats = {"steps": 0, "tool_calls": 0, "tool_errors": 0, "format_errors": 0, "final_retries": 0,
                  "unavailable_calls": 0, "context_trims": 0, "read_file_capped": 0, "yara_capped": 0, "scan_nudges": 0,
-                 "duplicate_calls": 0, "early_stop": False, "forced_final": False, "llm_errors": 0,
+                 "duplicate_calls": 0, "final_revisions": 0, "early_stop": False, "forced_final": False, "llm_errors": 0,
                  "degenerate_replies": 0,
                  "tokens": 0, "seconds": 0,
                  "tools_unavailable": sorted(unavailable)}
@@ -603,6 +614,22 @@ class ReactAgent:
                               action_input=act["action_input"], observation_summary=reason,
                               tokens=reply.tokens, ms=ms, raw=raw_reply[:RAW_LOG_CHARS])
                     continue
+                # Có verdict nhưng cần sửa MỘT lần (log Buổi 6): viết tiếng Trung, hoặc kết luận suspicious
+                # khi chưa tra hash_lookup (OSV MAL- thường đủ để kết luận malicious).
+                revise = []
+                if has_cjk(report):
+                    revise.append("cjk")
+                if (label == "suspicious" and "hash_lookup" in reg.names() and "hash_lookup" not in attempted
+                        and "hash_lookup" not in unavailable and step < max_steps - 1):
+                    revise.append("hash")
+                if revise and stats["final_revisions"] == 0 and step < max_steps:
+                    stats["final_revisions"] += 1
+                    msg = prompts.revise_final_prompt(revise)
+                    messages.append({"role": "user", "content": msg})
+                    self._log(fh, step=step, thought=act["thought"], action="final_answer_revise",
+                              action_input=act["action_input"], observation_summary=msg,
+                              tokens=reply.tokens, ms=ms, raw=raw_reply[:RAW_LOG_CHARS])
+                    continue
                 final = report
                 self._log(fh, step=step, thought=act["thought"], action=FINAL, action_input=final,
                           observation_summary=f"báo cáo lấy từ: {found}", tokens=reply.tokens, ms=ms,
@@ -617,7 +644,8 @@ class ReactAgent:
                 dup_streak += 1
                 note = "đã gọi tool này với cùng tham số; dùng kết quả cũ hoặc làm bước khác"
                 if dup_streak >= 2:
-                    unused = [t for t in reg.names() if t not in attempted]
+                    unused = sorted((t for t in reg.names() if t not in attempted),
+                                    key=lambda t: (t not in PRIORITY_TOOLS, PRIORITY_TOOLS.index(t) if t in PRIORITY_TOOLS else 0))
                     note = (f"bạn đã lặp lại lời gọi cũ {dup_streak} lần liên tiếp; KHÔNG gọi lại. "
                             + (f"Gọi một tool chưa dùng ({', '.join(unused)}) hoặc " if unused else "")
                             + "trả final_answer ngay.")
@@ -878,12 +906,26 @@ class ReactAgent:
                     desc = it.get(label_field, it) if isinstance(it, dict) else it
                     unknowns.append(f"[không có bằng chứng từ tool] {key}: {str(desc)[:150]}")
 
+        seen_attack: set[str] = set()
         for it in f.get("attack", []) if isinstance(f.get("attack"), list) else []:
-            if isinstance(it, dict) and it.get("id") and str(it.get("evidence", "")).strip():
-                r["attack"].append({"id": str(it["id"]), "name": str(it.get("name", "")), "evidence": str(it["evidence"])})
-            else:
+            if not (isinstance(it, dict) and (it.get("id") or it.get("name")) and str(it.get("evidence", "")).strip()):
                 dropped += 1
                 unknowns.append(f"[không có bằng chứng từ tool] attack: {str(it)[:150]}")
+                continue
+            # Mã phải là kỹ thuật hợp lệ và khớp tên (log Buổi 6: T1027.003 "Web Shell", T1098.003, tên tiếng Trung).
+            tid, name, note = check_attack(it.get("id"), it.get("name", ""))
+            if tid is None:
+                dropped += 1
+                r["stats"]["attack_invalid"] = r["stats"].get("attack_invalid", 0) + 1
+                unknowns.append(f"[ATT&CK không hợp lệ: {note}]")
+                continue
+            if tid != str(it.get("id", "")).strip().upper():
+                r["stats"]["attack_fixed"] = r["stats"].get("attack_fixed", 0) + 1
+                unknowns.append(f"[ATT&CK đã sửa: {note}]")
+            if tid in seen_attack:
+                continue
+            seen_attack.add(tid)
+            r["attack"].append({"id": tid, "name": name, "evidence": str(it["evidence"])})
 
         # Luật YARA: chỉ nhận luật ĐÃ được yara_generate_test kiểm tra; chọn luật tốt nhất.
         if yara_runs:

@@ -25,7 +25,15 @@
     {
       "id": "T1059.006",
       "name": "Python"
+    },
+    {
+      "id": "T1082",
+      "name": "System Information Discovery"
+    },
+    {
+      "id": "T1041",
+      "name": "Exfiltration Over C2 Channel"
     }
   ],
-  "notes": "[MAL-2024-10451] Cài/import là gửi hostname, đường dẫn, username về máy tác giả; không làm gì khác\n--- OSV Details ---\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: kam193 (c984c02970a9295543df7e945c9aa0ab34b1102216b42ef189fa6d626274a00a)\nA campaign of probably pentest packages flooding PYPI. Installing the package or importing the module triggers reporting basic info like hostname, path and the username to the package author. There is no other purpose of the package.\n\n\n---\n\nCategory: PROBABLY_PENTEST - Packages looking like typical pentest packages, but also anything that looks like testing, exploring pre-prepared kits, research & co, with clearly low-harm possibilities.\n\n\nCampaign: 2024-11-byted-dast\n\n\nReasons (based on the campaign):\n\n\n - The package contains code to exfiltrate basic data from the system, like IP or username. It has a limited risk.\n\n\n - typosquatting\n\n\n - dependency-confusion\n\n## Source: ossf-package-analysis (3bfba6b9e0fd94482259da8ea62eb7487f6b9b1566c41f08c8bc5880b1e92983)\nThe OpenSSF Package Analysis project identified 'hllm' @ 912.6 (pypi) as malicious.\n\nIt is considered malicious because:\n\n- The package communicates with a domain associated with malicious activity.\n--- Refs ---\nhttps://bad-packages.kam193.eu/pypi/package/hllm"
+  "notes": "[MAL-2024-10451] Cài/import là gửi hostname, đường dẫn, username về máy tác giả; không làm gì khác"
 }

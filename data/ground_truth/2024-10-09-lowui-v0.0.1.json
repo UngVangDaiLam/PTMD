@@ -13,23 +13,40 @@
   },
   "behaviors": [
     {
-      "description": "Import là tải và chạy file thực thi infostealer từ xa"
+      "description": "Khi import, tải CBLines.exe từ github.com/holdthatcode rồi chạy",
+      "evidence": {
+        "tool": "manual",
+        "file": "lowui/__init__.py",
+        "line": 8,
+        "snippet": ""
+      }
     }
   ],
-  "iocs": [],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "https://github.com/holdthatcode/e/raw/main/CBLines.exe",
+      "evidence": {
+        "tool": "manual",
+        "file": "lowui/__init__.py",
+        "line": 8
+      }
+    }
+  ],
   "attack": [
     {
       "id": "T1195.002",
-      "name": "Compromise Software Supply Chain"
-    },
-    {
-      "id": "T1059.006",
-      "name": "Python"
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "gói PyPI độc (chuỗi cung ứng)"
     },
     {
       "id": "T1105",
-      "name": "Ingress Tool Transfer"
+      "name": "Ingress Tool Transfer",
+      "evidence": "lowui/__init__.py:8 tải CBLines.exe; rule threat-process-download-exec"
     }
   ],
-  "notes": "[MAL-2024-11626] Import là tải và chạy file thực thi infostealer từ xa"
+  "notes": "[MAL-2024-11626] Import là tải và chạy file thực thi infostealer từ xa",
+  "unknowns": [
+    "Chưa đọc kỹ lowui/__init__.py: cách chạy file (PowerShell hay subprocess) chưa xác nhận"
+  ]
 }

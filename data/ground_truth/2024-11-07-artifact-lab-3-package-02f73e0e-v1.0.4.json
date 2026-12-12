@@ -9,27 +9,58 @@
   },
   "family": {
     "name": "lab_artifacts_revshell",
-    "behavior_type": "reverse_shell"
+    "behavior_type": "stealer"
   },
   "behaviors": [
     {
-      "description": "Reverse shell đơn giản tới ngrok; bản sau chuyển sang gửi dữ liệu qua Burp Collaborator"
+      "description": "Khi import, gửi biến môi trường tới máy chủ ngrok",
+      "evidence": {
+        "tool": "manual",
+        "file": "artifact_lab_3_package_02f73e0e/__init__.py",
+        "line": 9,
+        "snippet": ""
+      }
     }
   ],
-  "iocs": [],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "https://847c-37-47-198-94.ngrok-free.app",
+      "evidence": {
+        "tool": "manual",
+        "file": "artifact_lab_3_package_02f73e0e/__init__.py",
+        "line": 9
+      }
+    },
+    {
+      "type": "domain",
+      "value": "847c-37-47-198-94.ngrok-free.app",
+      "evidence": {
+        "tool": "manual",
+        "file": "artifact_lab_3_package_02f73e0e/__init__.py",
+        "line": 9
+      }
+    }
+  ],
   "attack": [
     {
       "id": "T1195.002",
-      "name": "Compromise Software Supply Chain"
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "gói PyPI độc (chuỗi cung ứng)"
     },
     {
-      "id": "T1059.006",
-      "name": "Python"
+      "id": "T1552.001",
+      "name": "Unsecured Credentials: Credentials In Files",
+      "evidence": "artifact_lab_3_package_02f73e0e/__init__.py: đọc os.environ; rule cmp198-env-exfil"
     },
     {
-      "id": "T1071.001",
-      "name": "Web Protocols"
+      "id": "T1041",
+      "name": "Exfiltration Over C2 Channel",
+      "evidence": "artifact_lab_3_package_02f73e0e/__init__.py:9 gửi tới ngrok; rule threat-network-exfiltration"
     }
   ],
-  "notes": "[MAL-2024-10473] Reverse shell đơn giản tới ngrok; bản sau chuyển sang gửi dữ liệu qua Burp Collaborator"
+  "notes": "[MAL-2024-10473] Reverse shell đơn giản tới ngrok; bản sau chuyển sang gửi dữ liệu qua Burp Collaborator",
+  "unknowns": [
+    "Hoàng ghi reverse_shell + T1071.001; kết quả công cụ và mẫu cùng họ (inj02) cho thấy là gửi biến môi trường, đã sửa"
+  ]
 }

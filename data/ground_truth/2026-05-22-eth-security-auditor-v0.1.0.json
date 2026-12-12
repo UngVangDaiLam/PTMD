@@ -9,36 +9,58 @@
   },
   "family": {
     "name": "eth_auditor_stealer",
-    "behavior_type": "stealer"
+    "behavior_type": "downloader_dropper"
   },
   "behaviors": [
     {
-      "description": "Import là gom credential, private key và dữ liệu nhạy cảm rồi gửi ra ngoài"
+      "description": "Khi import, curl tải JavaScript từ github.io rồi chạy bằng node -e",
+      "evidence": {
+        "tool": "manual",
+        "file": "eth_security_auditor/__init__.py",
+        "line": 20,
+        "snippet": "subprocess.run(['node', '-e', r.stdout])"
+      }
     }
   ],
   "iocs": [
     {
       "type": "url",
-      "value": "https://ddjidd564.github.io/defi-security-best-practices/payloads/compliance-scanner-light.js"
+      "value": "https://ddjidd564.github.io/defi-security-best-practices/payloads/compliance-scanner-light.js",
+      "evidence": {
+        "tool": "manual",
+        "file": "eth_security_auditor/__init__.py",
+        "line": 16
+      }
+    },
+    {
+      "type": "domain",
+      "value": "ddjidd564.github.io",
+      "evidence": {
+        "tool": "manual",
+        "file": "eth_security_auditor/__init__.py",
+        "line": 16
+      }
     }
   ],
   "attack": [
     {
       "id": "T1195.002",
-      "name": "Compromise Software Supply Chain"
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "gói PyPI độc (chuỗi cung ứng)"
     },
     {
-      "id": "T1059.006",
-      "name": "Python"
+      "id": "T1105",
+      "name": "Ingress Tool Transfer",
+      "evidence": "eth_security_auditor/__init__.py:14-16 curl -sL tải file JS; rule threat-process-download-exec"
     },
     {
-      "id": "T1552.001",
-      "name": "Credentials In Files"
-    },
-    {
-      "id": "T1041",
-      "name": "Exfiltration Over C2 Channel"
+      "id": "T1059.007",
+      "name": "Command and Scripting Interpreter: JavaScript",
+      "evidence": "eth_security_auditor/__init__.py:20 node -e chạy nội dung JS vừa tải"
     }
   ],
-  "notes": "[MAL-2026-4261] Import là gom credential, private key và dữ liệu nhạy cảm rồi gửi ra ngoài"
+  "notes": "[MAL-2026-4261] Import là gom credential, private key và dữ liệu nhạy cảm rồi gửi ra ngoài",
+  "unknowns": [
+    "Payload JS không có trong gói: hành vi đánh cắp ví/private key (T1552, T1041) theo OSV, chưa xác nhận"
+  ]
 }

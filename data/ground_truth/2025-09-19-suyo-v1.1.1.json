@@ -13,27 +13,43 @@
   },
   "behaviors": [
     {
-      "description": "Infostealer (bản mới dựa trên CStealer), gửi dữ liệu qua Discord webhook cố định"
+      "description": "Thu thập dữ liệu nhạy cảm rồi gửi qua Discord webhook",
+      "evidence": {
+        "tool": "manual",
+        "file": "suyo/core.py",
+        "line": 45,
+        "snippet": ""
+      }
     }
   ],
-  "iocs": [],
+  "iocs": [
+    {
+      "type": "webhook",
+      "value": "https://discord.com/api/webhooks/1416787330873688224/4PB-5IWwMalA9DM5aNtX2O1V1FhofPrA2HkcfBqrcPnSy-ue-s5xLi9jxaPpMAjup-5I",
+      "evidence": {
+        "tool": "manual",
+        "file": "suyo/core.py",
+        "line": 45
+      }
+    }
+  ],
   "attack": [
     {
       "id": "T1195.002",
-      "name": "Compromise Software Supply Chain"
-    },
-    {
-      "id": "T1059.006",
-      "name": "Python"
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "gói PyPI độc (chuỗi cung ứng)"
     },
     {
       "id": "T1552.001",
-      "name": "Credentials In Files"
+      "name": "Unsecured Credentials: Credentials In Files",
+      "evidence": "suyo/core.py: đọc dữ liệu nhạy cảm; rule cmp198-env-exfil"
     },
     {
       "id": "T1567",
-      "name": "Exfiltration Over Web Service"
+      "name": "Exfiltration Over Web Service",
+      "evidence": "suyo/core.py:45 gửi dữ liệu qua Discord webhook; rule cmp198-webhook-url"
     }
   ],
-  "notes": "[MAL-2025-48898] Infostealer (bản mới dựa trên CStealer), gửi dữ liệu qua Discord webhook cố định"
+  "notes": "[MAL-2025-48898] Infostealer (bản mới dựa trên CStealer), gửi dữ liệu qua Discord webhook cố định",
+  "unknowns": []
 }

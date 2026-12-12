@@ -526,3 +526,22 @@ def test_read_metadata_returns_payload_url_on_common_domain(tmp_path):
     vals = {i["value"] for i in metadata.run({"path": str(root)})["iocs_in_code"]}
     assert "https://github.com/holdthatcode/e/raw/main/CBLines.exe" in vals
     assert "https://github.com/x/y" not in vals and "github.com" not in vals
+
+
+def test_extract_iocs_flags_url_with_internal_ip_host():
+    # requests-2.34.2 có URL test http://10.255.255.1 (cố ý không kết nối được) -> agent 7b báo nhầm.
+    text = 'TARPIT = "http://10.255.255.1"\nLOCAL = "http://127.0.0.1:8080/x"\nC2 = "http://147.45.124.42:5555/"\n'
+    by_val = {i["value"]: i for i in extract_iocs(text) if i["type"] == "url"}
+    assert by_val["http://10.255.255.1"].get("private") is True
+    assert by_val["http://127.0.0.1:8080/x"].get("private") is True
+    assert "private" not in by_val["http://147.45.124.42:5555/"]
+
+
+def test_code_iocs_skips_internal_ip_url(tmp_path):
+    from tools.metadata import code_iocs
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_x.py").write_text('URL = "http://10.255.255.1"\n', encoding="utf-8")
+    (tmp_path / "evil.py").write_text('URL = "http://147.45.124.42/p"\n', encoding="utf-8")
+    vals = {i["value"] for i in code_iocs(tmp_path)}
+    assert "http://10.255.255.1" not in vals
+    assert "http://147.45.124.42/p" in vals

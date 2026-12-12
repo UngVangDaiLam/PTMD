@@ -886,7 +886,7 @@ def test_ioc_problem_rejects_variable_names():
     assert ioc_problem("url", "full_url")                      # đúng log uus: tên biến
     assert ioc_problem("url", "https://x.example/a?b=1") is None
     assert ioc_problem("webhook", "https://discord.com/api/webhooks/1/abc") is None
-    assert ioc_problem("ip", "10.0.0.1:4444") is None and ioc_problem("ip", "999.1.1.1")
+    assert ioc_problem("ip", "1.2.3.4:4444") is None and ioc_problem("ip", "999.1.1.1")
     assert ioc_problem("domain", "evil.example.com") is None and ioc_problem("domain", "hostname")
     assert ioc_problem("path", "~/.ssh/id_rsa") is None and ioc_problem("path", "ssh_key")
     assert ioc_problem("token", "ghp_" + "a1B2" * 9) is None and ioc_problem("token", "TOKEN")
@@ -1003,6 +1003,16 @@ def test_salvage_flat_report_attack_and_noop():
     assert n == 1 and f["attack"] == [{"id": "T1041", "name": "Exfil", "evidence": "semgrep cmp198-env-exfil"}]
     ok = {"behaviors": [], "iocs": [{"type": "url", "value": "http://x.example/a"}], "attack": []}
     assert salvage_flat_report(ok) == (ok, 0)
+
+
+def test_ioc_problem_rejects_internal_ip():
+    from agent.react_loop import ioc_problem
+    assert ioc_problem("url", "http://10.255.255.1")
+    assert ioc_problem("ip", "192.168.1.5")
+    assert ioc_problem("ip", "127.0.0.1:4444")
+    assert ioc_problem("ip", "147.45.124.42") is None
+    assert ioc_problem("url", "http://147.45.124.42:5555/") is None
+    assert ioc_problem("domain", "evil.example") is None
 
 
 def test_package_root_keeps_code_outside_dist_info(tmp_path):

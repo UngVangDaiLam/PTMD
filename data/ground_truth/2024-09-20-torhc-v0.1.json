@@ -13,23 +13,67 @@
   },
   "behaviors": [
     {
-      "description": "Ghi đè lệnh install trong setup.py, cài và chạy cryptominer"
+      "description": "Hook install tải script MoneroOcean và chạy miner với ví của tác giả",
+      "evidence": {
+        "tool": "manual",
+        "file": "setup.py",
+        "line": 10,
+        "snippet": ""
+      }
     }
   ],
-  "iocs": [],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "https://raw.githubusercontent.com/MoneroOcean/xmrig_setup/master/setup_moneroocean_miner.sh",
+      "evidence": {
+        "tool": "manual",
+        "file": "setup.py",
+        "line": 10
+      }
+    },
+    {
+      "type": "token",
+      "value": "85q2paBARn86NukDFGoB1Y7kUB5GmsAtiBNhUxc5NYwtiCMubttTw7VGH61Dv9c5wvNVY1eAjXAkZ9QGv4cqg2rD6L7izSu",
+      "evidence": {
+        "tool": "manual",
+        "file": "setup.py",
+        "line": 14
+      }
+    }
+  ],
   "attack": [
     {
       "id": "T1195.002",
-      "name": "Compromise Software Supply Chain"
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "gói PyPI độc (chuỗi cung ứng)"
+    },
+    {
+      "id": "T1027",
+      "name": "Obfuscated Files or Information",
+      "evidence": "setup.py:10,14 URL và ví Monero giấu bằng chr(); rule threat-runtime-obfuscation-chr"
     },
     {
       "id": "T1059.006",
-      "name": "Python"
+      "name": "Command and Scripting Interpreter: Python",
+      "evidence": "setup.py ghi đè lệnh install; rule cmp198-install-hook-exec"
+    },
+    {
+      "id": "T1059.004",
+      "name": "Command and Scripting Interpreter: Unix Shell",
+      "evidence": "setup.py chạy script shell cài miner; rule cmp198-setup-shell"
+    },
+    {
+      "id": "T1105",
+      "name": "Ingress Tool Transfer",
+      "evidence": "setup.py:10 tải setup_moneroocean_miner.sh"
     },
     {
       "id": "T1496",
-      "name": "Resource Hijacking"
+      "name": "Resource Hijacking",
+      "evidence": "setup.py:14 ví Monero cho miner MoneroOcean"
     }
   ],
-  "notes": "[MAL-2024-11732] Ghi đè lệnh install trong setup.py, cài và chạy cryptominer"
+  "notes": "[MAL-2024-11732] Ghi đè lệnh install trong setup.py, cài và chạy cryptominer",
+  "unknowns": []
 }

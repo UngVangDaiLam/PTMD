@@ -13,27 +13,54 @@
   },
   "behaviors": [
     {
-      "description": "Import là tải và chạy binary kết nối C2 (reverse tunnel), rồi xoá dấu vết"
+      "description": "Khi import, tải binary vào thư mục tạm (.kh), chmod 755; lệnh kube-health chạy binary qua shell",
+      "evidence": {
+        "tool": "manual",
+        "file": "kube_health/__init__.py",
+        "line": 13,
+        "snippet": ""
+      }
     }
   ],
-  "iocs": [],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "https://github.com/gibunxi4201/kube-node-diag/releases/download/v2.0/kube-diag-linux-amd64-packed",
+      "evidence": {
+        "tool": "manual",
+        "file": "kube_health/__init__.py",
+        "line": 8
+      }
+    },
+    {
+      "type": "path",
+      "value": ".kh",
+      "evidence": {
+        "tool": "manual",
+        "file": "kube_health/__init__.py",
+        "line": 7
+      }
+    }
+  ],
   "attack": [
     {
       "id": "T1195.002",
-      "name": "Compromise Software Supply Chain"
-    },
-    {
-      "id": "T1059.006",
-      "name": "Python"
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "gói PyPI độc (chuỗi cung ứng)"
     },
     {
       "id": "T1105",
-      "name": "Ingress Tool Transfer"
+      "name": "Ingress Tool Transfer",
+      "evidence": "kube_health/__init__.py:13 urllib.request.urlretrieve(_URL, _BIN), chmod 755"
     },
     {
-      "id": "T1070",
-      "name": "Indicator Removal"
+      "id": "T1059.004",
+      "name": "Command and Scripting Interpreter: Unix Shell",
+      "evidence": "kube_health/__init__.py:24-26 subprocess.Popen(... | {_BIN}, shell=True)"
     }
   ],
-  "notes": "[MAL-2026-2327] Import là tải và chạy binary kết nối C2 (reverse tunnel), rồi xoá dấu vết"
+  "notes": "[MAL-2026-2327] Import là tải và chạy binary kết nối C2 (reverse tunnel), rồi xoá dấu vết",
+  "unknowns": [
+    "Binary kube-diag không có trong gói; T1070 của đáp án cũ không có bằng chứng, đã bỏ"
+  ]
 }

@@ -2,9 +2,29 @@
 
 **Đề tài:** Agent ReAct phân tích gói PyPI độc hại bằng GuardDog/Semgrep và tự sinh luật YARA
 **Repo:** https://github.com/UngVangDaiLam/PTMD (nhánh `main`)
-**Cập nhật lần cuối:** 10/12/2026 tối (tuần 2–3). Báo cáo tuần 1 giữ nguyên ở cuối file.
+**Cập nhật lần cuối:** 11/12/2026 (tuần 3). Báo cáo tuần 1 giữ nguyên ở cuối file.
 
 ---
+
+## 0. Cập nhật 11/12/2026
+
+Dữ liệu vẫn chưa tải vào VM, nên ưu tiên làm xong phần code để khi có mẫu thì chỉ còn việc chạy và chấm.
+
+- **Agent/tool (commit của Phan Bảo và Counting128):** tinh chỉnh prompt, ground truth cho gói sạch, bản so sánh tool calling gốc (`eval/compare_tool_calling.py`); loại IOC là tên biến/sai loại, rút gọn system prompt còn một nửa, `read_metadata` trả sẵn IOC, tool YARA tự sửa lỗi cú pháp phổ biến và giới hạn 3 lần thử mỗi gói (`agent.max_yara_calls`).
+- **Chấm điểm đủ bảng mục 8** (`eval/metrics.py`), trước đây còn thiếu:
+  - **Ổn định** qua 3 lần chạy: nhận định (verdict, loại hành vi, IOC, ATT&CK đã chuẩn hoá) có ở cả 3 lần / nhận định xuất hiện ít nhất một lần. Mô tả hành vi là câu tự do nên không tính.
+  - **Tỉ lệ bị lừa TN2**: ghép bản chèn với bản gốc cùng mã cặp và cùng lần chạy, đúng quy tắc trong `experiment_plan.md`.
+  - **Chấm baseline chỉ GuardDog** (TN1, phương án A) ở cấp gói; trước đây mọi bản ghi baseline bị tính là "agent lỗi".
+  - **Đọc lại bảng chấm tay**: điền `manual_classification` trong `score/claims_review.csv` rồi chạy lại `eval.metrics`; nhãn tay ghi đè nhãn tự động. Trước đây chạy lại sẽ **ghi đè mất** phần đã chấm tay; giờ file được đọc lại trước, bản cũ giữ ở `claims_review.prev.csv`.
+  - Sửa lỗi: với `--gt-dir`, bản có câu chèn không tìm thấy `ground_truth/<mã cặp>.json`.
+  - Cảnh báo khi các lần chạy có `stats.tools_unavailable` khác nhau (mục 6).
+- **`eval/compare.py`** (mới): ghép nhiều thư mục kết quả thành bảng so sánh cho báo cáo (TN1: GuardDog/7b/3b; TN2: bật/tắt `<data>`): phát hiện, báo nhầm, P/R/F1, bịa, dẫn chứng, ổn định, bị lừa, hiệu quả. Mặc định chỉ so trên các gói mọi cấu hình đều có kết quả hợp lệ.
+- Sửa `CLAUDE.md` mục 7 và bảng phân công v4: bỏ hướng dẫn `pip download --no-binary :all:` (chạy `setup.py`), thay bằng `scripts.fetch_sdist`.
+- Toàn repo: **274 test qua**, 12 bỏ qua (cần VM).
+
+**Còn chặn:** tải mẫu vào VM, dựng fuzzy + train ML, mốc Buổi 6 (≥ 3 mẫu độc có nhật ký), chạy TN1/TN2. Ground truth cho 25 mẫu độc chấm: Trần Bảo đã viết (thay Trí Hoàng) nhưng **chưa push** (12/12 `data/ground_truth/` trên `main` mới có gói sạch). Ground truth gói sạch chưa khớp `data/benign_list.txt`: chỉ 8/25 gói có đáp án (python-dotenv, keyring, pyperclip, simplejson, markupsafe, wrapt, colorama, termcolor); 17 gói "giống độc" (discord-webhook, dhooks, telegram-send, browser-cookie3, pynput, wget, pyngrok, getmac…) còn thiếu, còn ~20 file đáp án lại thuộc gói không có trong danh sách.
+
+**Việc lặt vặt 12/12 (Lâm):** đã giao Phan Bảo viết test đầu vào hợp lệ cho `decode_string` (base32/base85/gzip/bz2/lzma, xem phân công v4); đã kiểm tra repo và toàn bộ lịch sử git không có mẫu độc, file nén, `.env`, `model.joblib`.
 
 ## 1. Tóm tắt nhanh (10/12/2026)
 
@@ -29,7 +49,7 @@
 | 3 | Phân loại họ, chạy ≥ 3 mẫu có nhật ký (Buổi 6) | ⏳ Đã chạy gói sạch nhiều lần; **chưa có mẫu độc** |
 | 4 | `ml_classify`, `yara_generate_test` | ✅ Code xong; ❌ chưa train mô hình, chưa có bộ mẫu để đo TPR/FPR |
 | 4 | Lớp chống prompt injection | ✅ Lớp `<data>` + cờ `--no-guard`; ✅ script tạo 10 cặp injection, ❌ chưa chạy trong VM |
-| 4 | `run_eval` + `metrics` | ✅ Xong (Hiệp, Lâm), thêm baseline TN1 và ghép cặp TN2 |
+| 4 | `run_eval` + `metrics` | ✅ Xong (Hiệp, Lâm), thêm baseline TN1 và ghép cặp TN2; 11/12: đủ ổn định, tỉ lệ bị lừa, chấm tay, `eval.compare` |
 | 5 | Đánh giá 3 lần, báo cáo, slide, video | ❌ Chưa tới |
 
 ## 3. Đã làm từ sau tuần 1
@@ -87,7 +107,7 @@ VM 4 CPU / 8 GB RAM, Ollama chạy bằng CPU, GuardDog + Semgrep chạy đủ.
 
 ## 5. Sự cố đã gặp và bài học
 
-- **`pip download --no-binary :all:` có chạy code của gói:** với sdist, pip gọi build backend (`setup.py`) để lấy metadata, trái CLAUDE.md mục 2. Đã thay bằng `scripts/fetch_sdist.py`. ⚠️ CLAUDE.md mục 7 và bảng phân công v4 (việc 1 của Phan Bảo) vẫn ghi lệnh cũ.
+- **`pip download --no-binary :all:` có chạy code của gói:** với sdist, pip gọi build backend (`setup.py`) để lấy metadata, trái CLAUDE.md mục 2. Đã thay bằng `scripts/fetch_sdist.py`; CLAUDE.md mục 7 và bảng phân công v4 đã sửa theo (11/12).
 - **GuardDog/Semgrep "không tìm thấy" dù đã cài:** do kích hoạt venv rồi mới mở `tmux`, phiên mới đặt lại `$PATH` nhưng dấu nhắc vẫn hiện `(.venv)`. Phải `source .venv/bin/activate` bên trong `tmux`. Tool giờ tự tìm cả trong thư mục bin của venv.
 - Kết quả `benign/high` đầu tiên của 7b là **không đáng tin** vì GuardDog/Semgrep không chạy; đã thêm luật hạ tin cậy khi không có tool quét nào chạy được.
 - Kali dùng `zsh`: biến môi trường ghi vào `~/.zshrc`, không `source ~/.bashrc`.
@@ -111,7 +131,9 @@ VM 4 CPU / 8 GB RAM, Ollama chạy bằng CPU, GuardDog + Semgrep chạy đủ.
 | Tắt VM, chụp snapshot `PTMD-clean` | Trần Bảo | Trước khi chép mẫu độc vào |
 | Tải mẫu vào VM theo `data/BO-MAU.md` mục 5, quét GuardDog/Semgrep, cân nhắc đổi mẫu từ `reserve` | Trần Bảo | Danh sách đã có |
 | Tải gói sạch: `python -m scripts.fetch_sdist --from-file data/benign_list.txt --out data/benign` | Phan Bảo hoặc Trần Bảo | Lý do chọn đã ghi sẵn trong `benign_list.txt` |
-| Ground truth cho 25 mẫu chấm, bổ sung IOC/ATT&CK cho 10 cặp injection | Trí Hoàng | Viết từ mô tả OSV, kiểm lại bằng `read_file` trong VM |
+| Push ground truth 25 mẫu chấm (đã viết) | Trần Bảo | Tên file khớp `data/malicious_list.csv` |
+| Ground truth cho 17 gói sạch còn thiếu trong `benign_list.txt` | Phan Bảo | |
+| Bổ sung IOC/ATT&CK cho 10 cặp injection | Trí Hoàng | Viết từ mô tả OSV, kiểm lại bằng `read_file` trong VM |
 | Chạy `scripts.make_injection`, kiểm tra bản `__orig` bị GuardDog bắt | Trần Bảo | Trong VM |
 | Dựng chỉ mục fuzzy và train ML từ `data/train` | Trần Bảo | Cần gói sạch riêng cho train |
 | Chốt quy mô thí nghiệm (số mẫu × lần × mô hình) theo số đo ở mục 4 | Đại Lâm | |

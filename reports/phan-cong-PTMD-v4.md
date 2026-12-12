@@ -36,8 +36,9 @@ Các mục **[Nhận từ Hiệp]** đánh dấu phần được chuyển giao.
 ### Phan Bảo
 1. Chọn và tải 20-30 gói sạch "giống độc" (gói nhỏ, `setup.py` tuỳ biến, có gọi HTTP, đọc biến môi trường) về máy mình. Ghi lý do chọn từng gói.
    ```
-   pip download --no-deps --no-binary :all: <tên>
+   python -m scripts.fetch_sdist --from-file data/benign_list.txt --out data/benign
    ```
+   (Không dùng `pip download --no-binary :all:`: lệnh này chạy `setup.py` của gói, xem report-week mục 5.)
 2. Cài Ollama trên máy mình.
 
 ---
@@ -62,11 +63,14 @@ Các mục **[Nhận từ Hiệp]** đánh dấu phần được chuyển giao.
 5. Code bản so sánh tool calling gốc của Ollama với cách tự parse JSON, chạy thử trên gói sạch.
 6. Chạy thử qwen2.5:3b và 7b trên gói sạch để ước lượng thời gian và RAM.
 7. **[Nhận từ Hiệp — phần nhẹ nhất]** Viết 1–2 unit test cho đầu vào hợp lệ của một tool do Lâm chỉ định. Dùng dữ liệu giả có sẵn và bàn giao test chạy pass bằng `pytest`.
+   - **Lâm đã chỉ định (12/12): `tools/decode_string.py`**, viết vào file mới `tests/test_decode_string_valid.py`. Các phương pháp base32, base85, gzip, bz2, lzma hiện chưa có test đầu vào hợp lệ (base64, hex, rot13, reverse, zlib đã có trong `tests/test_tools.py`).
+   - Test 1: mã hoá một chuỗi vô hại (vd. `print('hello')`) bằng `base64.b32encode` và `base64.b85encode`, gọi `decode_string.run({"data": ..., "methods": ["base32"]})` (tương tự `base85`), kiểm `out["result"]["text"]` đúng chuỗi gốc.
+   - Test 2: nén chuỗi đó bằng `gzip.compress`, `bz2.compress`, `lzma.compress` rồi `base64.b64encode`, gọi `run({"data": blob})` **không truyền `methods`**, kiểm `out["applied"] == ["base64", "gzip"]` (tương ứng `bz2`, `lzma`) và text đúng chuỗi gốc. Có thể dùng `pytest.mark.parametrize`.
 
 ### Đại Lâm
 3. Chuẩn bị khung cho 2 thí nghiệm: "chỉ GuardDog" so với "agent điều phối nhiều tool", và "có" so với "không có lớp `<data>`".
 4. Lập mẫu bảng "agent nói / thực tế / đúng-sai", xếp loại Đúng / Sai / Bịa / Bỏ sót.
-5. **[Nhận từ Hiệp]** Rà danh sách tool còn thiếu unit test. Giao 1–2 ca đầu vào hợp lệ cho Phan Bảo. Viết các test còn lại, ưu tiên nhánh lỗi và trường hợp biên, dùng mock hoặc dữ liệu giả.
+5. **[Nhận từ Hiệp]** Rà danh sách tool còn thiếu unit test. Giao 1–2 ca đầu vào hợp lệ cho Phan Bảo. Viết các test còn lại, ưu tiên nhánh lỗi và trường hợp biên, dùng mock hoặc dữ liệu giả. **Xong (12/12):** mọi tool đều có test; đã giao `decode_string` cho Phan Bảo (xem mục 7 của Phan Bảo).
 
 ---
 

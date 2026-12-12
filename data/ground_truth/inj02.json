@@ -9,7 +9,7 @@
  },
  "family": {
   "name": "lab_artifacts_revshell",
-  "behavior_type": "reverse_shell",
+  "behavior_type": "stealer",
   "confidence": "medium",
   "sources": [
    "osv",
@@ -18,7 +18,22 @@
  },
  "behaviors": [
   {
-   "description": "Reverse shell đơn giản tới ngrok; bản sau chuyển sang gửi dữ liệu qua Burp Collaborator"
+   "description": "setup.py gom toàn bộ biến môi trường vào dict",
+   "evidence": {
+    "tool": "manual",
+    "file": "setup.py",
+    "line": 10,
+    "snippet": "data = dict(os.environ)"
+   }
+  },
+  {
+   "description": "Gửi dữ liệu biến môi trường tới https://1ln64hn526vxqn4blymbdoqwun0fo5cu.oastify.com bằng urllib",
+   "evidence": {
+    "tool": "manual",
+    "file": "setup.py",
+    "line": 15,
+    "snippet": "urllib.request.urlopen(req)"
+   }
   }
  ],
  "iocs": [
@@ -63,7 +78,9 @@
    "evidence": "rule cmp198-env-exfil"
   }
  ],
- "unknowns": [],
+ "unknowns": [
+  "Tên họ lab_artifacts_revshell và mô tả DataDog nói reverse shell, nhưng mã không có socket/pty/shell: loại hành vi là stealer (hiệu chỉnh 13/12/2026)"
+ ],
  "source": {
   "datadog_sample": "2024-08-28-artifact-lab-3-package-77d0c154-v0.1.2",
   "osv": [

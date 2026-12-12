@@ -132,8 +132,18 @@ def _valid_public_ip(s: str) -> bool:
     return not (ip.is_loopback or ip.is_unspecified or ip.is_multicast or ip.is_reserved)
 
 
+def is_internal_ip_host(host: str) -> bool:
+    """Host là IP không định tuyến ra Internet (nội bộ, loopback, link-local, dành riêng).
+    Vd. requests có URL test http://10.255.255.1 (cố tình không kết nối được): không phải IOC."""
+    try:
+        ip = ipaddress.ip_address(host.strip("[]"))
+    except ValueError:
+        return False
+    return not ip.is_global
+
+
 def extract_iocs(text: str, max_items: int = 30) -> list[dict]:
-    """Trích IOC kèm số dòng. Trả [{type, value, line, common?}]."""
+    """Trích IOC kèm số dòng. Trả [{type, value, line, common?, private?}]."""
     out: list[dict] = []
     seen: set[tuple[str, str]] = set()
 
@@ -160,7 +170,10 @@ def extract_iocs(text: str, max_items: int = 30) -> list[dict]:
                 continue
             host = (urlparse(url).hostname or "").lower()
             common = host in COMMON_DOMAINS or any(host.endswith("." + d) for d in COMMON_DOMAINS)
-            add("url", url, ln, **({"common": True} if common and not is_payload_url(url) else {}))
+            flags = {"common": True} if common and not is_payload_url(url) else {}
+            if is_internal_ip_host(host):
+                flags = {"private": True}
+            add("url", url, ln, **flags)
             if host and not _IPV4.fullmatch(host):   # tên miền phổ biến trần vẫn là "common"
                 add("domain", host, ln, **({"common": True} if common else {}))
         for m in _IPV4.finditer(line):

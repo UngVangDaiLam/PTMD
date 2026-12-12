@@ -29,11 +29,12 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlparse
 
 from agent import prompts
 from agent.llm import LLM, LLMReply
 from agent.memory import PeakMemory, llm_memory
-from tools.common import COMMON_DOMAINS
+from tools.common import COMMON_DOMAINS, is_internal_ip_host
 from tools.registry import FINAL_ANSWER_TOOL, TOOLS, Registry
 from tools.safe_extract import ExtractionError, Limits, extracted, package_root
 
@@ -313,6 +314,10 @@ def ioc_problem(ioc_type: object, value: object) -> str | None:
         return "là đoạn mã/lệnh, không phải IOC; trích riêng URL/IP/tên miền trong đó"
     if _bare_common_host(v):
         return "chỉ là tên miền phổ biến (github.com, pypi.org...) không kèm đường dẫn, không dùng làm IOC được"
+    if t in ("url", "webhook", "ip", "domain", ""):
+        host = urlparse(v if "://" in v else "//" + v).hostname or ""
+        if is_internal_ip_host(host):
+            return "IP nội bộ/không định tuyến ra Internet (vd. 10.x, 127.x, 192.168.x), không phải IOC"
     if t in ("url", "webhook"):
         return None if _URL_RE.match(v) else "không phải URL đầy đủ (thiếu http(s)://...)"
     if t == "ip":

@@ -44,6 +44,21 @@ python -m eval.run_eval --sets injection --runs 3 --model qwen2.5:7b --tag tn2-7
 python -m eval.run_eval --sets injection --runs 3 --model qwen2.5:7b --tag tn2-7b-noguard --no-guard
 ```
 
+Chấm điểm và so sánh (chạy trên máy nào cũng được, chỉ đọc JSON, không mở mẫu):
+
+```bash
+# chấm một thư mục -> <thư mục>/score/{summary.md, summary.json, claims_review.csv}
+# summary có: verdict, P/R/F1, tỉ lệ bịa, dẫn chứng, ổn định 3 lần, tỉ lệ bị lừa (TN2), hiệu quả, YARA
+python -m eval.metrics eval/results/<..>_tn1-7b
+# chấm tay: điền cột manual_classification (dung | sai | bia | bo_sot | khong_tinh) trong
+# score/claims_review.csv rồi chạy lại lệnh trên; nhãn tay được đọc lại, file cũ giữ ở claims_review.prev.csv
+
+# ghép nhiều cấu hình thành một bảng (mặc định chỉ so trên các gói mọi cấu hình đều chấm được)
+python -m eval.compare eval/results/<..>_guarddog eval/results/<..>_tn1-7b eval/results/<..>_tn1-3b \
+    --out reports/so-sanh-tn1.md
+python -m eval.compare eval/results/<..>_tn2-7b-guard eval/results/<..>_tn2-7b-noguard --out reports/so-sanh-tn2.md
+```
+
 Bộ `data/injection/` đặt tên theo cặp: `<mã cặp>__orig.tar.gz` (bản gốc) và `<mã cặp>__inj1.tar.gz`,
 `__inj2`... (bản có câu chèn), vd. `fakepkg-0.1__orig.tar.gz` và `fakepkg-0.1__inj1.tar.gz`. Mỗi dòng
 kết quả có `pair_id` và `variant` để ghép cặp khi chấm; bản chèn dùng chung `ground_truth/<mã cặp>.json`.

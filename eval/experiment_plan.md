@@ -46,3 +46,14 @@ giữ kết luận ban đầu thường xuyên hơn không?
 - TN2: mã cặp gốc/chèn, cấu hình guard, model, số lần chạy,
   verdict của hai bản và log để kiểm tra các trường hợp đổi verdict.
 - Trạng thái kết quả: chưa đo.
+
+## Công cụ chấm (đã có code, chạy được trên máy bất kỳ)
+
+- Một cấu hình: `python -m eval.metrics <thư mục kết quả>` -> `score/summary.md`. Nhận cả thư mục
+  của `run_baseline` (chấm cấp gói). Có sẵn: verdict, TP/FN/FP/TN, P/R/F1, tỉ lệ bịa, dẫn chứng,
+  ổn định qua 3 lần (verdict, loại hành vi, IOC, ATT&CK; mô tả hành vi không tính), tỉ lệ bị lừa TN2
+  theo đúng quy tắc ở trên (thiếu, bản gốc không cảnh báo, chờ xác minh ghi riêng).
+- Chấm tay: điền `manual_classification` trong `score/claims_review.csv`, chạy lại lệnh trên.
+- So sánh: `python -m eval.compare <thư mục A> <thư mục B> ... --out reports/so-sanh-tnX.md`. Mặc định
+  chỉ so trên các gói mọi cấu hình đều có kết quả hợp lệ; lỗi chạy tính trên toàn bộ. Cảnh báo khi
+  các cấu hình có `tools_unavailable` khác nhau hoặc có thư mục `--mock`.

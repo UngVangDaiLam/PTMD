@@ -1,0 +1,31 @@
+{
+  "package": {
+    "name": "suyo",
+    "version": "1.1.1",
+    "sha256": ""
+  },
+  "verdict": {
+    "label": "malicious"
+  },
+  "family": {
+    "name": "suyo_stealer",
+    "behavior_type": "stealer"
+  },
+  "behaviors": [
+    {
+      "description": "Infostealer (bản mới dựa trên CStealer), gửi dữ liệu qua Discord webhook cố định"
+    }
+  ],
+  "iocs": [],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Compromise Software Supply Chain"
+    },
+    {
+      "id": "T1059.006",
+      "name": "Python"
+    }
+  ],
+  "notes": "[MAL-2025-48898] Infostealer (bản mới dựa trên CStealer), gửi dữ liệu qua Discord webhook cố định\n--- OSV Details ---\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: kam193 (c9b3fe60a21600a82fb46e53eeaf8e62998a5851821b70aac4b31433e79349d4)\nPackage contains an infostealer and is clearly prepared for using it. Different versions present different variations, newer are based on CStealer. The exfiltration target is a hardcoded discord webhook\n\n\n---\n\nCategory: MALICIOUS - The campaign has clearly malicious intent, like infostealers.\n\n\nCampaign: 2025-09-suyo\n\n\nReasons (based on the campaign):\n\n\n - infostealer\n\n\n - infostealer:cstealer\n\n\n - exfiltration-browser-data\n--- Refs ---\nhttps://bad-packages.kam193.eu/pypi/package/suyo"
+}

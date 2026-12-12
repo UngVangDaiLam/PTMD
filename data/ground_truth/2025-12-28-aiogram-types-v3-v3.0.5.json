@@ -1,0 +1,31 @@
+{
+  "package": {
+    "name": "aiogram-types-v3",
+    "version": "3.0.5",
+    "sha256": ""
+  },
+  "verdict": {
+    "label": "malicious"
+  },
+  "family": {
+    "name": "aiogram_revshell",
+    "behavior_type": "reverse_shell"
+  },
+  "behaviors": [
+    {
+      "description": "Cài/import là mở reverse shell tới địa chỉ cố định"
+    }
+  ],
+  "iocs": [],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Compromise Software Supply Chain"
+    },
+    {
+      "id": "T1059.006",
+      "name": "Python"
+    }
+  ],
+  "notes": "[MAL-2025-192953] Cài/import là mở reverse shell tới địa chỉ cố định\n--- OSV Details ---\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: kam193 (f6ba04e944f1dfda1aaa2d571fa79cd8ce4074a106bae228e582473226810baf)\nDuring installation or importing the module, the package starts a reverse shell to hardcoded locatiom\n\n\n---\n\nCategory: MALICIOUS - The campaign has clearly malicious intent, like infostealers.\n\n\nCampaign: 2025-12-aiogram-sever-patch\n\n\nReasons (based on the campaign):\n\n\n - The package contains code to create a reverse shell, allowing an attacker to execute any commands on the victim's machine.\n\n\n - The package overrides the install command in setup.py to execute malicious code during installation.\n\n\n - dependency-confusion\n--- Refs ---\nhttps://bad-packages.kam193.eu/pypi/package/aiogram-types-v3"
+}

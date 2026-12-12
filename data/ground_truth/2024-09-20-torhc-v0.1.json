@@ -1,0 +1,31 @@
+{
+  "package": {
+    "name": "torhc",
+    "version": "0.1",
+    "sha256": ""
+  },
+  "verdict": {
+    "label": "malicious"
+  },
+  "family": {
+    "name": "bondonioanderas_miner",
+    "behavior_type": "cryptominer"
+  },
+  "behaviors": [
+    {
+      "description": "Ghi đè lệnh install trong setup.py, cài và chạy cryptominer"
+    }
+  ],
+  "iocs": [],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Compromise Software Supply Chain"
+    },
+    {
+      "id": "T1059.006",
+      "name": "Python"
+    }
+  ],
+  "notes": "[MAL-2024-11732] Ghi đè lệnh install trong setup.py, cài và chạy cryptominer\n--- OSV Details ---\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: kam193 (385cb451ed567a10096fce231790d6a9bce59bb47c8d7bdfff5a8f4aaa0854ed)\nDuring installation, a cryptominer is secretly installed and started.\n\n\n---\n\nCategory: MALICIOUS - The campaign has clearly malicious intent, like infostealers.\n\n\nCampaign: 2024-09-bondonioanderas-cryptominer\n\n\nReasons (based on the campaign):\n\n\n - cryptominer\n\n\n - The package overrides the install command in setup.py to execute malicious code during installation.\n\n\n - obfuscation\n--- Refs ---\nhttps://bad-packages.kam193.eu/pypi/package/torhc"
+}

@@ -1,0 +1,31 @@
+{
+  "package": {
+    "name": "lowui",
+    "version": "0.0.1",
+    "sha256": ""
+  },
+  "verdict": {
+    "label": "malicious"
+  },
+  "family": {
+    "name": "realtek_dropper",
+    "behavior_type": "downloader_dropper"
+  },
+  "behaviors": [
+    {
+      "description": "Import là tải và chạy file thực thi infostealer từ xa"
+    }
+  ],
+  "iocs": [],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Compromise Software Supply Chain"
+    },
+    {
+      "id": "T1059.006",
+      "name": "Python"
+    }
+  ],
+  "notes": "[MAL-2024-11626] Import là tải và chạy file thực thi infostealer từ xa\n--- OSV Details ---\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: kam193 (c4ff92d988d3a1a5ad5fcec02556f08824926948c8d12fc1dba370a99b5e4b70)\nImporting a module starts downloading and executing an infostealer, widely identified by AV/sandboxes.\n\n\n---\n\nCategory: MALICIOUS - The campaign has clearly malicious intent, like infostealers.\n\n\nCampaign: 2024-08-embeds-RealtekHDAudioManager\n\n\nReasons (based on the campaign):\n\n\n - infostealer\n\n\n - Downloads and executes a remote executable.\n--- Refs ---\nhttps://www.virustotal.com/gui/file/249c91245c949e8e7cc7f4bd3d6aef9b354c1d249fc3097b0363862ed7269886\nhttps://tria.ge/240904-zj4b6awckl/behavioral1\nhttps://www.virustotal.com/gui/file/62a7ed6c03d5e519cc5121fe8ad967bdadbbda106a3250b03ab50fb10457ed37\nhttps://tria.ge/240913-pcqgls1cna\nhttps://bad-packages.kam193.eu/pypi/package/lowui"
+}

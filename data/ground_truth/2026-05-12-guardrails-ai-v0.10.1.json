@@ -1,0 +1,31 @@
+{
+  "package": {
+    "name": "guardrails-ai",
+    "version": "0.10.1",
+    "sha256": ""
+  },
+  "verdict": {
+    "label": "malicious"
+  },
+  "family": {
+    "name": "shai_hulud_worm",
+    "behavior_type": "stealer"
+  },
+  "behaviors": [
+    {
+      "description": "Phiên bản thật bị chèn mã (worm \"Mini Shai-Hulud\"): lấy credential và tự lan sang gói khác"
+    }
+  ],
+  "iocs": [],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Compromise Software Supply Chain"
+    },
+    {
+      "id": "T1059.006",
+      "name": "Python"
+    }
+  ],
+  "notes": "[MAL-2026-3607] Phiên bản thật bị chèn mã (worm \"Mini Shai-Hulud\"): lấy credential và tự lan sang gói khác\n--- OSV Details ---\n---\n_-= Per source details. Do not edit below this line.=-_\n\n## Source: google-open-source-security (5e1924464368f0c5816ee84e000cc47017f44045140feafbbc9e685d847ed5a5)\nThis package was compromised as part of the \"Mini Shai-Hulud is back\" worm by the TeamPCP threat actor.\n\nThe package will steal credentials and then propogate it to every package it has access to. The package also attempts to remain persistent.\n--- Refs ---\nhttps://www.aikido.dev/blog/mini-shai-hulud-is-back-tanstack-compromised\nhttps://www.stepsecurity.io/blog/mini-shai-hulud-is-back-a-self-spreading-supply-chain-attack-hits-the-npm-ecosystem\nhttps://socket.dev/blog/tanstack-npm-packages-compromised-mini-shai-hulud-supply-chain-attack\nhttps://tanstack.com/blog/npm-supply-chain-compromise-postmortem\nhttps://snyk.io/blog/tanstack-npm-packages-compromised/"
+}

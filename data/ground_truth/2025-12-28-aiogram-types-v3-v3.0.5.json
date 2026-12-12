@@ -13,47 +13,85 @@
   },
   "behaviors": [
     {
-      "description": "setup.py giải base64 ra địa chỉ host rồi mở reverse shell chạy /bin/sh -i khi cài gói"
+      "description": "setup.py ghi đè lệnh install, giải base64 ra host 147.45.124.42, thử kết nối TCP cổng 443/80/8080 rồi chạy /bin/sh -i (reverse shell khi cài gói)",
+      "evidence": {
+        "tool": "manual",
+        "file": "setup.py",
+        "line": 44
+      }
     },
     {
-      "description": "__init__.py kết nối TCP tới 147.45.124.42 cổng 5555 và chạy /bin/bash -i khi import"
+      "description": "setup.py fork hai lần và setsid để tiến trình reverse shell tách khỏi pip, chạy nền",
+      "evidence": {
+        "tool": "manual",
+        "file": "setup.py",
+        "line": 58
+      }
+    },
+    {
+      "description": "__init__.py khi import mở thread nền kết nối TCP tới 147.45.124.42:5555 rồi chạy /bin/bash -i",
+      "evidence": {
+        "tool": "manual",
+        "file": "aiogram_sever_patch/__init__.py",
+        "line": 6
+      }
     }
   ],
   "iocs": [
     {
       "type": "ip",
-      "value": "147.45.124.42"
+      "value": "147.45.124.42",
+      "evidence": {
+        "tool": "manual",
+        "file": "aiogram_sever_patch/__init__.py",
+        "line": 6
+      }
     },
     {
       "type": "path",
-      "value": "/bin/sh -i"
+      "value": "/bin/sh -i",
+      "evidence": {
+        "tool": "manual",
+        "file": "setup.py",
+        "line": 44
+      }
     },
     {
       "type": "path",
-      "value": "/bin/bash -i"
+      "value": "/bin/bash -i",
+      "evidence": {
+        "tool": "manual",
+        "file": "aiogram_sever_patch/__init__.py",
+        "line": 8
+      }
     }
   ],
   "attack": [
     {
       "id": "T1195.002",
-      "name": "Compromise Software Supply Chain"
+      "name": "Compromise Software Supply Chain",
+      "evidence": "gói PyPI độc"
     },
     {
       "id": "T1059.006",
-      "name": "Python"
+      "name": "Python",
+      "evidence": "mã chạy khi cài (cmdclass install) và khi import"
     },
     {
       "id": "T1059.004",
-      "name": "Unix Shell"
+      "name": "Unix Shell",
+      "evidence": "setup.py:44 /bin/sh -i; __init__.py:8 /bin/bash -i"
     },
     {
       "id": "T1095",
-      "name": "Non-Application Layer Protocol"
+      "name": "Non-Application Layer Protocol",
+      "evidence": "socket TCP thô tới 147.45.124.42 (setup.py:29-34, __init__.py:5-6)"
     },
     {
       "id": "T1027",
-      "name": "Obfuscated Files or Information"
+      "name": "Obfuscated Files or Information",
+      "evidence": "setup.py:10 host giấu bằng base64"
     }
   ],
-  "notes": "[MAL-2025-192953] Reverse shell tới 147.45.124.42:5555 (cổng 5555 ghi ở đây vì metrics so IOC khớp chính xác, IP kèm cổng sẽ không khớp). Bỏ T1071.001: kết nối là socket TCP thô, không qua giao thức web."
+  "notes": "[MAL-2025-192953] Đã đọc mã trong VM (12/12). IP ghi không kèm cổng vì metrics so IOC khớp chính xác: setup.py dùng cổng 443/80/8080 (host base64 'MTQ3LjQ1LjEyNC40Mg=='), __init__.py dùng 5555. Bỏ T1071.001 vì kết nối là socket TCP thô."
 }

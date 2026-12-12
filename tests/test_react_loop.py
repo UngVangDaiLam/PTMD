@@ -1003,3 +1003,20 @@ def test_salvage_flat_report_attack_and_noop():
     assert n == 1 and f["attack"] == [{"id": "T1041", "name": "Exfil", "evidence": "semgrep cmp198-env-exfil"}]
     ok = {"behaviors": [], "iocs": [{"type": "url", "value": "http://x.example/a"}], "attack": []}
     assert salvage_flat_report(ok) == (ok, 0)
+
+
+def test_package_root_keeps_code_outside_dist_info(tmp_path):
+    """Đúng log suyo: gốc chọn theo *.dist-info/METADATA chỉ còn 1 file, mã suyo/core.py nằm nhánh khác."""
+    from tools.safe_extract import package_root
+    base = tmp_path / "x"
+    meta = base / "tmp" / "tmpA" / "suyo" / "suyo-1.1.1.dist-info"
+    meta.mkdir(parents=True); (meta / "METADATA").write_text("Name: suyo")
+    code = base / "tmp" / "tmpA" / "src" / "suyo"
+    code.mkdir(parents=True); (code / "core.py").write_text("x = 1")
+    root = package_root(base)
+    assert (root / "src" / "suyo" / "core.py").is_file() or any(root.rglob("core.py"))
+    assert root == (base / "tmp" / "tmpA").resolve()
+    # bố cục bình thường không bị nới ra
+    norm = tmp_path / "n" / "tmp" / "t" / "uus" / "uus-912.6"
+    norm.mkdir(parents=True); (norm / "setup.py").write_text("x"); (norm / "main.py").write_text("x")
+    assert package_root(tmp_path / "n") == norm.resolve()

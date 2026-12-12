@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "envparse",
+    "version": "0.2.0",
+    "sha256": "4f3b9a27bb55d27f124eb4adf006fec05e4588891c9a054a183a112645056eb7"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "benign_list.txt: đọc biến môi trường, gói rất nhỏ"
+}

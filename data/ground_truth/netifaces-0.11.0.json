@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "netifaces",
+    "version": "0.11.0",
+    "sha256": "043a79146eb2907edf439899f262b3dfe41717d34124298ed281139a8b93ca32"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "benign_list.txt: setup.py tự viết, cmdclass build_ext, đọc giao diện mạng"
+}

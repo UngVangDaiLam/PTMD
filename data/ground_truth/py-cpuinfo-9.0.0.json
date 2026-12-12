@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "py-cpuinfo",
+    "version": "9.0.0",
+    "sha256": "3cdbbf3fac90dc6f118bfd64384f309edeadd902d7c8fb17f02ffa1fc3f49690"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "benign_list.txt: subprocess + đọc thông tin CPU"
+}

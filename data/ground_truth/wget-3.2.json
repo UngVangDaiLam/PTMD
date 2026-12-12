@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "wget",
+    "version": "3.2",
+    "sha256": "35e630eca2aa50ce998b9b1a127bb26b30dfee573702782aa982f875e3f16061"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "benign_list.txt: tải file từ URL ghi xuống đĩa"
+}

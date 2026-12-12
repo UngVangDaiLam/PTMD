@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "GPUtil",
+    "version": "1.4.0",
+    "sha256": "099e52c65e512cdfa8c8763fca67f5a5c2afb63469602d5dcb4d296b3661efb9"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "benign_list.txt: gọi nvidia-smi qua subprocess, gói rất nhỏ"
+}

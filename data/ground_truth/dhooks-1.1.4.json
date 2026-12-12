@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "dhooks",
+    "version": "1.1.4",
+    "sha256": "5e3f599c06e09a7e185a1368d8ce665ad7682e689f01e510682b379d2f8a9d2b"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "benign_list.txt: client Discord webhook"
+}

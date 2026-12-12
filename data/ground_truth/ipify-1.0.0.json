@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "ipify",
+    "version": "1.0.0",
+    "sha256": "9941659b9a89a09478b491ec355446b97b8dec1770e317dd56b4c26bbab50840"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "benign_list.txt: gọi API lấy IP công khai (giống beacon thu thập thông tin)"
+}

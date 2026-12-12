@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "getmac",
+    "version": "0.9.6",
+    "sha256": "1539673e819e5856ea9707434f939355c9a9a043d3566224addf52976d804103"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "benign_list.txt: chạy lệnh hệ thống lấy địa chỉ MAC"
+}

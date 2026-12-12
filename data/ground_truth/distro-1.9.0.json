@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "distro",
+    "version": "1.9.0",
+    "sha256": "2fa77c6fd8940f116ee1d6b94a2f90b13b5ea8d019b98bc8bafdcabcdd9bdbed"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "benign_list.txt: đọc thông tin hệ điều hành, gọi lsb_release"
+}

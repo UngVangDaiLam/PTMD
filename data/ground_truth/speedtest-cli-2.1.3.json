@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "speedtest-cli",
+    "version": "2.1.3",
+    "sha256": "5e2773233cedb5fa3d8120eb7f97bcc4974b5221b254d33ff16e2f1d413d90f0"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "benign_list.txt: nhiều request HTTP, gửi thông tin máy tới speedtest.net"
+}

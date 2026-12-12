@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "pynput",
+    "version": "1.8.2",
+    "sha256": "f493c87157cd3861b4468f7f896857051762f44ed26f1b641e7cc5840a457087"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "benign_list.txt: theo dõi bàn phím/chuột (giống keylogger)"
+}

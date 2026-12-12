@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "telegram-send",
+    "version": "0.39.2",
+    "sha256": "bb1570fda809a030dfa188ffb30fd92b97de6cde9f1268d57fed6b28c2f4aff5"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "benign_list.txt: gửi tin qua Telegram bot API, đọc file cấu hình chứa token"
+}

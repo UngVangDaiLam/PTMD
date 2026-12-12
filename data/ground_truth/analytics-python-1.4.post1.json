@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "analytics-python",
+    "version": "1.4.post1",
+    "sha256": "b083e69c149c39e7ad17067f0e5c1742fbd15fdc469ade36c4d1ad5edf31ee5e"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "benign_list.txt: gửi telemetry về máy chủ (giống beacon)"
+}

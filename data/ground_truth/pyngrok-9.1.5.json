@@ -1,0 +1,18 @@
+{
+  "package": {
+    "name": "pyngrok",
+    "version": "9.1.5",
+    "sha256": "4919f15bb73630a7d5637c0c50ca0d2a7900912d2116cf7cd5a446a1e42a4a87"
+  },
+  "verdict": {
+    "label": "benign"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": ""
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "notes": "benign_list.txt: tải binary ngrok rồi chạy nó; mở tunnel (giống reverse shell/dropper)"
+}

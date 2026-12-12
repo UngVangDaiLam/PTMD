@@ -13,27 +13,88 @@
   },
   "behaviors": [
     {
-      "description": "Cài/import là gửi hostname, đường dẫn, username về máy tác giả; không làm gì khác"
+      "description": "Thu thập username, thư mục hiện tại, hostname và gửi tới host OAST (beacon kiểu dependency confusion)",
+      "evidence": {
+        "tool": "manual",
+        "file": "main.py",
+        "line": 13,
+        "snippet": "urls = [ ... byted-dast.com ... oast.fun ]"
+      }
     }
   ],
-  "iocs": [],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "http://dnipqouebm-psl.cn.oast-cn.byted-dast.com",
+      "evidence": {
+        "tool": "manual",
+        "file": "main.py",
+        "line": 14
+      }
+    },
+    {
+      "type": "domain",
+      "value": "dnipqouebm-psl.cn.oast-cn.byted-dast.com",
+      "evidence": {
+        "tool": "manual",
+        "file": "main.py",
+        "line": 14
+      }
+    },
+    {
+      "type": "url",
+      "value": "http://oqvignkp58-psl.i18n.oast-row.byted-dast.com",
+      "evidence": {
+        "tool": "manual",
+        "file": "main.py",
+        "line": 15
+      }
+    },
+    {
+      "type": "domain",
+      "value": "oqvignkp58-psl.i18n.oast-row.byted-dast.com",
+      "evidence": {
+        "tool": "manual",
+        "file": "main.py",
+        "line": 15
+      }
+    },
+    {
+      "type": "url",
+      "value": "http://sbfwstspuutiarcjzptfenn9u0dsxhjlu.oast.fun",
+      "evidence": {
+        "tool": "manual",
+        "file": "main.py",
+        "line": 16
+      }
+    },
+    {
+      "type": "domain",
+      "value": "sbfwstspuutiarcjzptfenn9u0dsxhjlu.oast.fun",
+      "evidence": {
+        "tool": "manual",
+        "file": "main.py",
+        "line": 16
+      }
+    }
+  ],
   "attack": [
     {
       "id": "T1195.002",
-      "name": "Compromise Software Supply Chain"
-    },
-    {
-      "id": "T1059.006",
-      "name": "Python"
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "gói PyPI độc (chuỗi cung ứng)"
     },
     {
       "id": "T1082",
-      "name": "System Information Discovery"
+      "name": "System Information Discovery",
+      "evidence": "main.py:10-12 getpass.getuser(), os.getcwd(); rule threat-network-exfil-sysinfo, cmp198-host-info-exfil"
     },
     {
       "id": "T1041",
-      "name": "Exfiltration Over C2 Channel"
+      "name": "Exfiltration Over C2 Channel",
+      "evidence": "main.py:13-16 gửi thông tin máy tới danh sách URL OAST"
     }
   ],
-  "notes": "[MAL-2024-10411] Cài/import là gửi hostname, đường dẫn, username về máy tác giả; không làm gì khác"
+  "notes": "[MAL-2024-10411] Cài/import là gửi hostname, đường dẫn, username về máy tác giả; không làm gì khác",
+  "unknowns": []
 }

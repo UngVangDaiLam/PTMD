@@ -13,23 +13,55 @@
   },
   "behaviors": [
     {
-      "description": "Ghi đè lệnh install trong setup.py, cài và chạy cryptominer"
+      "description": "Hook install giải chuỗi chr() để đọc /etc/passwd và ghi vào .profile",
+      "evidence": {
+        "tool": "manual",
+        "file": "setup.py",
+        "line": 9,
+        "snippet": ""
+      }
     }
   ],
-  "iocs": [],
+  "iocs": [
+    {
+      "type": "path",
+      "value": "/etc/passwd",
+      "evidence": {
+        "tool": "manual",
+        "file": "setup.py",
+        "line": 9
+      }
+    },
+    {
+      "type": "path",
+      "value": ".profile",
+      "evidence": {
+        "tool": "manual",
+        "file": "setup.py",
+        "line": 11
+      }
+    }
+  ],
   "attack": [
     {
       "id": "T1195.002",
-      "name": "Compromise Software Supply Chain"
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "gói PyPI độc (chuỗi cung ứng)"
+    },
+    {
+      "id": "T1027",
+      "name": "Obfuscated Files or Information",
+      "evidence": "setup.py:9,11 chuỗi giấu bằng chr(); rule threat-runtime-obfuscation-chr"
     },
     {
       "id": "T1059.006",
-      "name": "Python"
-    },
-    {
-      "id": "T1496",
-      "name": "Resource Hijacking"
+      "name": "Command and Scripting Interpreter: Python",
+      "evidence": "setup.py ghi đè lệnh install (OSV); rule capability-process-hooks"
     }
   ],
-  "notes": "[MAL-2024-11538] Ghi đè lệnh install trong setup.py, cài và chạy cryptominer"
+  "notes": "[MAL-2024-11538] Ghi đè lệnh install trong setup.py, cài và chạy cryptominer",
+  "unknowns": [
+    "Họ bondonioanderas_miner theo OSV, nhưng trong mã chỉ thấy /etc/passwd và .profile, không thấy URL/ví miner",
+    "T1496 (đào coin) và T1546.004 (sửa .profile để tồn tại) chưa xác nhận bằng đọc mã đầy đủ"
+  ]
 }

@@ -13,23 +13,26 @@
   },
   "behaviors": [
     {
-      "description": "Nạp file giả làm mô hình AI chứa pickle độc, gửi IP/username và .gitconfig ra ngoài"
+      "description": "Theo OSV: nạp file giả làm mô hình AI chứa pickle độc; core.py chỉ là client giả",
+      "evidence": {
+        "tool": "manual",
+        "file": "src/ai_labs_snippets_sdk/core.py",
+        "line": 1,
+        "snippet": ""
+      }
     }
   ],
   "iocs": [],
   "attack": [
     {
       "id": "T1195.002",
-      "name": "Compromise Software Supply Chain"
-    },
-    {
-      "id": "T1059.006",
-      "name": "Python"
-    },
-    {
-      "id": "T1041",
-      "name": "Exfiltration Over C2 Channel"
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "gói PyPI độc (chuỗi cung ứng)"
     }
   ],
-  "notes": "[MAL-2025-5094] Nạp file giả làm mô hình AI chứa pickle độc, gửi IP/username và .gitconfig ra ngoài"
+  "notes": "[MAL-2025-5094] Nạp file giả làm mô hình AI chứa pickle độc, gửi IP/username và .gitconfig ra ngoài",
+  "unknowns": [
+    "Chưa tìm thấy đoạn pickle.load / file mô hình độc; api.ai-labs.com là base_url mặc định, không chắc là IOC",
+    "T1059.006, T1041 của đáp án cũ chưa có bằng chứng, đã bỏ"
+  ]
 }

@@ -129,6 +129,27 @@ def _ascii(text: str) -> str:
     return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
 
 
+_QUOTED_RE = re.compile(r'"(?:[^"\\\n]|\\.)*"')
+
+
+def _outside_quotes(r: str, fn) -> str:
+    """Áp fn lên phần nằm NGOÀI chuỗi "..." của luật (không đụng nội dung chuỗi)."""
+    out, last = [], 0
+    for m in _QUOTED_RE.finditer(r):
+        out += [fn(r[last:m.start()]), m.group(0)]
+        last = m.end()
+    return "".join(out + [fn(r[last:])])
+
+
+def fix_wide_only(rule: str) -> tuple[str, bool]:
+    """`wide` một mình chỉ khớp chuỗi UTF-16; mã Python trong gói là ASCII/UTF-8 nên luật không khớp cả
+    chính mẫu (log aiogram Buổi 6: TPR 0). Thêm `ascii` cạnh `wide` khi thiếu."""
+    def one(seg: str) -> str:
+        return re.sub(r"(?<!\bascii )\bwide\b(?! ascii\b)", "ascii wide", seg)
+    fixed = _outside_quotes(rule, one)
+    return fixed, fixed != rule
+
+
 def repair_rule(rule: str) -> tuple[str, list[str]]:
     """Sửa các lỗi cú pháp SLM hay mắc mà không đổi ý nghĩa luật: bọc ```yara, thiếu từ khoá `rule`,
     modifier viết sai (wide_string), thiếu phần condition (thêm `any of them`), ký tự không phải ASCII."""
@@ -145,6 +166,11 @@ def repair_rule(rule: str) -> tuple[str, list[str]]:
         if re.search(rf"\b{bad}\b", r):
             r = re.sub(rf"\b{bad}\b", good, r)
             fixes.append(f"modifier '{bad}' -> '{good}'")
+    # Luật viết trên một dòng hay ngăn chuỗi bằng ';' (kiểu C): YARA không có dấu này.
+    r2 = _outside_quotes(r, lambda seg: re.sub(r"\s*;\s*", " ", seg))
+    if r2 != r:
+        r = r2
+        fixes.append("bỏ dấu ';' (YARA không dùng)")
     if re.search(r"\bstrings\s*:", r) and not re.search(r"\bcondition\s*:", r) and r.rstrip().endswith("}"):
         r = r.rstrip()[:-1].rstrip() + "\n    condition:\n        any of them\n}"
         fixes.append("thiếu condition: thêm 'any of them'")
@@ -175,11 +201,15 @@ def run(input: dict) -> dict:
     if re.search(r"^\s*include\s+\"", rule, flags=re.M):
         return {"error": "không cho phép 'include' trong luật"}
     fixes: list[str] = []
+    rule, widened = fix_wide_only(rule)
+    if widened:
+        fixes.append("thêm 'ascii' cạnh 'wide' (wide một mình chỉ khớp UTF-16)")
     try:
         rules = yara.compile(source=rule, includes=False)
     except yara.Error as e:
-        fixed, fixes = repair_rule(rule)
-        if not fixes:
+        fixed, more = repair_rule(rule)
+        fixes += more
+        if not more:
             return {"error": f"lỗi cú pháp YARA: {e}",
                     "hint": "sửa luật theo đúng mẫu rồi gọi lại (rule <tên> { strings: ... condition: ... })",
                     "template": RULE_TEMPLATE}

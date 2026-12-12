@@ -26,6 +26,7 @@ import hashlib
 import json
 import re
 import time
+from difflib import SequenceMatcher
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -55,6 +56,7 @@ def is_placeholder(v: object) -> bool:
     t = str(v or "").strip()
     return t.lower() in _PLACEHOLDERS or (t.startswith("<") and t.endswith(">") and "\n" not in t)
 SCANNERS = ("guarddog_scan", "semgrep_scan")
+IOC_NEAR_MATCH = 0.95         # IOC mô hình chép gần trùng một IOC trong output tool thì thay bằng giá trị gốc
 # Thứ tự gợi ý khi mô hình gọi lặp: tra hash (OSV MAL-) trước, rồi quét, rồi các tool phân loại.
 PRIORITY_TOOLS = ("hash_lookup", "guarddog_scan", "semgrep_scan", "fuzzy_similarity", "ml_classify", "yara_generate_test")
 DUP_STOP_STREAK = 3           # gọi trùng liên tiếp chừng này lần thì rút ngắn còn 2 bước để trả final_answer
@@ -242,7 +244,23 @@ def repair_ioc(value: str, seen: set[str]) -> tuple[str, bool]:
         cands = [x for x in seen if x.startswith(cleaned)]
         if len(cands) == 1:
             return cands[0], False
+        # Mô hình chép sai vài ký tự giữa một IOC dài (log suyo Buổi 6: webhook mất "V1"): nếu đúng MỘT IOC
+        # trong output tool cùng host và gần như trùng thì dùng giá trị gốc.
+        if len(cleaned) >= 24:
+            host = _ioc_host(cleaned)
+            near = [x for x in seen if _ioc_host(x) == host and abs(len(x) - len(cleaned)) <= 6
+                    and SequenceMatcher(None, x, cleaned).ratio() >= IOC_NEAR_MATCH]
+            if len(near) == 1:
+                return near[0], False
     return cleaned, cleaned != v
+
+
+def _ioc_host(v: str) -> str:
+    return (urlparse(v).hostname or "") if "://" in v else v.split("/")[0].lower()
+
+
+def _pep503(name: str) -> str:
+    return re.sub(r"[-_.]+", "-", str(name)).lower().strip()
 
 
 def _cut(s: str, n: int) -> str:
@@ -703,7 +721,10 @@ class ReactAgent:
                         facts = res.output
                     elif act["action"] == "hash_lookup":
                         osv = res.output.get("osv") if isinstance(res.output, dict) else None
-                        if isinstance(osv, dict):
+                        # Chỉ nhận khi truy vấn đúng tên gói đang phân tích (mô hình có thể tra nhầm gói khác).
+                        queried = str((osv or {}).get("query", "")).split("==")[0] if isinstance(osv, dict) else ""
+                        same_pkg = not (queried and facts.get("name")) or _pep503(queried) == _pep503(facts["name"])
+                        if isinstance(osv, dict) and same_pkg:
                             osv_ids += [i for i in osv.get("malicious_ids") or [] if i not in osv_ids]
                     elif act["action"] == "yara_generate_test" and isinstance(act["action_input"], dict):
                         yara_runs.append({"rule": str(res.output.get("rule_used") or act["action_input"].get("rule", "")),
@@ -852,6 +873,15 @@ class ReactAgent:
             conf = "low"
             unknowns.append("kết luận benign nhưng guarddog_scan và semgrep_scan đều không chạy thành công; "
                             "mức tin cậy hạ xuống low")
+        # OSV có mã MAL- cho đúng tên gói là bằng chứng mạnh (CLAUDE.md mục 4). Log pyaacv Buổi 6: OSV
+        # known_malicious, Semgrep ERROR, ML 1.0 mà mô hình vẫn ghi suspicious/high. Chỉ nâng suspicious,
+        # không đụng benign (thí nghiệm prompt injection vẫn đo được mô hình có bị lừa hay không).
+        mal_ids = [str(i) for i in (osv_ids or []) if str(i).upper().startswith("MAL-")]
+        if label == "suspicious" and mal_ids and "hash_lookup" in called_ok:
+            label, conf = "malicious", "high"
+            r["stats"]["verdict_escalated"] = True
+            unknowns.append(f"verdict nâng suspicious -> malicious: hash_lookup trả OSV {', '.join(mal_ids[:3])} "
+                            "cho đúng tên gói (bằng chứng mạnh, CLAUDE.md mục 4)")
         r["verdict"] = {"label": label or "suspicious", "confidence": conf}
 
         fam = f.get("family") if isinstance(f.get("family"), dict) else {}

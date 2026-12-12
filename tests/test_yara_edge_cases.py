@@ -104,3 +104,20 @@ def test_run_compiles_after_escape_fix(tmp_path):
                          "_malicious_dir": str(tmp_path / "m"), "_benign_dir": str(tmp_path / "b"),
                          "_ground_truth": str(tmp_path / "gt")})
     assert out.get("compiled") is True, out
+
+
+def test_fix_wide_only_adds_ascii():
+    """Log aiogram buoi6c: luật chỉ có `wide` (UTF-16) không khớp cả chính mẫu, TPR 0."""
+    from tools.yara_tool import fix_wide_only
+    r, changed = fix_wide_only('rule a { strings: $a = "x wide y" wide $b = "z" ascii wide $c = "q" wide ascii '
+                               '$d = /re/ wide condition: any of them }')
+    assert changed and '$a = "x wide y" ascii wide' in r and '$b = "z" ascii wide' in r
+    assert '$c = "q" wide ascii' in r and "$d = /re/ ascii wide" in r
+    assert fix_wide_only('rule a { strings: $a = "wide" condition: $a }') == ('rule a { strings: $a = "wide" condition: $a }', False)
+
+
+def test_repair_rule_drops_semicolons_outside_strings():
+    from tools.yara_tool import repair_rule
+    r, f = repair_rule('rule suyo_stealer : Stealer behavior { strings: $a1 = "https://d.example/a;b" wide; '
+                       'condition: $a1 }')
+    assert '"https://d.example/a;b"' in r and "wide condition" in r and any("';'" in x for x in f)

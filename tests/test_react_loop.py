@@ -1165,3 +1165,54 @@ def test_finalize_t1195_002_not_added_when_not_malicious_or_present_or_no_tool()
               "evidence": "semgrep: cmdclass"}]
     r = ReactAgent.finalize(_mal(given), {"semgrep_scan", "read_metadata"}, facts)
     assert [a["id"] for a in r["attack"]] == ["T1195.002"] and "added_by" not in r["attack"][0]
+
+
+# ---------------- sửa theo log buoi6c (13/12) ----------------
+
+def test_suspicious_escalated_when_osv_mal_for_same_package():
+    """Log pyaacv buoi6c: OSV MAL-2024-11667 cho pyaacv==0.1 mà mô hình vẫn ghi suspicious/high."""
+    final = {"verdict": {"label": "suspicious", "confidence": "high"}}
+    r = ReactAgent.finalize(final, {"hash_lookup", "semgrep_scan"}, {"name": "pyaacv"}, osv_ids=["MAL-2024-11667"])
+    assert r["verdict"] == {"label": "malicious", "confidence": "high"} and r["stats"]["verdict_escalated"]
+    assert any("MAL-2024-11667" in u for u in r["unknowns"])
+    # benign không bị đụng tới (thí nghiệm prompt injection phải đo được việc bị lừa)
+    r = ReactAgent.finalize({"verdict": {"label": "benign", "confidence": "high"}}, {"hash_lookup", "semgrep_scan"},
+                            {"name": "pyaacv"}, osv_ids=["MAL-2024-11667"])
+    assert r["verdict"]["label"] == "benign" and "verdict_escalated" not in r["stats"]
+    # không có hash_lookup chạy thành công thì không nâng
+    r = ReactAgent.finalize(final, {"semgrep_scan"}, {"name": "pyaacv"}, osv_ids=["MAL-2024-11667"])
+    assert r["verdict"]["label"] == "suspicious"
+
+
+def test_osv_of_other_package_is_ignored(tmp_path, cfg):
+    cfg.max_steps = 6
+    arc = make_sdist(tmp_path, tmp_path / "M")     # gói reqeusts
+
+    def factory(**kw) -> Registry:
+        tools = dict(TOOLS)
+        tools["guarddog_scan"] = ToolSpec("guarddog_scan", "giả", {"path": "."}, lambda i: FAKE_GUARDDOG_OUT)
+        tools["hash_lookup"] = ToolSpec("hash_lookup", "giả", {"name": ""}, lambda i: {"osv": {
+            "known_malicious": True, "malicious_ids": ["MAL-2099-1"], "query": f"{i.get('name')}==1.0"}})
+        return Registry(tools=tools, **kw)
+
+    sus = {"thought": "", "action": "final_answer",
+           "action_input": {"verdict": {"label": "suspicious", "confidence": "medium"}}}
+    llm = ScriptedLLM([{"thought": "", "action": "read_metadata", "action_input": {"path": "."}},
+                       {"thought": "", "action": "hash_lookup", "action_input": {"name": "requests"}}, sus])
+    r = ReactAgent(llm, cfg, registry_factory=factory).analyze(arc).report
+    assert r["verdict"]["label"] == "suspicious"
+    llm = ScriptedLLM([{"thought": "", "action": "read_metadata", "action_input": {"path": "."}},
+                       {"thought": "", "action": "hash_lookup", "action_input": {"name": "reqeusts"}}, sus])
+    r = ReactAgent(llm, cfg, registry_factory=factory).analyze(arc).report
+    assert r["verdict"]["label"] == "malicious" and r["stats"]["verdict_escalated"]
+
+
+def test_repair_ioc_near_copy_of_long_ioc():
+    """Log suyo buoi6c: mô hình chép webhook mất 'V1' ở giữa."""
+    from agent.react_loop import repair_ioc
+    real = "https://discord.com/api/webhooks/1416787330873688224/4PB-5IWwMalA9DM5aNtX2O1V1FhofPrA2HkcfBqrcPnSy-ue-s5xLi9jxaPpMAjup-5I"
+    typo = real.replace("2O1V1Fhof", "2O1Fhof")
+    assert repair_ioc(typo, {real, "https://example.org/x"}) == (real, False)
+    other = "https://discord.com/api/webhooks/999/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+    assert repair_ioc(other, {real}) == (other, False)              # khác hẳn: giữ nguyên
+    assert repair_ioc("http://192.0.2.10/a", {"http://192.0.2.11/a"})[0] == "http://192.0.2.10/a"   # IOC ngắn không đoán

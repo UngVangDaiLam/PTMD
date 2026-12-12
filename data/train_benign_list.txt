@@ -1,0 +1,50 @@
+# Bộ gói SẠCH "giống độc" cho TẬP TRAIN (ml.train, chỉ mục fuzzy), KHÁC hẳn 25 gói ở data/benign_list.txt
+# (bộ đó dùng để chấm agent, không được lẫn vào train).
+# Cùng tiêu chí CLAUDE.md mục 7: gói có hành vi giống mã độc (HTTP, webhook, tải file, đọc biến môi trường,
+# đọc cookie/credential, subprocess, pty, chụp màn hình, bắt phím, setup.py tuỳ biến) nhưng hợp lệ.
+# Tải trên máy bất kỳ (không chạy code của gói):
+#   python -m scripts.fetch_sdist --from-file data/train_benign_list.txt --out data/train/benign
+# Phiên bản đã tra PyPI ngày 12/12/2026; phần sau dấu # là lý do chọn.
+
+# Gửi dữ liệu qua webhook / HTTP (đối chứng stealer, beacon)
+slack-webhook==1.0.7              # gửi tin tới Slack webhook
+discord-notify==1.0.0             # gửi tin tới Discord webhook
+notifiers==2.0.0                  # gửi thông báo qua nhiều dịch vụ, đọc token từ biến môi trường
+pytelegrambotapi==4.38.0          # client Telegram bot API, dùng token bot
+ipapi==1.0.4                      # gọi API lấy IP và vị trí (giống beacon thu thập thông tin)
+geocoder==1.38.1                  # gọi nhiều API vị trí/IP, đọc API key từ biến môi trường
+
+# Tải file / tải binary rồi chạy (đối chứng downloader_dropper)
+gdown==6.5.2                      # tải file từ Google Drive ghi xuống đĩa
+chromedriver-autoinstaller==0.6.4 # tải binary chromedriver, chmod rồi chạy
+webdriver-manager==4.1.2          # tải và giải nén driver trình duyệt
+
+# Biến môi trường, credential, dữ liệu trình duyệt (đối chứng stealer)
+environs==15.3.0                  # đọc biến môi trường, .env
+python-decouple==3.8              # đọc .env, settings.ini
+dj-database-url==3.1.2            # đọc DATABASE_URL (chứa mật khẩu) từ biến môi trường
+keyrings.alt==5.0.2               # lưu/đọc mật khẩu trong file
+pycookiecheat==0.8.0              # giải mã cookie Chrome (giống hệt stealer)
+browser-history==0.5.0            # đọc lịch sử, bookmark trình duyệt
+
+# Theo dõi người dùng (đối chứng stealer, RAT)
+mss==10.2.0                       # chụp màn hình
+keyboard==0.13.5                  # bắt sự kiện bàn phím toàn cục (giống keylogger)
+pyautogui==0.9.54                 # điều khiển chuột/phím, chụp màn hình
+clipboard==1.0.0                  # đọc/ghi clipboard, gói rất nhỏ
+
+# Shell, pty, thông tin hệ thống (đối chứng reverse_shell, beacon, cryptominer)
+pexpect==4.9.0                    # sinh tiến trình qua pty, điều khiển shell (giống reverse shell)
+sshtunnel==0.5.1                  # mở tunnel SSH, chuyển tiếp cổng
+pynvml==13.0.1                    # đọc thông tin GPU NVIDIA (giống miner dò GPU)
+uptime==3.0.1                     # đọc thông tin hệ thống, phần mở rộng C
+screeninfo==0.8.1                 # gọi xrandr qua subprocess
+
+# setup.py tuỳ biến, phần mở rộng C, mã hoá (đối chứng cmdclass độc, làm rối)
+ujson==6.1.0                      # setup.py build phần mở rộng C
+cffi==2.1.1                       # setup.py tuỳ biến dài, gọi pkg-config qua subprocess
+pycryptodome==4.7.0               # mã hoá/giải mã, base64 (đối chứng làm rối)
+
+# Tên hay bị typosquat (đối chứng check_typosquat)
+python-dateutil==4.0.0            # gói thật, tên hay bị giả mạo (dateutil, python-dateutils...)
+tqdm==4.70.1                      # gói thật, tên hay bị giả mạo (tqmd, tdqm...)

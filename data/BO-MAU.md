@@ -5,7 +5,8 @@ File này giải thích bộ mẫu đã chọn, lý do chọn và cách tải v�
 | File | Nội dung |
 |---|---|
 | `data/malicious_list.csv` | 84 mẫu độc từ bộ DataDog: 25 `eval`, 49 `train`, 10 `reserve` |
-| `data/benign_list.txt` | 25 gói sạch "giống độc", đã ghim phiên bản |
+| `data/benign_list.txt` | 25 gói sạch "giống độc", đã ghim phiên bản (dùng để chấm agent) |
+| `data/train_benign_list.txt` | 29 gói sạch "giống độc" khác, chỉ dùng cho `ml.train` và chỉ mục fuzzy |
 | Mục 4 dưới đây | 10 cặp prompt injection, tạo bằng `scripts/make_injection.py` |
 
 ## 1. Nguồn và cách chọn mẫu độc
@@ -109,12 +110,13 @@ ls data/malicious | wc -l          # 25
 Sau đó:
 - Đặt `extract.sample_zip_password: infected` trong `config.yaml`.
 - Gói sạch: `python -m scripts.fetch_sdist --from-file data/benign_list.txt --out data/benign`.
+- Gói sạch cho train (29 gói trong `data/train_benign_list.txt`, không trùng gói nào với `data/benign_list.txt`): `python -m scripts.fetch_sdist --from-file data/train_benign_list.txt --out data/train/benign`.
 - Chỉ mục fuzzy và mô hình ML dựng từ **tập train**, không dựng từ `data/malicious`:
   ```bash
   python -m tools.fuzzy build --data data/train --password infected
   python -m ml.train --data data/train --password infected
   ```
-  (`data/train/` cần thư mục `benign/` và `ground_truth/` riêng; gói sạch cho train nên khác 25 gói ở `data/benign`.)
+  (`data/train/` cần thư mục `benign/` (tải ở bước trên) và `ground_truth/` riêng.)
 - Quét bằng GuardDog/Semgrep: `python -m scripts.scan_samples --password infected`, xem mẫu nào lọt để cân nhắc thay từ `reserve`.
 
 `data/train/` và `data/reserve/` chứa mẫu độc: **phải thêm vào `.gitignore` trước khi chép mẫu**.

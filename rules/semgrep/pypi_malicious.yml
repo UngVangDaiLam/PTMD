@@ -37,9 +37,11 @@ rules:
       - pattern-inside: |
           class $C(..., $BASE, ...):
             ...
+      # Không gồm build_ext: gói có mã C (vd. netifaces) hay gọi subprocess
+      # trong build_ext để thử trình biên dịch, gây báo nhầm.
       - metavariable-regex:
           metavariable: $BASE
-          regex: (^|\.)(install|develop|egg_info|build_py|build_ext|build|sdist|bdist_egg|bdist_wheel)$
+          regex: (^|\.)(install|develop|egg_info|build_py|build|sdist|bdist_egg|bdist_wheel)$
       - pattern-either:
           - pattern: subprocess.$F(...)
           - pattern: os.system(...)
@@ -129,6 +131,10 @@ rules:
     metadata:
       attack: [T1105, T1059.006]
       behavior: downloader_dropper
+    # Mã ví dụ/tài liệu không được cài cùng gói; gói sạch hay có ví dụ tải ảnh
+    # rồi ghi ra file (vd. telegram_send/examples/apod.py).
+    paths:
+      exclude: ["examples/", "example/", "docs/", "doc/"]
     pattern-sources:
       - pattern: requests.get(...)
       - pattern: requests.post(...)

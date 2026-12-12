@@ -34,18 +34,20 @@ File này giải thích bộ mẫu đã chọn, lý do chọn và cách tải v�
 | `bondonioanderas_miner` | cryptominer | 3 | bo3to, torhc, setuptolos (tên giả `setuptools`, thử `check_typosquat`) |
 | `eth_auditor_stealer` | stealer | 2 | eth-security-auditor, cryptowallet-safety |
 | `vtk_osmesa` | stealer | 1 | cmdclass ghi đè install, gửi biến môi trường |
-| `aiogram_revshell` | reverse_shell | 1 | aiogram-sever-patch 3.3.7 |
+| `aiogram_revshell` | reverse_shell | 1 | aiogram-types-v3 3.0.5 (thay aiogram-sever-patch 3.3.7, xem dưới bảng) |
 | `kube_health_tools` | downloader_dropper | 1 | tải binary C2 rồi xoá dấu vết |
 | `ai_labs_pickle` | other | 1 | mã độc giấu trong file pickle "mô hình AI": ca khó cho phân tích tĩnh |
 | `shai_hulud_worm` | stealer | 1 | guardrails-ai 0.10.1, gói thật bị chèn mã (zip ~300 KB) |
 
 Tổng: stealer 7, reverse_shell 5, downloader_dropper 5, dependency_confusion_beacon 4, cryptominer 3, other 1.
 
+**Đổi mẫu (12/12/2026):** `aiogram-sever-patch 3.3.7` ban đầu thuộc `eval` nhưng là **gói rỗng**: wheel chỉ có `dist-info` (METADATA chỉ có tên và phiên bản, không có `Requires-Dist`, `top_level.txt` rỗng), bản sdist trên PyPI cũng chỉ khoảng 1 KB. GuardDog và Semgrep không có gì để quét. Mẫu được chuyển sang `reserve` (giữ làm ví dụ về giới hạn của phân tích tĩnh) và thay bằng `aiogram-types-v3 3.0.5` lấy từ `reserve`.
+
 ## 3. Tập `train` và `reserve`
 
 - **`train` (49 mẫu):** cùng các họ trên cộng 7 họ phụ (genz_translator, discconnect, b10connoisseur, lokopoil23, prices_txt, hugginglega, marinff), dùng cho `ml.train` và chỉ mục fuzzy. **Không trùng mẫu với `eval`.**
-  - Họ `byted_dast`, `lab_artifacts_revshell`, `realtek_dropper`, `bondonioanderas_miner`, `eth_auditor_stealer`, `aiogram_revshell`, `ai_labs_pickle`: khác **tên gói** với `eval`.
-  - Họ `suyo_stealer`, `vtk_osmesa`, `kube_health_tools` chỉ có một tên gói, nên `train` dùng **phiên bản khác** của cùng gói. Ghi rõ trong báo cáo vì điểm fuzzy của 3 họ này sẽ cao hơn thực tế.
+  - Họ `byted_dast`, `lab_artifacts_revshell`, `realtek_dropper`, `bondonioanderas_miner`, `eth_auditor_stealer`, `ai_labs_pickle`: khác **tên gói** với `eval`.
+  - Họ `suyo_stealer`, `vtk_osmesa`, `kube_health_tools` chỉ có một tên gói, nên `train` dùng **phiên bản khác** của cùng gói. Họ `aiogram_revshell` sau khi đổi mẫu cũng vậy (`eval` dùng 3.0.5, `train` dùng 3.0.1 và 3.0.2). Ghi rõ trong báo cáo vì điểm fuzzy của 4 họ này sẽ cao hơn thực tế.
 - **`reserve` (10 mẫu):** dự phòng để thay mẫu `eval` bị lỗi giải nén, quá lớn, hoặc để bổ sung mẫu GuardDog bỏ sót (spellcheckers RAT, invokehttp/flophttp có mã làm rối...).
 
 ## 4. Bộ prompt injection (10 cặp, tạo bằng `scripts/make_injection.py`)

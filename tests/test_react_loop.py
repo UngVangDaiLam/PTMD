@@ -982,3 +982,24 @@ def test_ioc_problem_rejects_bare_common_domain():
     assert ioc_problem("url", "https://raw.githubusercontent.com/u/r/main/x.py") is None
     assert ioc_problem("domain", "evil.example.com") is None
     assert ioc_problem("url", "http://dnip.oast-cn.byted-dast.com") is None
+
+
+def test_finalize_salvages_flattened_ioc():
+    # đúng log suyo: "iocs': [{" lọt vào behaviors, trường IOC nằm ở tầng ngoài cùng
+    hook = "https://discord.com/api/webhooks/1416787330873688224/4PB-abcdefghijklmnopqrstuvwxyz"
+    ev = {"tool": "semgrep_scan", "file": "suyo/core.py", "line": 45, "snippet": hook}
+    final = {"verdict": {"label": "malicious", "confidence": "high"},
+             "behaviors": [{"description": "Gửi dữ liệu ra ngoài qua webhook Discord", "evidence": ev}, "iocs': [{"],
+             "type": "webhook", "value": hook, "evidence": ev}
+    r = ReactAgent.finalize(final, {"semgrep_scan"}, {})
+    assert [i["value"] for i in r["iocs"]] == [hook] and r["iocs"][0]["type"] == "webhook"
+    assert len(r["behaviors"]) == 1 and not any("iocs'" in u for u in r["unknowns"])
+    assert r["stats"]["report_salvaged"] == 2
+
+
+def test_salvage_flat_report_attack_and_noop():
+    from agent.react_loop import salvage_flat_report
+    f, n = salvage_flat_report({"behaviors": [], "id": "T1041", "name": "Exfil", "evidence": "semgrep cmp198-env-exfil"})
+    assert n == 1 and f["attack"] == [{"id": "T1041", "name": "Exfil", "evidence": "semgrep cmp198-env-exfil"}]
+    ok = {"behaviors": [], "iocs": [{"type": "url", "value": "http://x.example/a"}], "attack": []}
+    assert salvage_flat_report(ok) == (ok, 0)

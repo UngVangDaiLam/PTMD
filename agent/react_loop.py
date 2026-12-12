@@ -329,6 +329,30 @@ def ioc_problem(ioc_type: object, value: object) -> str | None:
     return "giống tên biến, không phải giá trị" if _IDENT_RE.match(v) and len(v) < 32 else None
 
 
+_LEAKED_KEY_RE = re.compile(r"^\s*['\"]?(?:iocs|attack|unknowns|yara_rule|family|verdict)['\"]?\s*:", re.I)
+
+
+def salvage_flat_report(f: dict) -> tuple[dict, int]:
+    """Sửa báo cáo SLM viết vỡ cấu trúc (log suyo): chuỗi `"iocs': [{"` lọt vào mảng behaviors, còn
+    các trường của IOC (type/value/evidence) hoặc ATT&CK (id/name/evidence) nằm ở tầng ngoài cùng.
+    Gom các trường lạc về đúng mảng, bỏ mảnh khoá bị lọt. Trả (báo cáo đã sửa, số chỗ đã sửa)."""
+    f = dict(f)
+    fixed = 0
+    if isinstance(f.get("behaviors"), list):
+        kept = [b for b in f["behaviors"] if not (isinstance(b, str) and _LEAKED_KEY_RE.match(b))]
+        fixed += len(f["behaviors"]) - len(kept)
+        f["behaviors"] = kept
+    ev = f.get("evidence")
+    if isinstance(f.get("value"), str) and f["value"].strip() and not f.get("iocs"):
+        f["iocs"] = [{"type": str(f.get("type", "")), "value": f["value"], "evidence": ev}]
+        fixed += 1
+    elif isinstance(f.get("id"), str) and re.fullmatch(r"T\d{4}(?:\.\d{3})?", f["id"].strip()) and not f.get("attack"):
+        f["attack"] = [{"id": f["id"].strip(), "name": str(f.get("name", "")),
+                        "evidence": ev if isinstance(ev, str) else json.dumps(ev, ensure_ascii=False, default=str)}]
+        fixed += 1
+    return f, fixed
+
+
 def is_degenerate(text: str, done_reason: str = "") -> bool:
     """Phản hồi hỏng kiểu SLM hay gặp: bị cắt vì chạm num_predict, hoặc lặp đi lặp lại một đoạn
     (vd. chuỗi hex 'F4 8B 55 10 ...' trong luật YARA). Lặp: đoạn 40 ký tự cuối xuất hiện ≥ 4 lần."""
@@ -758,7 +782,9 @@ class ReactAgent:
         """Chuẩn hoá báo cáo theo schema; nhận định không có bằng chứng từ tool đã gọi
         thành công bị chuyển sang `unknowns` (CLAUDE.md mục 5)."""
         r = cls._empty_report()
-        f = final or {}
+        f, salvaged = salvage_flat_report(final) if isinstance(final, dict) else ({}, 0)
+        if salvaged:
+            r["stats"]["report_salvaged"] = salvaged
 
         pkg = f.get("package") if isinstance(f.get("package"), dict) else {}
         r["package"]["name"] = str(facts.get("name") or pkg.get("name") or "")

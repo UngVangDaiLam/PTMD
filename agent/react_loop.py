@@ -33,6 +33,7 @@ from pathlib import Path
 from agent import prompts
 from agent.llm import LLM, LLMReply
 from agent.memory import PeakMemory, llm_memory
+from tools.common import COMMON_DOMAINS
 from tools.registry import FINAL_ANSWER_TOOL, TOOLS, Registry
 from tools.safe_extract import ExtractionError, Limits, extracted, package_root
 
@@ -135,6 +136,10 @@ def parse_native_reply(reply: LLMReply) -> tuple[dict, bool]:
 
 BEHAVIOR_TYPES = {"stealer", "downloader_dropper", "reverse_shell", "cryptominer",
                   "dependency_confusion_beacon", "other"}
+# Nhãn chung chung mô hình hay điền vào family.name thay cho tên họ/chiến dịch (so sau khi chuẩn hoá).
+GENERIC_FAMILY_NAMES = {"malware", "malicious", "malicious package", "malicious code", "trojan", "virus",
+                        "generic", "suspicious", "pypi malware", "python malware", "supply chain",
+                        "supply chain attack", "typosquat", "typosquatting", "none", "n a"}
 REPORT_KEYS = ("package", "verdict", "family", "behaviors", "iocs", "attack", "yara_rule", "unknowns")
 _VERDICT_ALIASES = {
     "malicious": "malicious", "malware": "malicious", "độc": "malicious", "độc hại": "malicious",
@@ -288,6 +293,16 @@ _CODE_RE = re.compile(r"\w\([^)]*[,=][^)]*\)|\w\(\s*\)|\b\w+=\w|^\s*(?:powershel
                       r"subprocess|os\.system|exec|eval)\b|\s-(?:Command|Uri|OutFile|c)\s", re.I)
 
 
+def _bare_common_host(v: str) -> bool:
+    """URL/tên miền chỉ gồm một tên miền phổ biến, không có đường dẫn: 'https://github.com/', 'pypi.org'.
+    URL có đường dẫn ('https://github.com/u/r/releases/x.exe') vẫn có thể là nơi tải payload nên giữ lại."""
+    m = re.match(r"^(?:(?:https?|wss?|ftp)://)?([^/\s?#]+)/*$", v.strip(), re.I)
+    if not m:
+        return False
+    host = m.group(1).lower().rstrip(".").split(":")[0]
+    return host in COMMON_DOMAINS or host.removeprefix("www.") in COMMON_DOMAINS
+
+
 def ioc_problem(ioc_type: object, value: object) -> str | None:
     """IOC phải là GIÁ TRỊ cụ thể, không phải tên biến (vd. 'full_url') hay mô tả. Trả lý do nếu không hợp lệ."""
     v = str(value or "").strip()
@@ -296,6 +311,8 @@ def ioc_problem(ioc_type: object, value: object) -> str | None:
         return "giá trị rỗng"
     if not (_URL_RE.match(v) and " " not in v) and _CODE_RE.search(v):
         return "là đoạn mã/lệnh, không phải IOC; trích riêng URL/IP/tên miền trong đó"
+    if _bare_common_host(v):
+        return "chỉ là tên miền phổ biến (github.com, pypi.org...) không kèm đường dẫn, không dùng làm IOC được"
     if t in ("url", "webhook"):
         return None if _URL_RE.match(v) else "không phải URL đầy đủ (thiếu http(s)://...)"
     if t == "ip":
@@ -766,8 +783,10 @@ class ReactAgent:
         fam = f.get("family") if isinstance(f.get("family"), dict) else {}
         fam_name = "" if is_placeholder(fam.get("name")) else str(fam.get("name")).strip()
         fam_sources_extra: list[str] = []
-        # family.name là tên họ/chiến dịch: mô hình hay điền nhãn loại hành vi ("stealer") hoặc mã OSV ("MAL-2025-...").
-        if fam_name.lower() in BEHAVIOR_TYPES:
+        # family.name là tên họ/chiến dịch: mô hình hay điền nhãn loại hành vi ("stealer"), nhãn chung chung
+        # ("malware", log pyaacv) hoặc mã OSV ("MAL-2025-...").
+        if (fam_name.lower() in BEHAVIOR_TYPES
+                or re.sub(r"[\s_\-/]+", " ", fam_name.lower()).strip() in GENERIC_FAMILY_NAMES):
             fam_name = ""
         elif re.fullmatch(r"(?i)(?:OSV:\s*)?MAL-\d{4}-\d+", fam_name):
             fam_sources_extra.append(fam_name)

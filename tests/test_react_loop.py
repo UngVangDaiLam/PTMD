@@ -958,3 +958,27 @@ def test_family_name_not_behavior_label_or_mal_id():
     r = ReactAgent.finalize({**base, "family": {"name": "byted_dast", "behavior_type": "dependency_confusion_beacon"}},
                             set(), {})
     assert r["family"]["name"] == "byted_dast"
+
+
+def test_family_name_generic_label_dropped():
+    # đúng báo cáo pyaacv: family.name = "malware"
+    base = {"verdict": {"label": "malicious", "confidence": "high"}}
+    for name in ("malware", "Malware", "malicious-package", "Trojan", "PyPI malware"):
+        r = ReactAgent.finalize({**base, "family": {"name": name, "behavior_type": "downloader_dropper",
+                                                    "confidence": "high", "sources": ["OSV"]}}, set(), {})
+        assert r["family"]["name"] == "" and r["family"]["behavior_type"] == "downloader_dropper", name
+    r = ReactAgent.finalize({**base, "family": {"name": "realtek_dropper", "behavior_type": "downloader_dropper"}},
+                            set(), {})
+    assert r["family"]["name"] == "realtek_dropper"
+
+
+def test_ioc_problem_rejects_bare_common_domain():
+    from agent.react_loop import ioc_problem
+    # đúng báo cáo pyaacv: IOC "https://github.com/"
+    for v in ("https://github.com/", "https://github.com", "http://www.python.org/", "pypi.org", "github.com//"):
+        assert ioc_problem("url", v), v
+    assert ioc_problem("domain", "github.com")
+    assert ioc_problem("url", "https://github.com/u/r/releases/download/v1/a.exe") is None
+    assert ioc_problem("url", "https://raw.githubusercontent.com/u/r/main/x.py") is None
+    assert ioc_problem("domain", "evil.example.com") is None
+    assert ioc_problem("url", "http://dnip.oast-cn.byted-dast.com") is None

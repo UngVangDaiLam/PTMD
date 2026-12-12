@@ -120,6 +120,9 @@ Sau đó:
   (`data/train/` cần thư mục `benign/` (tải ở bước trên) và `ground_truth/`. Đáp án train chỉ có họ và
   loại hành vi, lấy từ OSV/DataDog, không có IOC/ATT&CK; đủ cho nhãn của ML và fuzzy. Lớp `other` của
   tập train chỉ có 1 mẫu nên `ml.train` bỏ lớp này khỏi cross-validation nhưng vẫn học ở mô hình cuối.)
+- Đo riêng `ml_classify` và `fuzzy_similarity` trên tập eval (mẫu chưa thấy khi huấn luyện; không cần LLM):
+  `python -m scripts.eval_ml_fuzzy --password infected` → `eval/results/<timestamp>_mlfuzzy/`. Số này đáng
+  tin hơn cross-validation của `ml.train`, vì CV lẫn biến thể cùng họ giữa các fold.
 - Quét bằng GuardDog/Semgrep: `python -m scripts.scan_samples --password infected`, xem mẫu nào lọt để cân nhắc thay từ `reserve`.
 
 `data/train/` và `data/reserve/` chứa mẫu độc: **phải thêm vào `.gitignore` trước khi chép mẫu**.

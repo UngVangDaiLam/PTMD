@@ -234,25 +234,31 @@ rules:
   # Tải bằng công cụ hệ thống (curl/wget/PowerShell/certutil) qua subprocess/os.system rồi chạy.
   # cmp198-download-exec chỉ theo dõi dữ liệu tải bằng requests/urllib nên lọt kiểu này
   # (GuardDog threat-process-download-exec ở lowui, kube-health, cryptowallet, eth-auditor).
+  # Taint: chuỗi lệnh có thể viết thẳng trong lời gọi hoặc gán vào biến trước (lowui lọt bản đầu).
   - id: cmp198-shell-download-exec
     languages: [python]
     severity: ERROR
+    mode: taint
     message: Gọi curl/wget/PowerShell/certutil qua shell để tải file - downloader/dropper
     metadata:
       attack: [T1105]
       behavior: downloader_dropper
     paths:
       exclude: ["examples/", "example/", "docs/", "doc/", "tests/", "test/"]
-    patterns:
-      - pattern-either:
-          - pattern: subprocess.$F($CMD, ...)
-          - pattern: os.system($CMD)
-          - pattern: os.popen($CMD, ...)
-      - metavariable-regex:
-          metavariable: $CMD
-          regex: (?is).*(\bcurl\b|\bwget\b|invoke-webrequest|\biwr\b|downloadfile|downloadstring|certutil|bitsadmin|start-bitstransfer)
+    pattern-sources:
+      - patterns:
+          - pattern: '"$STR"'
+          - metavariable-regex:
+              metavariable: $STR
+              regex: (?is).*(\bcurl\b|\bwget\b|invoke-webrequest|\biwr\b|downloadfile|downloadstring|certutil|bitsadmin|start-bitstransfer)
+    pattern-sinks:
+      - pattern: subprocess.$F(...)
+      - pattern: os.system(...)
+      - pattern: os.popen(...)
 
-  # urlretrieve tải file rồi chạy / cấp quyền thực thi chính file đó.
+  # urlretrieve tải file rồi chạy / cấp quyền thực thi chính file đó (kube-health).
+  # Chỉ nhận lời gọi chạy hoặc chmod: bản đầu nhận MỌI hàm dùng lại đường dẫn nên bắt nhầm
+  # gói sạch wget-3.2 (urlretrieve vào file tạm rồi đổi tên/di chuyển) ở scan 12/12 21:36.
   - id: cmp198-urlretrieve-exec
     languages: [python]
     severity: ERROR
@@ -262,23 +268,25 @@ rules:
       behavior: downloader_dropper
     paths:
       exclude: ["examples/", "example/", "docs/", "doc/", "tests/", "test/"]
-    pattern-either:
-      - pattern: |
-          $M.urlretrieve($U, $P, ...)
-          ...
-          $RUN(..., $P, ...)
-      - pattern: |
-          urlretrieve($U, $P, ...)
-          ...
-          $RUN(..., $P, ...)
-      - pattern: |
-          $M.urlretrieve($U, $P, ...)
-          ...
-          $RUN([..., $P, ...], ...)
-      - pattern: |
-          urlretrieve($U, $P, ...)
-          ...
-          $RUN([..., $P, ...], ...)
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              $M.urlretrieve($U, $P, ...)
+              ...
+          - pattern-inside: |
+              urlretrieve($U, $P, ...)
+              ...
+      - pattern-either:
+          - pattern: subprocess.$F(<... $P ...>, ...)
+          - pattern: os.system(<... $P ...>)
+          - pattern: os.popen(<... $P ...>, ...)
+          - pattern: os.startfile(<... $P ...>, ...)
+          - pattern: os.chmod($P, ...)
+          - patterns:
+              - pattern: os.$EXEC($P, ...)
+              - metavariable-regex:
+                  metavariable: $EXEC
+                  regex: ^(exec\w*|spawn\w*|posix_spawn\w*)$
 
   # setup.py giấu chuỗi bằng chr(): ghép từ mảng số, hoặc chuỗi chr()+chr()...
   # (GuardDog threat-runtime-obfuscation-chr ở bo3to, setuptolos). Gói sạch không có lý do làm vậy trong setup.py.
@@ -328,3 +336,56 @@ rules:
       - pattern-not-inside: |
           if __name__ == "__main__":
             ...
+
+  # Dữ liệu vừa giải mã (base64/zlib/hex/marshal) chảy vào exec/eval hoặc tiến trình con, kể cả khi qua
+  # biến trung gian (GuardDog threat-runtime-obfuscation-base64exec ở inj10/spellcheckers mà
+  # cmp198-exec-decoded chỉ bắt dạng lồng trực tiếp).
+  - id: cmp198-decoded-exec-flow
+    languages: [python]
+    severity: ERROR
+    mode: taint
+    message: Dữ liệu giải mã từ base64/zlib/hex chảy vào exec/eval hoặc tiến trình con - mã bị làm rối
+    metadata:
+      attack: [T1027, T1059.006]
+      behavior: other
+    paths:
+      exclude: ["tests/", "test/", "docs/", "examples/"]
+    pattern-sources:
+      - pattern: base64.$D(...)
+      - pattern: b64decode(...)
+      - pattern: zlib.decompress(...)
+      - pattern: marshal.loads(...)
+      - pattern: bytes.fromhex(...)
+      - pattern: binascii.unhexlify(...)
+      - pattern: codecs.decode(...)
+    pattern-sinks:
+      - pattern: exec(...)
+      - pattern: eval(...)
+      - pattern: compile(...)
+      - pattern: subprocess.$F(...)
+      - pattern: os.system(...)
+      - pattern: os.popen(...)
+
+  # setup.py gọi mạng ở bất kỳ đâu (hàm phụ gọi từ cmdclass, hoặc mức module). cmp198-install-hook-network
+  # chỉ bắt lời gọi nằm ngay trong lớp cmdclass nên lọt inj07 (hàm gửi dữ liệu định nghĩa ngoài lớp).
+  # Gói sạch không có lý do gọi mạng khi chạy setup.py (scan 12/12: 0 gói sạch bị GuardDog
+  # threat-setup-network-in-install).
+  - id: cmp198-setup-network
+    languages: [python]
+    severity: ERROR
+    message: setup.py gọi mạng (tải hoặc gửi dữ liệu) khi cài gói
+    metadata:
+      attack: [T1195.002, T1041]
+      behavior: other
+    paths:
+      include: ["**/setup.py"]
+    pattern-either:
+      - pattern: requests.$M(...)
+      - pattern: urllib.request.urlopen(...)
+      - pattern: urllib.request.urlretrieve(...)
+      - pattern: urlopen(...)
+      - pattern: urlretrieve(...)
+      - pattern: http.client.HTTPSConnection(...)
+      - pattern: http.client.HTTPConnection(...)
+      - pattern: socket.create_connection(...)
+      - pattern: $S.connect(($H, $P))

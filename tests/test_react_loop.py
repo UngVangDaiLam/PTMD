@@ -1257,3 +1257,20 @@ def test_finalize_adds_tool_attack_not_for_benign():
     r = ReactAgent.finalize({"verdict": {"label": "benign", "confidence": "high"}}, {"semgrep_scan"}, {"name": "x"},
                             attack_hints=hints)
     assert r["attack"] == []
+
+
+def test_generic_name_maps_to_parent_technique():
+    from agent.attack import check_attack
+    assert check_attack("T1041", "Exfiltration over Web")[0] == "T1567"
+    assert check_attack("T1041", "Exfiltration Over Webhook")[0] == "T1567.004"
+
+
+def test_duplicate_ioc_kept_once():
+    hook = "https://discord.com/api/webhooks/1/abcdefghijklmnopqrstuvwxyz"
+    ev = {"tool": "semgrep_scan", "file": "core.py", "line": 45}
+    final = {"verdict": {"label": "malicious", "confidence": "high"}, "iocs": [
+        {"type": "webhook", "value": hook, "evidence": ev}, {"type": "url", "value": hook, "evidence": ev},
+        {"type": "ip", "value": "147.45.124.42", "evidence": ev}, {"type": "ip", "value": "147.45.124.42", "evidence": ev}]}
+    r = ReactAgent.finalize(final, {"semgrep_scan"}, {"name": "x"}, seen_iocs={hook, "147.45.124.42"})
+    assert [(i["type"], i["value"]) for i in r["iocs"]] == [("webhook", hook), ("ip", "147.45.124.42")]
+    assert r["stats"]["iocs_duplicate"] == 2

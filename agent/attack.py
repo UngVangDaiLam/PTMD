@@ -149,6 +149,13 @@ def check_attack(raw_id: object, name: object = "") -> tuple[str | None, str, st
     name = str(name or "").strip()
     by_name, score = _best_by_name(name)
     n = _norm(name)
+    # Tên chung chung khớp tên kỹ thuật cha thì dùng mã cha, không đoán kỹ thuật con (log suyo buoi6f:
+    # "Exfiltration over Web" bị đổi sang T1567.004 Webhook thay vì T1567 Web Service).
+    if by_name and "." in by_name and n:
+        parent = by_name.split(".")[0]
+        if parent in TECHNIQUES and any(n in c or SequenceMatcher(None, n, c).ratio() >= NAME_MATCH
+                                        for c in _names(parent)):
+            by_name = parent
     # Chỉ đổi mã khi tên KHÔNG hợp với chính mã đó và không cùng kỹ thuật cha
     # (T1567 + "Web Service" vẫn là T1567; T1567 + "Exfiltration Over Webhook" giữ T1567).
     own = _names(tid) if tid in TECHNIQUES else []
@@ -181,6 +188,7 @@ SEMGREP_ATTACK: dict[str, tuple[str, ...]] = {
     "cmp198-shell-download-exec": ("T1105",),
     "cmp198-urlretrieve-exec": ("T1105",),
     "cmp198-setup-chr-obfuscation": ("T1027",),
+    "cmp198-decoded-exec-flow": ("T1027", "T1059.006"),
 }
 GUARDDOG_ATTACK: dict[str, tuple[str, ...]] = {
     "threat-runtime-obfuscation-chr": ("T1027", "T1059.006"),

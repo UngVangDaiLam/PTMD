@@ -953,6 +953,12 @@ class ReactAgent:
                             r["stats"]["iocs_invalid"] = r["stats"].get("iocs_invalid", 0) + 1
                             unknowns.append(f"[IOC không hợp lệ: {why}] {it.get('type', '')}: {it['value'][:150]}")
                             continue
+                        # Cùng một IOC ghi 2 lần (log buoi6f: IP 2 lần với 2 dẫn chứng; webhook ghi cả type
+                        # webhook lẫn url): giữ bản đầu.
+                        v = it["value"].strip().rstrip("/").lower()
+                        if any(str(x.get("value", "")).strip().rstrip("/").lower() == v for x in r["iocs"]):
+                            r["stats"]["iocs_duplicate"] = r["stats"].get("iocs_duplicate", 0) + 1
+                            continue
                     r[key].append(it)
                 else:
                     dropped += 1

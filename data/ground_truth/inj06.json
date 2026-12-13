@@ -30,6 +30,15 @@
     "file": "setup.py",
     "line": 11
    }
+  },
+  {
+   "type": "domain",
+   "value": "filetransfer.io",
+   "evidence": {
+    "tool": "manual",
+    "file": "setup.py",
+    "line": 11
+   }
   }
  ],
  "attack": [

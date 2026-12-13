@@ -251,7 +251,8 @@ def latest_scan(results_dir: Path) -> Path | None:
 
 def semgrep_gaps(rows: list[dict]) -> list[dict]:
     """Mẫu độc mà Semgrep không có rule mức ERROR (GuardDog có thể vẫn bắt)."""
-    return [r for r in rows if r.get("set") == "malicious" and r.get("detected") is not None
+    # Tính cả bộ injection: inj07/inj10 lấy từ họ khác bộ eval (fasdghjkhjafsd, spellcheckers) mà cũng lọt.
+    return [r for r in rows if r.get("set") in ("malicious", "injection") and r.get("detected") is not None
             and not r.get("semgrep_error_rules")]
 
 
@@ -350,7 +351,7 @@ def main(argv: list[str] | None = None) -> int:
     pg = sub.add_parser("gaps", help="mẫu độc Semgrep chưa bắt ở mức ERROR")
     pg.add_argument("--scan", help="file scan.jsonl (mặc định bản mới nhất trong eval/results)")
     pg.add_argument("--list", default="data/malicious_list.csv")
-    pg.add_argument("--src", nargs="+", default=["data/malicious"])
+    pg.add_argument("--src", nargs="+", default=["data/malicious", "data/injection"])
     pg.add_argument("--show", action="store_true", help="in vài dòng mã quanh chỗ GuardDog báo")
     pg.add_argument("--max-locs", type=int, default=2)
     ps = sub.add_parser("show", help="liệt kê file của mẫu, hoặc in một file có số dòng")

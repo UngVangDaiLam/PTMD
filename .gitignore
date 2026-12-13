@@ -46,3 +46,6 @@ tmp/
 .idea/
 .DS_Store
 Thumbs.db
+
+# File báo cáo
+.pptx

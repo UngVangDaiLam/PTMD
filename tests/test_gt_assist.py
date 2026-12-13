@@ -57,8 +57,9 @@ def test_semgrep_gaps():
         {"set": "malicious", "sample": "b", "detected": True, "semgrep_error_rules": ["cmp198-env-exfil"]},
         {"set": "malicious", "sample": "c", "detected": None, "semgrep_error_rules": []},
         {"set": "benign", "sample": "d", "detected": False, "semgrep_error_rules": []},
+        {"set": "injection", "sample": "inj07", "detected": True, "semgrep_error_rules": []},
     ]
-    assert [r["sample"] for r in ga.semgrep_gaps(rows)] == ["a"]
+    assert [r["sample"] for r in ga.semgrep_gaps(rows)] == ["a", "inj07"]
 
 
 def test_context_stays_inside_root(tmp_path):

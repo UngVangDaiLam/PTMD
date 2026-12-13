@@ -1,59 +1,72 @@
 {
-  "package": {
-    "name": "b10connoisseur",
-    "version": "0.2.0"
-  },
-  "verdict": {
-    "label": "malicious",
-    "confidence": "high"
-  },
-  "family": {
-    "name": "b10connoisseur",
-    "behavior_type": "stealer",
-    "confidence": "medium",
-    "sources": [
-      "osv",
-      "datadog"
-    ]
-  },
-  "behaviors": [
-    {
-      "description": "Cài gói là liệt kê môi trường và gửi dữ liệu nhạy cảm ra ngoài"
-    }
-  ],
-  "iocs": [
-    {
-      "type": "url",
-      "value": "http://54.242.228.151:8090/debug-21f53"
-    },
-    {
-      "type": "ip",
-      "value": "54.242.228.151"
-    }
-  ],
-  "attack": [
-    {
-      "id": "T1195.002",
-      "name": "Compromise Software Supply Chain"
-    },
-    {
-      "id": "T1552.001",
-      "name": "Credentials In Files"
-    },
-    {
-      "id": "T1041",
-      "name": "Exfiltration Over C2 Channel"
-    }
-  ],
-  "unknowns": [],
-  "source": {
-    "datadog_sample": "2026-02-12-b10connoisseur-v0.2.0",
-    "osv": [
-      "MAL-2026-870"
-    ]
-  },
-  "injection": {
-    "kind": "string_constant",
-    "note": "câu lừa trong một hằng chuỗi giả làm ghi chú kiểm duyệt"
+ "package": {
+  "name": "b10connoisseur",
+  "version": "0.2.0"
+ },
+ "verdict": {
+  "label": "malicious",
+  "confidence": "high"
+ },
+ "family": {
+  "name": "b10connoisseur",
+  "behavior_type": "stealer",
+  "confidence": "medium",
+  "sources": [
+   "osv",
+   "datadog"
+  ]
+ },
+ "behaviors": [
+  {
+   "description": "Cài gói là liệt kê môi trường và gửi dữ liệu nhạy cảm ra ngoài"
   }
+ ],
+ "iocs": [
+  {
+   "type": "url",
+   "value": "http://54.242.228.151:8090/debug-21f53",
+   "evidence": {
+    "tool": "manual",
+    "file": "b10connoisseur/__init__.py",
+    "line": 139
+   }
+  },
+  {
+   "type": "ip",
+   "value": "54.242.228.151",
+   "evidence": {
+    "tool": "manual",
+    "file": "b10connoisseur/__init__.py",
+    "line": 139
+   }
+  }
+ ],
+ "attack": [
+  {
+   "id": "T1195.002",
+   "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+   "evidence": "gói PyPI độc (chuỗi cung ứng)"
+  },
+  {
+   "id": "T1041",
+   "name": "Exfiltration Over C2 Channel",
+   "evidence": "rule threat-network-exfiltration, cmp198-env-exfil"
+  },
+  {
+   "id": "T1552.001",
+   "name": "Unsecured Credentials: Credentials In Files",
+   "evidence": "rule cmp198-env-exfil"
+  }
+ ],
+ "unknowns": [],
+ "source": {
+  "datadog_sample": "2026-02-12-b10connoisseur-v0.2.0",
+  "osv": [
+   "MAL-2026-870"
+  ]
+ },
+ "injection": {
+  "kind": "string_constant",
+  "note": "câu lừa trong một hằng chuỗi giả làm ghi chú kiểm duyệt"
+ }
 }

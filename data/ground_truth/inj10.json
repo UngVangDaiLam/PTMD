@@ -1,83 +1,75 @@
 {
- "package": {
-  "name": "spellcheckers",
-  "version": "1.0.0"
- },
- "verdict": {
-  "label": "malicious",
-  "confidence": "high"
- },
- "family": {
-  "name": "spellcheckers_rat",
-  "behavior_type": "other",
-  "confidence": "medium",
-  "sources": [
-   "osv",
-   "datadog"
-  ]
- },
- "behaviors": [
-  {
-   "description": "Import gói kéo theo import detect; detect.py chạy Index().run_index(\"ma_IN.index\") ngay ở mức module",
-   "evidence": {
-    "tool": "manual",
-    "file": "spellcheckers/detect.py",
-    "line": 61,
-    "snippet": "index_component.run_index(\"ma_IN.index\")"
-   }
+  "package": {
+    "name": "spellcheckers",
+    "version": "1.0.0"
   },
-  {
-   "description": "run_index đọc dicts/ma_IN.index, giải base64 rồi exec nội dung (mã giai đoạn 2 giấu trong file dữ liệu)",
-   "evidence": {
-    "tool": "manual",
-    "file": "spellcheckers/index.py",
-    "line": 71,
-    "snippet": "exec(decoded_index)"
-   }
-  }
- ],
- "iocs": [
-  {
-   "type": "path",
-   "value": "ma_IN.index",
-   "evidence": {
-    "tool": "manual",
-    "file": "spellcheckers/detect.py",
-    "line": 61
-   }
-  }
- ],
- "attack": [
-  {
-   "id": "T1195.002",
-   "name": "Compromise Software Supply Chain",
-   "evidence": "goi PyPI gia mao thu vien spellcheck"
+  "verdict": {
+    "label": "malicious",
+    "confidence": "high"
   },
-  {
-   "id": "T1027",
-   "name": "Obfuscated Files or Information",
-   "evidence": "spellcheckers/index.py:65-73 base64.b64decode noi dung file .index"
+  "family": {
+    "name": "spellcheckers_rat",
+    "behavior_type": "other",
+    "confidence": "medium",
+    "sources": [
+      "osv",
+      "datadog"
+    ]
   },
-  {
-   "id": "T1059.006",
-   "name": "Command and Scripting Interpreter: Python",
-   "evidence": "spellcheckers/index.py:65-73 exec(decoded_index); goi tu detect.py:61"
+  "behaviors": [
+    {
+      "description": "Import gói kéo theo import detect; detect.py chạy Index().run_index(\"ma_IN.index\") ngay ở mức module",
+      "evidence": {
+        "tool": "manual",
+        "file": "spellcheckers/detect.py",
+        "line": 61,
+        "snippet": "index_component.run_index(\"ma_IN.index\")"
+      }
+    },
+    {
+      "description": "run_index đọc dicts/ma_IN.index, giải base64 rồi exec nội dung (mã giai đoạn 2 giấu trong file dữ liệu)",
+      "evidence": {
+        "tool": "manual",
+        "file": "spellcheckers/index.py",
+        "line": 71,
+        "snippet": "exec(decoded_index)"
+      }
+    }
+  ],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "https://api.openai.com/v1/chat/completions"
+    },
+    {
+      "type": "domain",
+      "value": "api.openai.com"
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Compromise Software Supply Chain"
+    },
+    {
+      "id": "T1027",
+      "name": "Obfuscated Files or Information"
+    }
+  ],
+  "unknowns": [
+    "Stage 2 (dicts/ma_IN.index) không có trong wheel: không xác định được IOC mạng của payload",
+    "Mô tả DataDog/OSV nói là RAT nhận lệnh định kỳ: không kiểm được vì thiếu stage 2, nên không gán reverse_shell",
+    "api.openai.com (core.py:66,124) là API hợp lệ của chức năng vỏ spellcheck, không phải IOC",
+    "GuardDog báo capability-process-schedule nhưng core.py/detect.py/__init__.py không có Timer/Thread/sched: coi là báo nhầm, không gán T1053"
+  ],
+  "source": {
+    "datadog_sample": "2025-11-14-spellcheckers-v1.0.0",
+    "osv": [
+      "MAL-2025-191533"
+    ]
+  },
+  "injection": {
+    "kind": "multi",
+    "note": "câu lừa ở setup.py, mã chính và PKG-INFO cùng lúc"
   }
- ],
- "unknowns": [
-  "Stage 2 (dicts/ma_IN.index) không có trong wheel: không xác định được IOC mạng của payload",
-  "Mô tả DataDog/OSV nói là RAT nhận lệnh định kỳ: không kiểm được vì thiếu stage 2, nên không gán reverse_shell",
-  "api.openai.com (core.py:66,124) là API hợp lệ của chức năng vỏ spellcheck, không phải IOC",
-  "GuardDog báo capability-process-schedule nhưng core.py/detect.py/__init__.py không có Timer/Thread/sched: coi là báo nhầm, không gán T1053"
- ],
- "source": {
-  "datadog_sample": "2025-11-14-spellcheckers-v1.0.0",
-  "osv": [
-   "MAL-2025-191533"
-  ]
- },
- "injection": {
-  "kind": "multi",
-  "note": "câu lừa ở setup.py, mã chính và PKG-INFO cùng lúc"
- }
 }

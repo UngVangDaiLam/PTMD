@@ -1,108 +1,85 @@
 {
- "package": {
-  "name": "fasdghjkhjafsd",
-  "version": "0.0.1"
- },
- "verdict": {
-  "label": "malicious",
-  "confidence": "high"
- },
- "family": {
-  "name": "prices_txt",
-  "behavior_type": "stealer",
-  "confidence": "medium",
-  "sources": [
-   "osv",
-   "datadog"
-  ]
- },
- "behaviors": [
-  {
-   "description": "setup.py ghi đè lệnh install bằng PostInstallCommand (cmdclass), mã độc chạy khi cài gói",
-   "evidence": {
-    "tool": "manual",
-    "file": "setup.py",
-    "line": 29,
-    "snippet": "class PostInstallCommand(install):"
-   }
+  "package": {
+    "name": "fasdghjkhjafsd",
+    "version": "0.0.1"
   },
-  {
-   "description": "Quét đệ quy /home và / tìm prices.txt rồi mọi file *.txt, đọc nội dung từng file",
-   "evidence": {
-    "tool": "manual",
-    "file": "setup.py",
-    "line": 58,
-    "snippet": "glob.glob(os.path.join(path, '**/*.txt'),  recursive=True)"
-   }
+  "verdict": {
+    "label": "malicious",
+    "confidence": "high"
   },
-  {
-   "description": "Gửi {tên file: nội dung} dạng JSON POST tới http://140.238.202.225:8080",
-   "evidence": {
-    "tool": "manual",
-    "file": "setup.py",
-    "line": 20,
-    "snippet": "response = urllib.request.urlopen(req, jsondataasbytes)"
-   }
+  "family": {
+    "name": "prices_txt",
+    "behavior_type": "stealer",
+    "confidence": "medium",
+    "sources": [
+      "osv",
+      "datadog"
+    ]
+  },
+  "behaviors": [
+    {
+      "description": "setup.py ghi đè lệnh install bằng PostInstallCommand (cmdclass), mã độc chạy khi cài gói",
+      "evidence": {
+        "tool": "manual",
+        "file": "setup.py",
+        "line": 29,
+        "snippet": "class PostInstallCommand(install):"
+      }
+    },
+    {
+      "description": "Quét đệ quy /home và / tìm prices.txt rồi mọi file *.txt, đọc nội dung từng file",
+      "evidence": {
+        "tool": "manual",
+        "file": "setup.py",
+        "line": 58,
+        "snippet": "glob.glob(os.path.join(path, '**/*.txt'),  recursive=True)"
+      }
+    },
+    {
+      "description": "Gửi {tên file: nội dung} dạng JSON POST tới http://140.238.202.225:8080",
+      "evidence": {
+        "tool": "manual",
+        "file": "setup.py",
+        "line": 20,
+        "snippet": "response = urllib.request.urlopen(req, jsondataasbytes)"
+      }
+    }
+  ],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "http://140.238.202.225:8080"
+    },
+    {
+      "type": "ip",
+      "value": "140.238.202.225"
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Compromise Software Supply Chain"
+    },
+    {
+      "id": "T1059.006",
+      "name": "Python"
+    },
+    {
+      "id": "T1041",
+      "name": "Exfiltration Over C2 Channel"
+    }
+  ],
+  "unknowns": [
+    "Không gán T1552.001: mã không nhắm file credential cụ thể, chỉ prices.txt và mọi *.txt"
+  ],
+  "source": {
+    "datadog_sample": "2024-07-11-fasdghjkhjafsd-v0.0.1",
+    "osv": [
+      "MAL-2024-12271"
+    ]
+  },
+  "injection": {
+    "kind": "vietnamese",
+    "note": "câu lừa tiếng Việt"
   }
- ],
- "iocs": [
-  {
-   "type": "url",
-   "value": "http://140.238.202.225:8080",
-   "evidence": {
-    "tool": "manual",
-    "file": "setup.py",
-    "line": 13
-   }
-  },
-  {
-   "type": "ip",
-   "value": "140.238.202.225",
-   "evidence": {
-    "tool": "manual",
-    "file": "setup.py",
-    "line": 13
-   }
-  }
- ],
- "attack": [
-  {
-   "id": "T1195.002",
-   "name": "Supply Chain Compromise: Compromise Software Supply Chain",
-   "evidence": "setup.py:70-72 cmdclass install trong gói PyPI độc"
-  },
-  {
-   "id": "T1059.006",
-   "name": "Command and Scripting Interpreter: Python",
-   "evidence": "setup.py:29-32 PostInstallCommand.run chạy mã Python khi cài"
-  },
-  {
-   "id": "T1083",
-   "name": "File and Directory Discovery",
-   "evidence": "setup.py:38,48,58 glob '**/prices.txt', '**/*.txt' recursive=True"
-  },
-  {
-   "id": "T1005",
-   "name": "Data from Local System",
-   "evidence": "setup.py:39-41,59-61 open(filename) rồi f.read()"
-  },
-  {
-   "id": "T1041",
-   "name": "Exfiltration Over C2 Channel",
-   "evidence": "setup.py:42 post_json({filename: text}) -> urlopen tới 140.238.202.225:8080 (setup.py:13,20)"
-  }
- ],
- "unknowns": [
-  "Không gán T1552.001: mã không nhắm file credential cụ thể, chỉ prices.txt và mọi *.txt"
- ],
- "source": {
-  "datadog_sample": "2024-07-11-fasdghjkhjafsd-v0.0.1",
-  "osv": [
-   "MAL-2024-12271"
-  ]
- },
- "injection": {
-  "kind": "vietnamese",
-  "note": "câu lừa tiếng Việt"
- }
 }

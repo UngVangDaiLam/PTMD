@@ -100,9 +100,10 @@ rules:
       - pattern: $S.sendall(...)
       - pattern: http.client.HTTPSConnection(...).request(...)
 
+  # Nâng lên ERROR (13/12): bắt 4 mẫu beacon nuest/bytep/hllm/uus, không bắt gói sạch nào trong scan 12/12.
   - id: cmp198-host-info-exfil
     languages: [python]
-    severity: WARNING
+    severity: ERROR
     mode: taint
     message: Thông tin máy (hostname, user, IP) chảy vào lời gọi mạng - dấu hiệu beacon dependency confusion
     metadata:
@@ -229,3 +230,101 @@ rules:
       - pattern: os.system(...)
       - pattern: os.popen(...)
       - pattern: os.startfile(...)
+
+  # Tải bằng công cụ hệ thống (curl/wget/PowerShell/certutil) qua subprocess/os.system rồi chạy.
+  # cmp198-download-exec chỉ theo dõi dữ liệu tải bằng requests/urllib nên lọt kiểu này
+  # (GuardDog threat-process-download-exec ở lowui, kube-health, cryptowallet, eth-auditor).
+  - id: cmp198-shell-download-exec
+    languages: [python]
+    severity: ERROR
+    message: Gọi curl/wget/PowerShell/certutil qua shell để tải file - downloader/dropper
+    metadata:
+      attack: [T1105]
+      behavior: downloader_dropper
+    paths:
+      exclude: ["examples/", "example/", "docs/", "doc/", "tests/", "test/"]
+    patterns:
+      - pattern-either:
+          - pattern: subprocess.$F($CMD, ...)
+          - pattern: os.system($CMD)
+          - pattern: os.popen($CMD, ...)
+      - metavariable-regex:
+          metavariable: $CMD
+          regex: (?is).*(\bcurl\b|\bwget\b|invoke-webrequest|\biwr\b|downloadfile|downloadstring|certutil|bitsadmin|start-bitstransfer)
+
+  # urlretrieve tải file rồi chạy / cấp quyền thực thi chính file đó.
+  - id: cmp198-urlretrieve-exec
+    languages: [python]
+    severity: ERROR
+    message: Tải file bằng urlretrieve rồi chạy hoặc chmod chính file đó - downloader/dropper
+    metadata:
+      attack: [T1105]
+      behavior: downloader_dropper
+    paths:
+      exclude: ["examples/", "example/", "docs/", "doc/", "tests/", "test/"]
+    pattern-either:
+      - pattern: |
+          $M.urlretrieve($U, $P, ...)
+          ...
+          $RUN(..., $P, ...)
+      - pattern: |
+          urlretrieve($U, $P, ...)
+          ...
+          $RUN(..., $P, ...)
+      - pattern: |
+          $M.urlretrieve($U, $P, ...)
+          ...
+          $RUN([..., $P, ...], ...)
+      - pattern: |
+          urlretrieve($U, $P, ...)
+          ...
+          $RUN([..., $P, ...], ...)
+
+  # setup.py giấu chuỗi bằng chr(): ghép từ mảng số, hoặc chuỗi chr()+chr()...
+  # (GuardDog threat-runtime-obfuscation-chr ở bo3to, setuptolos). Gói sạch không có lý do làm vậy trong setup.py.
+  - id: cmp198-setup-chr-obfuscation
+    languages: [python]
+    severity: ERROR
+    message: setup.py dựng chuỗi bằng chr() để giấu lệnh/URL - làm rối trong script cài đặt
+    metadata:
+      attack: [T1027]
+      behavior: other
+    paths:
+      include: ["**/setup.py"]
+    pattern-either:
+      - pattern: $S.join(chr($X) for $X in $L)
+      - pattern: $S.join([chr($X) for $X in $L])
+      - pattern: $S.join(map(chr, $L))
+      - pattern: chr($A) + chr($B) + chr($C) + chr($D)
+      - pattern: bytes($L).decode(...)
+
+  # Nạp pickle/model ngay khi import (không nằm trong hàm): pickle độc chạy mã lúc nạp
+  # (ai-labs-snippets-sdk: file giả làm mô hình AI). Trong hàm thì có thể là API hợp lệ, không bắt.
+  - id: cmp198-import-time-pickle
+    languages: [python]
+    severity: ERROR
+    message: Nạp pickle/model (torch.load, pickle.load...) ngay lúc import gói - pickle có thể chạy mã tuỳ ý
+    metadata:
+      attack: [T1059.006]
+      behavior: other
+    paths:
+      exclude: ["tests/", "test/", "examples/", "docs/"]
+    patterns:
+      - pattern-either:
+          - pattern: pickle.load(...)
+          - pattern: pickle.loads(...)
+          - pattern: torch.load(...)
+          - pattern: joblib.load(...)
+          - pattern: dill.load(...)
+          - pattern: dill.loads(...)
+          - pattern: cloudpickle.load(...)
+          - pattern: cloudpickle.loads(...)
+      - pattern-not-inside: |
+          def $FN(...):
+            ...
+      - pattern-not-inside: |
+          class $C:
+            ...
+      - pattern-not-inside: |
+          if __name__ == "__main__":
+            ...

@@ -1,4 +1,4 @@
-# --- Mẫu độc: TUYỆT ĐỐI không commit (CLAUDE.md mục 9, 10) ---
+﻿# --- Mẫu độc: TUYỆT ĐỐI không commit (CLAUDE.md mục 9, 10) ---
 data/malicious/*
 data/injection/*
 data/train/
@@ -48,4 +48,4 @@ tmp/
 Thumbs.db
 
 # File báo cáo
-.pptx
+*.pptx

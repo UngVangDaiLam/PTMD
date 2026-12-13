@@ -177,6 +177,10 @@ SEMGREP_ATTACK: dict[str, tuple[str, ...]] = {
     "cmp198-download-exec": ("T1105", "T1059.006"),
     "cmp198-credential-paths": ("T1555.003",),
     "cmp198-exec-decoded": ("T1027", "T1059.006"),
+    # rule thêm 13/12 để lấp chỗ lọt (đúng nghĩa kỹ thuật, chưa có số đo trên eval)
+    "cmp198-shell-download-exec": ("T1105",),
+    "cmp198-urlretrieve-exec": ("T1105",),
+    "cmp198-setup-chr-obfuscation": ("T1027",),
 }
 GUARDDOG_ATTACK: dict[str, tuple[str, ...]] = {
     "threat-runtime-obfuscation-chr": ("T1027", "T1059.006"),

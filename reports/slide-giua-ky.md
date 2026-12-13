@@ -79,7 +79,21 @@ Số liệu lấy từ repo tới commit `a5464ad`. Ô **[cần điền]** là s
 | IOC là tên biến, URL nội bộ, tên miền phổ biến | Lọc IOC; vẫn nhận tên file payload |
 | JSON vỡ cấu trúc, lặp chuỗi hex trong luật YARA | Gom lại IOC/ATT&CK, chặn vòng lặp parse_error |
 
-- Số sau khi sửa: **[cần điền: Trần Bảo chạy lại 3 mẫu Buổi 6 trên `main` mới]**
+**Sau khi sửa: lượt 6e** (Trần Bảo chạy lại 3 mẫu trên `main` mới, có tự sửa cú pháp YARA; qwen2.5:7b, CPU)
+
+| Mẫu | Verdict | Họ / loại hành vi | IOC đúng | ATT&CK đúng | YARA (TPR / FPR) | Bước / gọi tool | Thời gian | Token |
+|---|---|---|---|---|---|---|---|---|
+| suyo 1.1.1 | malicious / high ✅ | suyo_stealer / stealer ✅ | 1/1 | 1/3 | không có luật hợp lệ | 12 / 10 | 1.128 s | 50.894 |
+| pyaacv 0.1 | malicious / high ✅ | realtek_dropper / dropper ✅ | 1/2 | 1/4 | 0,0 / 0,0 | 10 / 9 | 729 s | 36.880 |
+| aiogram-types-v3 3.0.5 | malicious / high ✅ | aiogram_revshell / reverse_shell ✅ | 1/1 | 2/5 | **1,0 / 0,0** | 9 / 8 | 646 s | 32.807 |
+| **Tổng** | **3/3** (Buổi 6: 2/3) | **3/3** | **3/4**, 0 sai/bịa | **4/12** | 1/3 đạt mục tiêu | | | |
+
+- Tiến bộ: aiogram từ `suspicious` lên `malicious`; lần đầu có luật YARA đạt TPR ≥ 0,9, FPR = 0
+- Còn yếu, nói thẳng trên slide:
+  - ATT&CK 4/12, và 3 trong 4 mã đúng là **T1195.002 do lớp hậu kiểm tự thêm**; mô hình tự nêu đúng 1 mã (T1059.004). Hay bỏ T1059.006, T1027. suyo ghi T1041, đáp án là T1567 (tính Sai)
+  - Luật aiogram chỉ dựa trên 1 IOC (IP:cổng): đạt chỉ tiêu nhưng dễ hỏng khi đổi IP (CLAUDE.md mục 6)
+  - pyaacv: luật TPR 0 vì mô hình viết lại đoạn mã thay vì trích nguyên văn; 1 hành vi "gửi qua webhook" **không có thật** vẫn lọt lớp hậu kiểm (evidence ghi tên tool nhưng trống file/snippet)
+  - suyo: mô tả hành vi vẫn bằng tiếng Trung, luật YARA lỗi regex nên bị loại
 
 ## 9. `ml_classify` và `fuzzy_similarity` (đo trên tập eval, chưa thấy khi train)
 

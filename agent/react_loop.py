@@ -37,6 +37,10 @@ from agent.attack import TECHNIQUES, attack_hints, check_attack
 from agent.llm import LLM, LLMReply
 from agent.memory import PeakMemory, llm_memory
 from tools.common import COMMON_DOMAINS, is_internal_ip_host
+from agent.triage import decisive as triage_decisive
+from agent.yara_post import run_post_yara
+from agent.triage import escalate as triage_escalate
+from agent.triage import triage as run_triage
 from tools.registry import FINAL_ANSWER_TOOL, TOOLS, Registry
 from tools.safe_extract import ExtractionError, Limits, extracted, package_root
 
@@ -58,7 +62,7 @@ def is_placeholder(v: object) -> bool:
 SCANNERS = ("guarddog_scan", "semgrep_scan")
 IOC_NEAR_MATCH = 0.95         # IOC mô hình chép gần trùng một IOC trong output tool thì thay bằng giá trị gốc
 # Thứ tự gợi ý khi mô hình gọi lặp: tra hash (OSV MAL-) trước, rồi quét, rồi các tool phân loại.
-PRIORITY_TOOLS = ("hash_lookup", "guarddog_scan", "semgrep_scan", "fuzzy_similarity", "ml_classify", "yara_generate_test")
+PRIORITY_TOOLS = ("hash_lookup", "guarddog_scan", "semgrep_scan", "fuzzy_similarity", "yara_generate_test")
 DUP_STOP_STREAK = 3           # gọi trùng liên tiếp chừng này lần thì rút ngắn còn 2 bước để trả final_answer
 SCAN_NUDGE_AFTER = 3           # sau bước này mà chưa thử tool quét nào thì nhắc
 RAW_LOG_CHARS = 2000           # lưu nguyên văn phản hồi của mô hình vào log (final_answer, lỗi định dạng)
@@ -282,7 +286,7 @@ TOOL_ALIASES = {
     "alienvault": "hash_lookup", "pypi": "hash_lookup", "malwarebazaar": "hash_lookup", "hash": "hash_lookup",
     "typosquat": "check_typosquat", "decode": "decode_string", "base64": "decode_string",
     "ssdeep": "fuzzy_similarity", "tlsh": "fuzzy_similarity", "fuzzy": "fuzzy_similarity",
-    "ml": "ml_classify", "yara": "yara_generate_test",
+    "yara": "yara_generate_test",
 }
 
 
@@ -442,6 +446,7 @@ class AgentConfig:
     observation_max_lines: int = 40
     prompt_injection_guard: bool = True
     native_tool_calling: bool = False
+    triage: bool = False            # True: chạy read_metadata + triage trước, chỉ mở tool theo mức nghi ngờ
     logs_dir: Path = Path("logs")
     reports_dir: Path = Path("reports")
     temp_root: Path | None = None
@@ -464,6 +469,7 @@ class AgentConfig:
             observation_max_lines=int(a.get("observation_max_lines", 40)),
             prompt_injection_guard=bool(a.get("prompt_injection_guard", True)),
             native_tool_calling=bool(a.get("native_tool_calling", False)),
+            triage=bool(a.get("triage", False)),
             logs_dir=Path(paths.get("logs", "logs")),
             reports_dir=Path(paths.get("reports", "reports")),
             temp_root=Path(tr) if tr else None,
@@ -538,11 +544,31 @@ class ReactAgent:
         guard = self.cfg.prompt_injection_guard
         native = self.cfg.native_tool_calling
         ollama_tools = reg.ollama_tools(include_final=True) if native else None
-        sys_msg = prompts.native_system_prompt() if native else prompts.system_prompt(reg.describe(), unavailable)
+        use_triage = self.cfg.triage and not native and "read_metadata" in reg.names()
+        tri: dict | None = None
+        pre_meta: dict = {}
+        if use_triage:
+            # Bước tĩnh, không tốn token: đọc metadata rồi phân loại sơ bộ để agent chọn tool có chủ đích.
+            t_meta = time.perf_counter()
+            res0 = reg.call("read_metadata", {"path": "."})
+            pre_meta = res0.output if res0.ok and isinstance(res0.output, dict) else {}
+            tri = run_triage(pre_meta, root)
+            self._log(fh, step=0, thought="triage tự động (không dùng LLM)", action="read_metadata",
+                      action_input={"path": "."}, observation_summary=compact(tri, 1500, 30), tokens=0,
+                      ms=int((time.perf_counter() - t_meta) * 1000), tool_ms=res0.ms)
+            sys_msg = prompts.system_prompt(prompts.filter_tools(reg.describe(), tri["allowed_tools"]),
+                                            unavailable, order_rule=prompts.TRIAGE_RULE)
+        else:
+            sys_msg = prompts.native_system_prompt() if native else prompts.system_prompt(reg.describe(), unavailable)
         messages: list[dict] = [
             {"role": "system", "content": sys_msg},
-            {"role": "user", "content": prompts.task_prompt(filename, guard)},
+            {"role": "user", "content": prompts.task_prompt(filename, guard, triage=use_triage)},
         ]
+        if tri is not None:
+            view = {k: tri[k] for k in ("level", "signals", "hot_files", "allowed_tools")}
+            messages[-1]["content"] += "\n" + prompts.triage_observation(
+                compact(pre_meta, self.cfg.observation_max_chars, self.cfg.observation_max_lines),
+                compact(view, 1500, 30), guard)
         if extract_warnings:
             messages[-1]["content"] += "\n" + prompts.observation_prompt(
                 compact({"extract_warnings": extract_warnings[:20]}, 1000, 25), guard)
@@ -561,15 +587,26 @@ class ReactAgent:
         llm_failed = False
         parse_streak = 0
         cache: dict[str, str] = {}
-        facts: dict = {}
+        facts: dict = dict(pre_meta)
         osv_ids: list[str] = []
         hints: list[dict] = []
         seen_iocs: set[str] = set()
+        iocs_in(pre_meta, seen_iocs)
         read_files: set[str] = set()
         yara_runs: list[dict] = []
         final: dict | None = None
 
         max_steps = self.cfg.max_steps      # có thể bị rút ngắn khi mô hình lặp lời gọi cũ
+        if tri is not None:
+            stats["triage_level"] = tri["level"]
+            stats["triage_escalations"] = 0
+            stats["triage_blocked"] = 0
+            stats["tool_calls"] = 1
+            if pre_meta:
+                called_ok.add("read_metadata")
+                attempted.add("read_metadata")
+                cache[json.dumps(["read_metadata", {"path": "."}], sort_keys=True)] = "đã chạy ở bước triage"
+            max_steps = min(max_steps, tri["max_steps"])
         step = 0
         while step < max_steps:
             step += 1
@@ -666,6 +703,13 @@ class ReactAgent:
                           raw=raw_reply[:RAW_LOG_CHARS])
                 break
 
+            if stats.get("early_decision"):
+                # Đã đủ bằng chứng mà mô hình vẫn gọi tool: không chạy, chuyển sang lượt buộc final_answer.
+                self._log(fh, step=step, thought=act["thought"], action=f"{act['action']}_skipped",
+                          action_input=act["action_input"], observation_summary="bỏ qua: đã đủ bằng chứng",
+                          tokens=reply.tokens, ms=int((time.perf_counter() - t0) * 1000))
+                break
+            notice = ""      # lời nhắc của hệ thống về triage: để NGOÀI <data>, trong đó mô hình được dặn không làm theo
             key = json.dumps([act["action"], act["action_input"]], sort_keys=True, ensure_ascii=False, default=str)
             if key not in cache:
                 dup_streak = 0
@@ -673,7 +717,9 @@ class ReactAgent:
                 stats["duplicate_calls"] += 1
                 dup_streak += 1
                 note = "đã gọi tool này với cùng tham số; dùng kết quả cũ hoặc làm bước khác"
-                if dup_streak >= 2:
+                if dup_streak >= 2 and tri is not None:
+                    note = f"bạn đã lặp lại lời gọi cũ {dup_streak} lần liên tiếp; KHÔNG gọi lại, trả final_answer ngay."
+                elif dup_streak >= 2:
                     unused = sorted((t for t in reg.names() if t not in attempted),
                                     key=lambda t: (t not in PRIORITY_TOOLS, PRIORITY_TOOLS.index(t) if t in PRIORITY_TOOLS else 0))
                     note = (f"bạn đã lặp lại lời gọi cũ {dup_streak} lần liên tiếp; KHÔNG gọi lại. "
@@ -685,6 +731,12 @@ class ReactAgent:
                     stats["early_stop"] = True
                     note += " Đã dừng gọi tool vì lặp lại quá nhiều."
                 summary = compact({"note": note}, 500, 5)
+                tool_ms = 0
+            elif tri is not None and act["action"] in reg.names() and act["action"] not in tri["allowed_tools"] \
+                    and act["action"] != "read_metadata":
+                stats["triage_blocked"] += 1
+                summary = compact({"note": f"mức triage hiện tại là {tri['level']}: chưa có dấu hiệu cần {act['action']}. "
+                                           f"Chọn trong {', '.join(tri['allowed_tools'])} hoặc trả final_answer."}, 500, 5)
                 tool_ms = 0
             elif act["action"] == "read_file" and read_file_calls >= self.cfg.max_read_file:
                 stats["read_file_capped"] += 1
@@ -736,8 +788,23 @@ class ReactAgent:
                     stats["tool_errors"] += 1
                 summary = compact(res.output, self.cfg.observation_max_chars, self.cfg.observation_max_lines)
                 cache[key] = summary
-            obs = prompts.observation_prompt(summary, guard)
-            nudge = (step >= SCAN_NUDGE_AFTER and stats["scan_nudges"] == 0 and not attempted & set(SCANNERS)
+                before = set(tri["allowed_tools"]) if tri is not None else set()
+                if tri is not None and res.ok and (new_level := triage_escalate(tri, act["action"], res.output)):
+                    stats["triage_escalations"] += 1
+                    stats["triage_level"] = new_level
+                    max_steps = max(max_steps, min(self.cfg.max_steps, tri["max_steps"]))
+                    opened = [t for t in tri["allowed_tools"] if t not in before]
+                    notice += (f"\n[triage] Dấu hiệu mạnh hơn: nâng mức lên {new_level}, mở thêm tool:\n"
+                               + prompts.filter_tools(reg.describe(), opened))
+                if tri is not None and res.ok and not stats.get("early_decision") \
+                        and (why := triage_decisive(tri, act["action"], res.output)):
+                    # Đủ bằng chứng: chỉ còn MỘT bước cho final_answer, không chạy các tool còn lại.
+                    stats["early_decision"] = why
+                    max_steps = min(max_steps, step + 1)
+                    notice += (f"\n[đủ bằng chứng] {why}. KHÔNG gọi thêm tool: trả final_answer ngay "
+                               "(verdict malicious, behavior/IOC lấy từ các Observation đã có; YARA do hệ thống sinh sau).")
+            obs = prompts.observation_prompt(summary, guard) + notice
+            nudge = (tri is None and step >= SCAN_NUDGE_AFTER and stats["scan_nudges"] == 0 and not attempted & set(SCANNERS)
                      and any(t in reg.names() for t in SCANNERS))
             if used_tc:
                 messages.append({"role": "tool", "content": obs})
@@ -750,7 +817,7 @@ class ReactAgent:
                     obs += "\n" + prompts.scan_nudge_prompt()
                 messages.append({"role": "user", "content": obs})
             self._log(fh, step=step, thought=act["thought"], action=act["action"], action_input=act["action_input"],
-                      observation_summary=summary, tokens=reply.tokens,
+                      observation_summary=summary + notice, tokens=reply.tokens,
                       ms=int((time.perf_counter() - t0) * 1000), tool_ms=tool_ms)
 
         # Hết bước, hoặc Ollama lỗi/timeout giữa chừng (thường do mô hình sinh lặp): thử MỘT lượt
@@ -760,7 +827,16 @@ class ReactAgent:
                 stats["llm_errors"] = stats.get("llm_errors", 0) + 1
             final = self._forced_final(messages, fh, step + 1, stats)
 
-        report = self.finalize(final, called_ok, facts, yara_runs, seen_iocs, read_files, osv_ids, hints)
+        report = self.finalize(final, called_ok, facts, yara_runs, seen_iocs, read_files, osv_ids, hints,
+                               triage_low=tri is not None and tri["level"] == "low")
+        if tri is not None and report.get("verdict", {}).get("label") == "malicious" \
+                and "yara_generate_test" in reg.names() and not yara_runs:
+            t_yara = time.perf_counter()
+            stats["yara_post"] = run_post_yara(reg, report, root, tri)
+            stats["yara_post"]["ms"] = int((time.perf_counter() - t_yara) * 1000)
+            self._log(fh, step=step + 1, thought="sinh YARA sau báo cáo (không dùng LLM)",
+                      action="yara_post", action_input={}, observation_summary=compact(stats["yara_post"], 500, 10),
+                      tokens=0, ms=stats["yara_post"]["ms"])
         report["stats"].update(stats)
         if final is None:
             report["unknowns"].append("agent không trả final_answer trong giới hạn bước")
@@ -850,7 +926,7 @@ class ReactAgent:
     def finalize(cls, final: dict | None, called_ok: set[str], facts: dict,
                  yara_runs: list[dict] | None = None, seen_iocs: set[str] | None = None,
                  read_files: set[str] | None = None, osv_ids: list[str] | None = None,
-                 attack_hints: list[dict] | None = None) -> dict:
+                 attack_hints: list[dict] | None = None, triage_low: bool = False) -> dict:
         """Chuẩn hoá báo cáo theo schema; nhận định không có bằng chứng từ tool đã gọi
         thành công bị chuyển sang `unknowns` (CLAUDE.md mục 5)."""
         r = cls._empty_report()
@@ -872,7 +948,11 @@ class ReactAgent:
             raw_v = json.dumps(f.get("verdict"), ensure_ascii=False, default=str)[:120] if f else "không có báo cáo"
             unknowns.append(f"mô hình không trả verdict hợp lệ ({raw_v}); verdict suspicious/low là giá trị mặc định")
         conf = conf or "low"
-        if label == "benign" and not called_ok & set(SCANNERS) and conf != "low":
+        if label == "benign" and not called_ok & set(SCANNERS) and triage_low and "hash_lookup" in called_ok:
+            # Triage đã quét regex mọi file mã mà gần như không có tín hiệu, OSV/VT cũng đã tra: không cần
+            # scanner, nhưng chưa quét rule thì không được tự tin mức high.
+            conf = "medium" if conf == "high" else conf
+        elif label == "benign" and not called_ok & set(SCANNERS) and conf != "low":
             conf = "low"
             unknowns.append("kết luận benign nhưng guarddog_scan và semgrep_scan đều không chạy thành công; "
                             "mức tin cậy hạ xuống low")

@@ -4,7 +4,7 @@
     python -m scripts.make_train_gt --split reserve --out data/reserve/ground_truth
     python -m scripts.make_train_gt --force                          # ghi đè file đã có
 
-Dùng cho `ml.train` (nhãn = family.behavior_type) và `tools.fuzzy build` (nhãn = family.name). Chỉ đọc
+Dùng cho `tools.fuzzy build` (nhãn = family.name). Chỉ đọc
 CSV (nguồn: OSV + DataDog), KHÔNG mở mẫu. Đáp án đầy đủ (IOC, ATT&CK, hành vi có bằng chứng) cho tập
 `eval` vẫn do nhóm tự lập; vì vậy mặc định không ghi đè file đã có.
 """

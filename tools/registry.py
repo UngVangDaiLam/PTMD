@@ -6,7 +6,7 @@ Registry còn làm hai việc an toàn trước khi gọi tool:
    `_guarddog_bin`, `_timeout_s` chỉ do cấu hình đặt), rồi mới thêm cấu hình.
 2. Ép `path` nằm trong thư mục gói đã giải nén (chặn `../`, đường dẫn tuyệt đối).
 
-Tool cần dữ liệu dựng trước (mô hình ML, chỉ mục fuzzy, bộ mẫu cho YARA) mà chưa có thì bị
+Tool cần dữ liệu dựng trước (chỉ mục fuzzy, bộ mẫu cho YARA) mà chưa có thì bị
 ẩn khỏi prompt của lần chạy đó (`unavailable`). Mô hình vẫn gọi thì nhận thông báo "chưa sẵn
 sàng", không tính là lỗi tool và không phải bằng chứng.
 """
@@ -24,7 +24,6 @@ from tools import (
     guarddog_tool,
     hash_lookup,
     metadata,
-    ml_classify,
     read_file,
     semgrep_tool,
     typosquat,
@@ -43,7 +42,7 @@ class ToolSpec:
 TOOLS: dict[str, ToolSpec] = {
     m.NAME: ToolSpec(m.NAME, m.DESCRIPTION, m.INPUT_SCHEMA, m.run)
     for m in (metadata, typosquat, guarddog_tool, semgrep_tool, read_file, decode_string,
-              hash_lookup, fuzzy, ml_classify, yara_tool)
+              hash_lookup, fuzzy, yara_tool)
 }
 
 
@@ -71,7 +70,6 @@ def tool_config_from(cfg: dict) -> dict[str, dict]:
                         "_vt_rpm": hl.get("virustotal_rpm", 4), "_ttl_days": hl.get("cache_ttl_days", 7),
                         "_offline": bool(hl.get("offline", False))},
         "fuzzy_similarity": {"_index": p(t.get("fuzzy", {}).get("index"), "data/fuzzy_index.json")},
-        "ml_classify": {"_model_path": p(t.get("ml_classify", {}).get("model_path"), "ml/model.joblib")},
         "yara_generate_test": {"_malicious_dir": p(yr.get("malicious_dir"), "data/malicious"),
                                "_benign_dir": p(yr.get("benign_dir"), "data/benign"),
                                "_ground_truth": p((cfg or {}).get("paths", {}).get("ground_truth"),
@@ -89,9 +87,6 @@ def readiness(tool_config: dict[str, dict]) -> dict[str, str]:
     """{tên tool: lý do chưa sẵn sàng}. Chỉ xét tool có cấu hình đường dẫn (lần chạy thật dùng
     tool_config_from nên luôn có); thiếu cấu hình thì coi là sẵn sàng."""
     out: dict[str, str] = {}
-    ml = tool_config.get("ml_classify", {}).get("_model_path")
-    if ml and not Path(ml).is_file():
-        out["ml_classify"] = "chưa có mô hình ML (chạy python -m ml.train)"
     idx = tool_config.get("fuzzy_similarity", {}).get("_index")
     if idx and not fuzzy.load_index(Path(idx)):
         out["fuzzy_similarity"] = "chỉ mục fuzzy trống hoặc chưa dựng (python -m tools.fuzzy build)"
@@ -123,7 +118,6 @@ SHORT_DESCRIPTIONS = {
     "hash_lookup": ("Tra hash/tên gói trên VirusTotal (chỉ hash), OTX, OSV (MAL-), PyPI.",
                     {"name": "tên gói", "version": "phiên bản"}),
     "fuzzy_similarity": ("So ssdeep/TLSH với mẫu độc đã biết họ.", {"path": "'.'"}),
-    "ml_classify": ("Mô hình ML dự đoán loại hành vi; chỉ là nguồn tham khảo.", {"path": "'.'"}),
     "yara_generate_test": ("Biên dịch luật YARA, chạy trên gói, bộ độc, bộ sạch; trả TPR/FPR. "
                            "Tên CMP198_PyPI_<họ>, mục tiêu TPR≥0.9, FPR=0.",
                            {"rule": "toàn văn luật", "family": "họ/loại hành vi (tuỳ chọn)"}),

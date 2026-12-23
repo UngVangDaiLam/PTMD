@@ -296,3 +296,10 @@ def test_run_baseline_refuses_outside_vm(monkeypatch, capsys):
     from eval import run_baseline as rb
     monkeypatch.delenv("CMP198_SANDBOX", raising=False)
     assert rb.main([]) == 3
+
+
+def test_triage_flag_overrides_config(tmp_path):
+    for flag, want in (("on", True), ("off", False), (None, True)):
+        _, acfg, _ = rv.build_agent({"agent": {"triage": True}}, tmp_path, mock=True, model=None, no_guard=False,
+                                    max_steps=None, triage=flag)
+        assert acfg.triage is want

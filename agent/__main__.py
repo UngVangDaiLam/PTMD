@@ -31,6 +31,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--max-steps", type=int)
     p.add_argument("--no-guard", action="store_true", help="tắt lớp bọc <data> (chỉ dùng cho thí nghiệm so sánh)")
     p.add_argument("--native-tools", action="store_true", help="dùng tool calling gốc của Ollama thay vì tự parse JSON")
+    p.add_argument("--triage", choices=("on", "off"),
+                   help="ghi đè agent.triage: on = triage rồi chọn tool, off = luồng tuần tự cũ")
     args = parser.parse_args(argv)
 
     try:
@@ -56,6 +58,8 @@ def main(argv: list[str] | None = None) -> int:
         acfg.prompt_injection_guard = False
     if args.native_tools:
         acfg.native_tool_calling = True
+    if args.triage:
+        acfg.triage = args.triage == "on"
 
     result = ReactAgent(OllamaClient.from_config(cfg), acfg).analyze(args.package)
     r = result.report

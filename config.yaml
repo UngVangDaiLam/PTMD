@@ -19,6 +19,7 @@ agent:
   observation_max_lines: 40
   prompt_injection_guard: true   # bọc dữ liệu mẫu trong <data>...</data>
   native_tool_calling: false     # false = tự parse JSON; true = tool calling gốc của Ollama
+  triage: true                   # true = read_metadata + triage tĩnh trước, chỉ mở tool theo mức nghi ngờ; false = luồng tuần tự cũ (để so sánh)
 
 extract:
   temp_root: null                # null = thư mục tạm hệ thống
@@ -43,8 +44,6 @@ tools:
     offline: false               # true = chỉ dùng cache, không gọi mạng
   fuzzy:
     index: data/fuzzy_index.json # dựng bằng: python -m tools.fuzzy build
-  ml_classify:
-    model_path: ml/model.joblib  # huấn luyện bằng: python -m ml.train
   yara:
     malicious_dir: data/malicious
     benign_dir: data/benign

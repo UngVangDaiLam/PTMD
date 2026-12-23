@@ -1,6 +1,6 @@
 # CMP198: Agent ReAct phân tích gói PyPI độc hại
 
-Agent chạy local (Ollama, `qwen2.5:7b`) điều phối GuardDog, Semgrep, tra hash, fuzzy hash, mô hình học máy và YARA để phân tích một gói PyPI (`.tar.gz` / `.whl`). Chi tiết đề tài, ràng buộc và kiến trúc: xem [CLAUDE.md](CLAUDE.md).
+Agent chạy local (Ollama, `qwen2.5:7b`) điều phối GuardDog, Semgrep, tra hash, fuzzy hash và YARA để phân tích một gói PyPI (`.tar.gz` / `.whl`). Chi tiết đề tài, ràng buộc và kiến trúc: xem [CLAUDE.md](CLAUDE.md).
 
 > **An toàn:** chỉ chạy trong máy ảo cô lập. Không cài, import hay chạy mã của mẫu. Không gửi file mẫu lên dịch vụ đám mây; VirusTotal chỉ tra bằng SHA-256.
 
@@ -128,7 +128,6 @@ Chuẩn bị dữ liệu cho các tool (chạy trong VM, sau khi có `data/malic
 ```bash
 python -m tools.typosquat refresh --top 5000         # cập nhật danh sách gói phổ biến (chỉ tải danh sách tên)
 python -m tools.fuzzy build --password infected      # chỉ mục ssdeep/TLSH của mẫu độc đã biết họ
-python -m ml.train --password infected               # huấn luyện TF-IDF + Random Forest, in cross-validation
 ```
 
 Mẫu DataDog là zip có mật khẩu: đặt `extract.sample_zip_password: infected` trong `config.yaml`.
@@ -145,7 +144,6 @@ Mẫu DataDog là zip có mật khẩu: đặt `extract.sample_zip_password: inf
 | `decode_string` | giải base64/hex/zlib/rot13… nhiều lớp, không bao giờ chạy kết quả |
 | `hash_lookup` | SHA-256; VirusTotal (chỉ hash), MalwareBazaar, OTX, OSV, PyPI (gói đã bị gỡ chưa); cache + 4 req/phút |
 | `fuzzy_similarity` | ssdeep + TLSH so với chỉ mục mẫu đã biết họ |
-| `ml_classify` | TF-IDF + Random Forest dự đoán loại hành vi |
 | `yara_generate_test` | biên dịch luật YARA, chạy trên bộ độc và bộ sạch, trả TPR/FPR |
 
 ## Cấu trúc
@@ -155,7 +153,6 @@ Mẫu DataDog là zip có mật khẩu: đặt `extract.sample_zip_password: inf
 | `agent/` | vòng ReAct, prompt, client Ollama, xuất báo cáo |
 | `tools/` | các tool trong allowlist, `safe_extract.py` |
 | `rules/semgrep/` | rule Semgrep tự viết |
-| `ml/` | trích đặc trưng, huấn luyện mô hình phân loại |
 | `data/` | mẫu (không commit `malicious/`, `injection/`) và `ground_truth/` |
 | `eval/` | chạy đánh giá, tính chỉ số |
 | `logs/` | nhật ký ReAct `.jsonl` |

@@ -1,4 +1,4 @@
-# Bộ gói SẠCH "giống độc" cho TẬP TRAIN (ml.train, chỉ mục fuzzy), KHÁC hẳn 25 gói ở data/benign_list.txt
+# Bộ gói SẠCH "giống độc" cho TẬP TRAIN (đo báo nhầm của triage), KHÁC hẳn 25 gói ở data/benign_list.txt
 # (bộ đó dùng để chấm agent, không được lẫn vào train).
 # Cùng tiêu chí CLAUDE.md mục 7: gói có hành vi giống mã độc (HTTP, webhook, tải file, đọc biến môi trường,
 # đọc cookie/credential, subprocess, pty, chụp màn hình, bắt phím, setup.py tuỳ biến) nhưng hợp lệ.

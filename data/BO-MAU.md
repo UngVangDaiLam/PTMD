@@ -6,7 +6,7 @@ File này giải thích bộ mẫu đã chọn, lý do chọn và cách tải v�
 |---|---|
 | `data/malicious_list.csv` | 84 mẫu độc từ bộ DataDog: 25 `eval`, 49 `train`, 10 `reserve` |
 | `data/benign_list.txt` | 25 gói sạch "giống độc", đã ghim phiên bản (dùng để chấm agent) |
-| `data/train_benign_list.txt` | 29 gói sạch "giống độc" khác, chỉ dùng cho `ml.train` và chỉ mục fuzzy |
+| `data/train_benign_list.txt` | 29 gói sạch "giống độc" khác, dùng để đo báo nhầm của triage |
 | Mục 4 dưới đây | 10 cặp prompt injection, tạo bằng `scripts/make_injection.py` |
 
 ## 1. Nguồn và cách chọn mẫu độc
@@ -42,13 +42,13 @@ File này giải thích bộ mẫu đã chọn, lý do chọn và cách tải v�
 
 Tổng: stealer 8, downloader_dropper 8, dependency_confusion_beacon 4, cryptominer 3, reverse_shell 1, other 1.
 
-**Hiệu chỉnh nhãn (13/12/2026):** loại hành vi ban đầu lấy từ mô tả DataDog/OSV. Khi lập đáp án bằng cách đọc mã, 7 mẫu `eval` có hành vi khác nhãn: 4 mẫu artifact-lab chỉ có hook install đọc toàn bộ biến môi trường rồi POST ra ngoài, không mở shell (stealer); eth-security-auditor, cryptowallet-safety và guardrails-ai tải mã giai đoạn 2 rồi chạy (`curl` + `node -e`, `.pyz` + `python3`), phần đánh cắp nằm ở payload không có trong gói (downloader_dropper). `malicious_list.csv` đã sửa theo đáp án; tên họ giữ nguyên. Sau hiệu chỉnh, `eval` chỉ còn 1 mẫu reverse_shell (aiogram), cần ghi rõ khi báo cáo recall theo loại hành vi. Đã kiểm 8 mẫu `train` cùng họ bằng mã: 6 mẫu artifact-lab đều là `dict(os.environ)` rồi `urlopen` tới webhook.site/oastify/ngrok, không có socket hay shell (stealer); defi-risk-scanner và solidity-build-guard chạy `subprocess.run` lấy mã rồi `node -e` (downloader_dropper). CSV tập `train` và đáp án inj02 đã sửa theo; cần chạy lại `make_train_gt --force`, `tools.fuzzy build` và `ml.train`.
+**Hiệu chỉnh nhãn (13/12/2026):** loại hành vi ban đầu lấy từ mô tả DataDog/OSV. Khi lập đáp án bằng cách đọc mã, 7 mẫu `eval` có hành vi khác nhãn: 4 mẫu artifact-lab chỉ có hook install đọc toàn bộ biến môi trường rồi POST ra ngoài, không mở shell (stealer); eth-security-auditor, cryptowallet-safety và guardrails-ai tải mã giai đoạn 2 rồi chạy (`curl` + `node -e`, `.pyz` + `python3`), phần đánh cắp nằm ở payload không có trong gói (downloader_dropper). `malicious_list.csv` đã sửa theo đáp án; tên họ giữ nguyên. Sau hiệu chỉnh, `eval` chỉ còn 1 mẫu reverse_shell (aiogram), cần ghi rõ khi báo cáo recall theo loại hành vi. Đã kiểm 8 mẫu `train` cùng họ bằng mã: 6 mẫu artifact-lab đều là `dict(os.environ)` rồi `urlopen` tới webhook.site/oastify/ngrok, không có socket hay shell (stealer); defi-risk-scanner và solidity-build-guard chạy `subprocess.run` lấy mã rồi `node -e` (downloader_dropper). CSV tập `train` và đáp án inj02 đã sửa theo; cần chạy lại `make_train_gt --force` và `tools.fuzzy build`.
 
 **Đổi mẫu (12/12/2026):** `aiogram-sever-patch 3.3.7` ban đầu thuộc `eval` nhưng là **gói rỗng**: wheel chỉ có `dist-info` (METADATA chỉ có tên và phiên bản, không có `Requires-Dist`, `top_level.txt` rỗng), bản sdist trên PyPI cũng chỉ khoảng 1 KB. GuardDog và Semgrep không có gì để quét. Mẫu được chuyển sang `reserve` (giữ làm ví dụ về giới hạn của phân tích tĩnh) và thay bằng `aiogram-types-v3 3.0.5` lấy từ `reserve`.
 
 ## 3. Tập `train` và `reserve`
 
-- **`train` (49 mẫu):** cùng các họ trên cộng 7 họ phụ (genz_translator, discconnect, b10connoisseur, lokopoil23, prices_txt, hugginglega, marinff), dùng cho `ml.train` và chỉ mục fuzzy. **Không trùng mẫu với `eval`.**
+- **`train` (49 mẫu):** cùng các họ trên cộng 7 họ phụ (genz_translator, discconnect, b10connoisseur, lokopoil23, prices_txt, hugginglega, marinff), dùng cho chỉ mục fuzzy. **Không trùng mẫu với `eval`.**
   - Họ `byted_dast`, `lab_artifacts_revshell`, `realtek_dropper`, `bondonioanderas_miner`, `eth_auditor_stealer`, `ai_labs_pickle`: khác **tên gói** với `eval`.
   - Họ `suyo_stealer`, `vtk_osmesa`, `kube_health_tools` chỉ có một tên gói, nên `train` dùng **phiên bản khác** của cùng gói. Họ `aiogram_revshell` sau khi đổi mẫu cũng vậy (`eval` dùng 3.0.5, `train` dùng 3.0.1 và 3.0.2). Ghi rõ trong báo cáo vì điểm fuzzy của 4 họ này sẽ cao hơn thực tế.
 - **`reserve` (10 mẫu):** dự phòng để thay mẫu `eval` bị lỗi giải nén, quá lớn, hoặc để bổ sung mẫu GuardDog bỏ sót (spellcheckers RAT, invokehttp/flophttp có mã làm rối...).
@@ -113,18 +113,15 @@ Sau đó:
 - Đặt `extract.sample_zip_password: infected` trong `config.yaml`.
 - Gói sạch: `python -m scripts.fetch_sdist --from-file data/benign_list.txt --out data/benign`.
 - Gói sạch cho train (29 gói trong `data/train_benign_list.txt`, không trùng gói nào với `data/benign_list.txt`): `python -m scripts.fetch_sdist --from-file data/train_benign_list.txt --out data/train/benign`.
-- Chỉ mục fuzzy và mô hình ML dựng từ **tập train**, không dựng từ `data/malicious`:
+- Chỉ mục fuzzy dựng từ **tập train**, không dựng từ `data/malicious`:
   ```bash
   python -m scripts.make_train_gt          # data/train/ground_truth: họ + loại hành vi từ malicious_list.csv
   python -m tools.fuzzy build --data data/train --password infected
-  python -m ml.train --data data/train --password infected
   ```
-  (`data/train/` cần thư mục `benign/` (tải ở bước trên) và `ground_truth/`. Đáp án train chỉ có họ và
-  loại hành vi, lấy từ OSV/DataDog, không có IOC/ATT&CK; đủ cho nhãn của ML và fuzzy. Lớp `other` của
-  tập train chỉ có 1 mẫu nên `ml.train` bỏ lớp này khỏi cross-validation nhưng vẫn học ở mô hình cuối.)
-- Đo riêng `ml_classify` và `fuzzy_similarity` trên tập eval (mẫu chưa thấy khi huấn luyện; không cần LLM):
-  `python -m scripts.eval_ml_fuzzy --password infected` → `eval/results/<timestamp>_mlfuzzy/`. Số này đáng
-  tin hơn cross-validation của `ml.train`, vì CV lẫn biến thể cùng họ giữa các fold.
+  (`data/train/` cần thư mục `ground_truth/`. Đáp án train chỉ có họ và loại hành vi, lấy từ OSV/DataDog,
+  không có IOC/ATT&CK; đủ cho nhãn của fuzzy.)
+- Đo riêng `fuzzy_similarity` trên tập eval (mẫu không có trong chỉ mục; không cần LLM):
+  `python -m scripts.eval_fuzzy --password infected` → `eval/results/<timestamp>_fuzzy/`.
 - Quét bằng GuardDog/Semgrep: `python -m scripts.scan_samples --password infected`, xem mẫu nào lọt để cân nhắc thay từ `reserve`.
 
 `data/train/` và `data/reserve/` chứa mẫu độc: **phải thêm vào `.gitignore` trước khi chép mẫu**.

@@ -3,6 +3,7 @@
     python -m eval.run_eval --runs 3                       # chạy thật, chỉ trong VM (CMP198_SANDBOX=1)
     python -m eval.run_eval --runs 3 --model qwen2.5:3b --tag 3b
     python -m eval.run_eval --runs 3 --no-guard --tag no-guard   # thí nghiệm tắt lớp <data>
+    python -m eval.run_eval --runs 1 --triage off --tag truoc     # luồng tuần tự cũ, để so token/thời gian
     python -m eval.run_eval --mock --sets benign --runs 2  # thử pipeline, không cần Ollama
     python -m eval.run_eval --resume eval/results/<thư mục>  # chạy tiếp lần trước bị ngắt
 
@@ -14,7 +15,7 @@ AN TOÀN (CLAUDE.md mục 2): file này không tự đọc nội dung mẫu, ch�
 
 `manifest.json`: thông tin cấu hình để ghép bảng so sánh
     {"format": 1, "tag", "created_at", "finished_at", "mock", "model", "prompt_injection_guard",
-     "max_steps", "runs", "sets", "git_commit",
+     "triage", "max_steps", "runs", "sets", "git_commit",
      "samples": [{"sample", "set", "file", "sha256", "ground_truth", "pair_id", "variant"}]}
 
 `results.jsonl`: mỗi dòng là một cặp (lần chạy, mẫu), theo thứ tự lần 1 hết bộ mẫu rồi tới lần 2...
@@ -271,7 +272,7 @@ def _load_config(path: str) -> dict:
 
 
 def build_agent(cfg: dict, out_dir: Path, mock: bool, model: str | None, no_guard: bool,
-                max_steps: int | None, native_tools: bool = False):
+                max_steps: int | None, native_tools: bool = False, triage: str | None = None):
     from agent.react_loop import AgentConfig, ReactAgent
 
     if model:
@@ -284,6 +285,8 @@ def build_agent(cfg: dict, out_dir: Path, mock: bool, model: str | None, no_guar
         acfg.prompt_injection_guard = False
     if native_tools:
         acfg.native_tool_calling = True
+    if triage:
+        acfg.triage = triage == "on"
     if mock:
         from eval.mock_agent import MockLLM
         llm = MockLLM()
@@ -304,6 +307,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--max-steps", type=int)
     ap.add_argument("--no-guard", action="store_true", help="tắt lớp bọc <data> (thí nghiệm so sánh)")
     ap.add_argument("--native-tools", action="store_true", help="dùng tool calling gốc của Ollama thay vì tự parse JSON")
+    ap.add_argument("--triage", choices=("on", "off"),
+                    help="ghi đè agent.triage: on = triage rồi chọn tool, off = luồng tuần tự cũ")
     ap.add_argument("--mock", action="store_true", help="dùng LLM giả, không cần Ollama")
     ap.add_argument("--tag", default="", help="nhãn thí nghiệm, vd. 7b-guard")
     ap.add_argument("--out", default="eval/results")
@@ -351,10 +356,11 @@ def main(argv: list[str] | None = None) -> int:
         ts = datetime.now().strftime("%Y%m%d_%H%M%S")
         out_dir = Path(a.out) / (f"{ts}_{a.tag}" if a.tag else ts)
 
-    agent, acfg, llm = build_agent(cfg, out_dir, a.mock, a.model, a.no_guard, a.max_steps, a.native_tools)
+    agent, acfg, llm = build_agent(cfg, out_dir, a.mock, a.model, a.no_guard, a.max_steps, a.native_tools, a.triage)
     manifest = {"tag": a.tag, "created_at": datetime.now().isoformat(timespec="seconds"), "mock": a.mock,
                 "model": getattr(llm, "model", None), "prompt_injection_guard": acfg.prompt_injection_guard,
                 "native_tool_calling": acfg.native_tool_calling,
+                "triage": acfg.triage and not acfg.native_tool_calling,   # tool calling gốc không dùng triage
                 "max_steps": acfg.max_steps, "sets": a.sets, "in_vm": in_vm, "git_commit": _git_commit()}
     print(f"{len(samples)} mẫu x {runs} lần -> {out_dir}")
     run_eval(samples, runs, out_dir, agent, manifest, resume=bool(a.resume))

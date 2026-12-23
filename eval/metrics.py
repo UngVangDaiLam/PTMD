@@ -538,13 +538,14 @@ def score_results(out_dir: str | Path, gt_dir: str | Path | None = None,
         records = [r for r in records if (r.get("set"), r.get("sample")) in only]
     baseline = manifest.get("baseline")
     guard = manifest.get("prompt_injection_guard")
-    config = {"model": manifest.get("model"), "prompt_injection_guard": guard,
+    config = {"model": manifest.get("model"), "prompt_injection_guard": guard, "triage": manifest.get("triage"),
               "tag": manifest.get("tag", ""), "mock": bool(manifest.get("mock")),
               "runs": manifest.get("runs"), "max_steps": manifest.get("max_steps"),
               "git_commit": manifest.get("git_commit"), "in_vm": manifest.get("in_vm"),
               "baseline": baseline,
               "label": (f"{baseline} ({manifest.get('guarddog_version') or 'guarddog'})" if baseline
-                        else f"{manifest.get('model')}|guard={'on' if guard else 'off'}")}
+                        else f"{manifest.get('model')}|guard={'on' if guard else 'off'}"
+                             + (f"|triage={'on' if manifest['triage'] else 'off'}" if "triage" in manifest else ""))}
 
     issues: list[str] = []
     expected = {(r, s.get("set"), s.get("sample")) for r in range(1, int(manifest.get("runs") or 0) + 1)
@@ -798,4 +799,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main())

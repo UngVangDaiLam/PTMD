@@ -16,10 +16,6 @@ py-tlsh>=4.7
 # Typosquat
 rapidfuzz>=3.9
 
-# Học máy
-scikit-learn>=1.5
-joblib>=1.4
-
 # YARA
 yara-python>=4.5
 

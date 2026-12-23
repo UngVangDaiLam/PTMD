@@ -50,7 +50,7 @@ gói PyPI ──► [Giải nén an toàn] ──► thư mục tạm
                           └───────────┬───────────┘
                                       │ gọi tool (allowlist)
         ┌──────────┬──────────┬───────┴──┬──────────┬──────────┬──────────┐
-     metadata  guarddog   semgrep    hash/VT    fuzzy hash   ml_model    yara
+     metadata  guarddog   semgrep    hash/VT    fuzzy hash   yara
                                       │
                           ┌───────────▼───────────┐
                           │ Báo cáo JSON + Markdown │
@@ -85,12 +85,13 @@ gói PyPI ──► [Giải nén an toàn] ──► thư mục tạm
 | `decode_string` | Giải base64/hex/zlib/rot13 một chuỗi | Không bao giờ thực thi kết quả |
 | `hash_lookup` | SHA-256 của gói và từng file; tra VirusTotal (API v3, chỉ hash), AlienVault OTX (chỉ hash), OSV (`api.osv.dev`, mã `MAL-`), PyPI JSON API (gói còn hay đã bị gỡ); MalwareBazaar tuỳ chọn | Cache kết quả, ghi ngày tra. Tôn trọng giới hạn 4 req/phút của VT free. Lấy key: `docs/HUONG-DAN-API-KEY.md` |
 | `fuzzy_similarity` | ssdeep / TLSH của file mã chính, so với mẫu đã biết họ | Gom biến thể cùng họ |
-| `ml_classify` | Mô hình học máy (TF-IDF trên token mã + Random Forest) dự đoán loại hành vi | Đúng hướng "mô hình phân loại là 1 công cụ của agent" |
 | `yara_generate_test` | Agent đề xuất luật → biên dịch → chạy trên bộ độc và bộ sạch → trả TPR/FPR | Luật lỗi cú pháp thì trả lỗi để agent sửa |
+
+Random Forest (`ml_classify`) đã bỏ hẳn khỏi dự án ngày 23/12/2026 vì trùng vai trò với LLM, không dùng cả khi đánh giá.
 
 ## 4. Phân loại họ / loại hành vi
 
-- Kết luận họ dựa trên **đồng thuận nhiều nguồn**: nhãn VirusTotal gom bằng AVClass, OSV, độ giống ssdeep/TLSH, hành vi quan sát được, dự đoán của `ml_classify`. Luôn ghi mức tin cậy (cao / trung bình / thấp) và nguồn.
+- Kết luận họ dựa trên **đồng thuận nhiều nguồn**: nhãn VirusTotal gom bằng AVClass, OSV, độ giống ssdeep/TLSH, hành vi quan sát được. Luôn ghi mức tin cậy (cao / trung bình / thấp) và nguồn.
 - Nhãn họ của AlienVault OTX do cộng đồng gắn, rất nhiễu: chỉ tính khi trùng với nguồn khác, không bao giờ là nguồn duy nhất.
 - Bằng chứng mạnh cho verdict: OSV có mã `MAL-` cho đúng tên gói; gói không còn trên PyPI (`pypi.on_pypi = false`) là tín hiệu hỗ trợ (cũng có thể do gói chưa từng tồn tại), cần kết hợp với hành vi trong mã.
 - VirusTotal 0 engine báo **không có nghĩa là sạch**, chỉ là chưa có dữ liệu.
@@ -176,10 +177,8 @@ Kèm bảng **agent nói / thực tế / đúng-sai** cho từng nhận định.
 │   ├── semgrep_tool.py
 │   ├── hash_lookup.py       # VT + OTX (hash only), OSV, PyPI, MalwareBazaar tuỳ chọn, có cache
 │   ├── fuzzy.py
-│   ├── ml_classify.py
 │   └── yara_tool.py
 ├── rules/semgrep/           # rule Semgrep tự viết
-├── ml/                      # trích đặc trưng + huấn luyện mô hình phân loại
 ├── data/                    # KHÔNG commit mẫu độc (đưa vào .gitignore)
 │   ├── malicious/  benign/  injection/
 │   └── ground_truth/
@@ -205,7 +204,7 @@ Kèm bảng **agent nói / thực tế / đúng-sai** cho từng nhận định.
 | 1 | Môi trường VM, Ollama, bộ mẫu + đáp án; `safe_extract`, `read_metadata`, `guarddog_tool`; vòng ReAct gọi được ≥ 2 tool | Buổi 4: agent gọi được ≥ 2 công cụ |
 | 2 | Semgrep + rule tự viết, typosquat, `read_file`, `decode_string`; schema báo cáo | |
 | 3 | `hash_lookup` (VT/OTX/OSV/PyPI), fuzzy hash, phân loại họ; chạy ≥ 3 mẫu có nhật ký | Buổi 6: chạy ≥ 3 mẫu, có nhật ký |
-| 4 | `ml_classify`, `yara_generate_test`, lớp chống prompt injection, `run_eval` + `metrics` | |
+| 4 | `yara_generate_test`, lớp chống prompt injection, `run_eval` + `metrics` | |
 | 5 | Chạy đánh giá 3 lần, so sánh phương án, báo cáo, slide, video demo, dọn GitHub | Buổi 8: hoàn chỉnh + bảng đánh giá; Báo cáo: demo + vấn đáp |
 
 **Nộp:** báo cáo, slide, video demo, mã nguồn GitHub, nhật ký chạy agent. Báo cáo phải ghi rõ phần nào AI hỗ trợ, mô hình gì, prompt gì.
@@ -214,7 +213,7 @@ Kèm bảng **agent nói / thực tế / đúng-sai** cho từng nhận định.
 
 - **Thành viên A:** vòng ReAct, prompt, client Ollama, xuất báo cáo.
 - **Thành viên B:** các tool (GuardDog, Semgrep, hash/VT/OTX/OSV, fuzzy hash, YARA), rule Semgrep.
-- **Thành viên C:** dữ liệu và đáp án, mô hình học máy, bộ thử prompt injection, script đánh giá.
+- **Thành viên C:** dữ liệu và đáp án, bộ thử prompt injection, script đánh giá.
 
 ## 13. Việc Claude Code có thể làm trước
 

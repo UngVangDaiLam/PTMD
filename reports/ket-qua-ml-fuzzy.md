@@ -1,5 +1,7 @@
 # Kết quả `ml_classify` và `fuzzy_similarity` (13/12/2026)
 
+> **Cập nhật 23/12/2026:** nhóm đã bỏ hẳn Random Forest (`ml_classify`), kể cả làm mốc so sánh. Các số ML dưới đây chỉ là hồ sơ cũ, không đưa vào báo cáo cuối; lệnh `ml.train` và `eval_ml_fuzzy` không còn. Phần Fuzzy vẫn dùng (`scripts/eval_fuzzy.py`).
+
 Chạy trong VM, không dùng LLM. Mô hình và chỉ mục fuzzy dựng từ `data/train` (49 mẫu độc + 29 gói sạch),
 đo trên `data/malicious` (25 mẫu độc eval) + `data/benign` (25 gói sạch eval), là các mẫu chưa thấy khi huấn luyện.
 Kết quả gốc trong VM: `eval/results/20261212_124728_mlfuzzy/mlfuzzy.md`.

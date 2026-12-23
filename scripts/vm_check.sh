@@ -17,7 +17,7 @@ echo "== Python"
 ver=$($PY -c 'import sys;print("%d.%d"%sys.version_info[:2])' 2>/dev/null)
 if $PY -c 'import sys;sys.exit(sys.version_info<(3,12))' 2>/dev/null; then ok "python $ver"; else fail "cần Python >= 3.12 (đang là ${ver:-không có})"; fi
 if [ -n "$VIRTUAL_ENV" ]; then ok "đang trong venv: $VIRTUAL_ENV"; else warn "chưa activate venv (source .venv/bin/activate)"; fi
-for m in yaml requests dotenv psutil sklearn joblib yara ppdeep tlsh pytest; do
+for m in yaml requests dotenv psutil yara ppdeep tlsh pytest; do
   if $PY -c "import $m" 2>/dev/null; then ok "import $m"; else fail "thiếu thư viện $m (pip install -r requirements.txt)"; fi
 done
 
@@ -75,7 +75,6 @@ for d in malicious benign injection ground_truth; do
   echo "  data/$d: $n mục"
 done
 [ -f data/fuzzy_index.json ] && ok "đã có data/fuzzy_index.json" || warn "chưa dựng chỉ mục fuzzy (python -m tools.fuzzy build)"
-[ -f ml/model.joblib ] && ok "đã có ml/model.joblib" || warn "chưa huấn luyện ml_classify (python -m ml.train)"
 
 echo "== Git"
 echo "  user.name = $(git config user.name)"

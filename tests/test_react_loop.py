@@ -159,8 +159,7 @@ def test_guarddog_missing_binary(tmp_path, monkeypatch):
 def test_registry_allowlist_and_path_escape(tmp_path):
     reg = Registry(root=tmp_path)
     assert set(reg.names()) == {"read_metadata", "check_typosquat", "guarddog_scan", "semgrep_scan", "read_file",
-                                "decode_string", "hash_lookup", "fuzzy_similarity", "ml_classify",
-                                "yara_generate_test"}
+                                "decode_string", "hash_lookup", "fuzzy_similarity", "yara_generate_test"}
     r = reg.call("shell", {"cmd": "rm -rf /"})
     assert not r.ok and "allowlist" in r.output["error"]
     for bad in ("../", "../../etc", str(tmp_path.parent)):
@@ -427,19 +426,17 @@ def _not_ready_config(tmp_path: Path) -> dict:
     (tmp_path / "mal").mkdir()
     (tmp_path / "ben").mkdir()
     (tmp_path / "idx.json").write_text('{"entries": []}', encoding="utf-8")
-    return {"ml_classify": {"_model_path": str(tmp_path / "khong-co.joblib")},
-            "fuzzy_similarity": {"_index": str(tmp_path / "idx.json")},
+    return {"fuzzy_similarity": {"_index": str(tmp_path / "idx.json")},
             "yara_generate_test": {"_malicious_dir": str(tmp_path / "mal"), "_benign_dir": str(tmp_path / "ben")}}
 
 
 def test_registry_hides_unready_tools(tmp_path):
     reg = Registry(root=tmp_path, tool_config=_not_ready_config(tmp_path))
-    assert {"ml_classify", "fuzzy_similarity"} <= set(reg.unavailable)
-    assert "yara_generate_test" in reg.unavailable
+    assert {"fuzzy_similarity", "yara_generate_test"} <= set(reg.unavailable)
     desc = reg.describe()
-    assert "- ml_classify:" not in desc and "- read_metadata:" in desc
-    assert "ml_classify" not in reg.names()
-    res = reg.call("ml_classify", {})
+    assert "- fuzzy_similarity:" not in desc and "- read_metadata:" in desc
+    assert "fuzzy_similarity" not in reg.names()
+    res = reg.call("fuzzy_similarity", {})
     assert not res.ok and "KHÔNG phải bằng chứng" in res.output["unavailable"]
 
 
@@ -451,18 +448,18 @@ def test_loop_reports_unavailable_tools(tmp_path, cfg):
     cfg.tool_config = _not_ready_config(tmp_path)
     arc = make_sdist(tmp_path, tmp_path / "EXECUTED")
     llm = ScriptedLLM([
-        {"thought": "thử ML", "action": "ml_classify", "action_input": {}},
+        {"thought": "thử fuzzy", "action": "fuzzy_similarity", "action_input": {}},
         {"thought": "xong", "action": "final_answer", "action_input": {
             "verdict": {"label": "benign", "confidence": "medium"},
             "family": {"name": "unknown", "behavior_type": "none", "confidence": "low", "sources": ["unknown"]},
             "yara_rule": "unknown"}},
     ])
     r = ReactAgent(llm, cfg, registry_factory=fake_registry).analyze(arc).report
-    assert "ml_classify" in r["stats"]["tools_unavailable"]
+    assert "fuzzy_similarity" in r["stats"]["tools_unavailable"]
     assert r["stats"]["unavailable_calls"] == 1
     assert r["stats"]["tool_calls"] == 0 and r["stats"]["tool_errors"] == 0
     system = llm.seen[0][0]["content"]
-    assert "Không dùng được trong lần chạy này" in system and "- ml_classify:" not in system
+    assert "Không dùng được trong lần chạy này" in system and "- fuzzy_similarity:" not in system
     # ô "unknown" coi như trống: không có cảnh báo YARA vô nghĩa, family rỗng
     assert r["family"] == {"name": "", "behavior_type": "", "confidence": "", "sources": []}
     assert not any("YARA" in u for u in r["unknowns"])

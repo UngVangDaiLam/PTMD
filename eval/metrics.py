@@ -494,6 +494,17 @@ def _resolve(p: str | None, out_dir: Path, sub: str) -> Path | None:
     return next((c for c in cands if c.is_file()), None)
 
 
+def _yara_compare(yara: list[dict]) -> dict:
+    """So luật đầy đủ (IOC + mã) với luật chỉ có IOC, trên cùng các báo cáo có cả hai số."""
+    both = [y for y in yara if y["ioc_only"].get("tpr") is not None and y["tpr"] is not None]
+    return {name: {k: _mean([get(y).get(k) for y in both]) for k in ("tpr", "tpr_other", "fpr")}
+            for name, get in (("full", lambda y: y), ("ioc_only", lambda y: y["ioc_only"]))}
+
+
+def _na(m: dict) -> str:
+    return "N/A" if m["mean"] is None else f"{m['mean']} (n={m['n']})"
+
+
 def _mean(values: list) -> dict:
     vals = [v for v in values if isinstance(v, (int, float)) and not isinstance(v, bool)]
     return {"mean": round(sum(vals) / len(vals), 2) if vals else None, "n": len(vals)}
@@ -545,7 +556,8 @@ def score_results(out_dir: str | Path, gt_dir: str | Path | None = None,
               "baseline": baseline,
               "label": (f"{baseline} ({manifest.get('guarddog_version') or 'guarddog'})" if baseline
                         else f"{manifest.get('model')}|guard={'on' if guard else 'off'}"
-                             + (f"|triage={'on' if manifest['triage'] else 'off'}" if "triage" in manifest else ""))}
+                             + (f"|triage={'on' if manifest['triage'] else 'off'}" if "triage" in manifest else "")
+                             + ("|osv=off" if manifest.get("osv") is False else ""))}
 
     issues: list[str] = []
     expected = {(r, s.get("set"), s.get("sample")) for r in range(1, int(manifest.get("runs") or 0) + 1)
@@ -612,7 +624,9 @@ def score_results(out_dir: str | Path, gt_dir: str | Path | None = None,
         unavailable.add(tuple(sorted(st.get("tools_unavailable") or [])))
         yt = report.get("yara_test") or {}
         if yt.get("tpr") is not None or yt.get("fpr") is not None:
-            yara.append({**base, "tpr": yt.get("tpr"), "fpr": yt.get("fpr")})
+            yp = st.get("yara_post") if isinstance(st.get("yara_post"), dict) else {}
+            yara.append({**base, "tpr": yt.get("tpr"), "fpr": yt.get("fpr"), "tpr_other": yp.get("tpr_other"),
+                         "tuned_on": yp.get("tuned_on"), "ioc_only": yp.get("ioc_only") or {}})
 
     review_applied = 0
     if review:
@@ -642,8 +656,12 @@ def score_results(out_dir: str | Path, gt_dir: str | Path | None = None,
         "efficiency": {k: _mean(v) for k, v in stats_vals.items()},
         "yara": {"reports_with_rule": len(yara), "meets_target": len(good_yara),
                  "mean_tpr": _mean([y["tpr"] for y in yara]), "mean_fpr": _mean([y["fpr"] for y in yara]),
-                 "note": "TPR/FPR do yara_generate_test tự đo trên data/malicious (có cả mẫu nguồn) "
-                         "và data/benign; chưa phải tập kiểm thử tách riêng"},
+                 "mean_tpr_other": _mean([y["tpr_other"] for y in yara]),
+                 "tuned_separately": sum(y["tuned_on"] == "tune" for y in yara),
+                 "compare": _yara_compare(yara),
+                 "note": "TPR/FPR do yara_generate_test đo trên data/malicious (có cả mẫu nguồn) và data/benign. "
+                         "Luật chỉnh riêng trên data/train thì đây là số trên bộ tách riêng; các luật còn lại "
+                         "được chỉnh trên chính bộ này nên số lạc quan"},
         "issues": issues,
     }
     return summary, rows
@@ -739,7 +757,13 @@ def render_summary_md(s: dict) -> str:
           f"- Báo cáo có luật đã kiểm tra: {y['reports_with_rule']}; đạt TPR ≥ 90% và FPR = 0: {y['meets_target']}",
           f"- TPR trung bình: {y['mean_tpr']['mean'] if y['mean_tpr']['mean'] is not None else 'N/A'} (n={y['mean_tpr']['n']});"
           f" FPR trung bình: {y['mean_fpr']['mean'] if y['mean_fpr']['mean'] is not None else 'N/A'} (n={y['mean_fpr']['n']})",
+          f"- TPR trung bình không tính mẫu nguồn: {_na(y['mean_tpr_other'])}",
+          f"- Luật chỉnh trên bộ tách riêng (data/train): {y['tuned_separately']}/{y['reports_with_rule']}",
           f"- Lưu ý: {y['note']}", ""]
+    if y["compare"]["full"]["tpr"]["n"]:
+        L += ["| Luật | TPR | TPR không tính mẫu nguồn | FPR |", "|---|---|---|---|"]
+        L += [f"| {title} | " + " | ".join(_na(y["compare"][k][m]) for m in ("tpr", "tpr_other", "fpr")) + " |"
+              for k, title in (("full", "IOC + mã (luật trong báo cáo)"), ("ioc_only", "Chỉ IOC (để so sánh)"))] + [""]
 
     L += ["## Vấn đề dữ liệu", ""] + ([f"- {i}" for i in s["issues"]] or ["- Không có"]) + [""]
     return "\n".join(L)

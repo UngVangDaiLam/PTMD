@@ -7,6 +7,9 @@ bộ mẫu độc (lọc theo họ / loại hành vi nếu có) và bộ gói s�
   một gói "khớp" nếu có ít nhất một file khớp. Nội dung mẫu được cache trong RAM.
 - Mục tiêu (CLAUDE.md mục 6): TPR ≥ 90% trên mẫu cùng họ, FPR = 0 trên bộ sạch;
   tên luật CMP198_PyPI_<họ>, có meta (description, author = "agent", date, hash mẫu nguồn).
+- `dataset="tune"` (chỉ agent/yara_post.py dùng): quét bộ chỉnh luật data/train thay cho bộ chấm. Thiếu bộ này
+  thì quét bộ chấm và ghi rõ `dataset: "eval"`.
+- `tpr_other`: TPR không tính chính gói đang phân tích (luật dựng từ gói đó nên gần như chắc chắn khớp nó).
 """
 
 from __future__ import annotations
@@ -279,26 +282,39 @@ def run(input: dict) -> dict:
 
     mal_dir = Path(input.get("_malicious_dir", PROJECT_ROOT / "data" / "malicious"))
     ben_dir = Path(input.get("_benign_dir", PROJECT_ROOT / "data" / "benign"))
-    gts = load_ground_truth(Path(input.get("_ground_truth", PROJECT_ROOT / "data" / "ground_truth")))
+    gt_dir = Path(input.get("_ground_truth", PROJECT_ROOT / "data" / "ground_truth"))
+    dataset = "eval"
+    if input.get("dataset") == "tune" and input.get("_tune_malicious_dir") and input.get("_tune_benign_dir"):
+        t_mal, t_ben = Path(input["_tune_malicious_dir"]), Path(input["_tune_benign_dir"])
+        if any(iter_samples(t_mal)) and any(iter_samples(t_ben)):
+            dataset, mal_dir, ben_dir = "tune", t_mal, t_ben
+            gt_dir = Path(input.get("_tune_ground_truth", t_mal.parent / "ground_truth"))
+    gts = load_ground_truth(gt_dir)
     pw = input.get("_password")
     password = pw.encode() if isinstance(pw, str) and pw else None
     family = str(input.get("family") or "").strip().lower()
+    behavior = str(input.get("behavior") or "").strip().lower()
 
-    out: dict = {"compiled": True, "lint_warnings": lint(rule)}
+    out: dict = {"compiled": True, "dataset": dataset, "lint_warnings": lint(rule)}
     if fixes:
         # Trả luật đã sửa để mô hình dùng đúng bản này trong final_answer.yara_rule.
         out["auto_fixed"] = fixes
         out["rule_used"] = rule
 
     root = Path(input.get("path", "."))
+    source: list[bytes] = []
     if root.is_dir():
-        hit, hits = match_files(rules, _load_files(root))
+        own = _load_files(root)
+        source = sorted(b for _, b in own)
+        hit, hits = match_files(rules, own)
         out["current_package"] = {"matched": hit, "hits": hits}
         if not hit:
             # Log pyaacv buoi6e: mô hình viết "subprocess.run(download_command, shell=True)" trong khi mã thật có
             # thêm ", text=True" nên luật không khớp cả gói nguồn (TPR 0).
             out["hint"] = ("luật KHÔNG khớp cả gói đang phân tích: chép NGUYÊN VĂN chuỗi ngắn từ output read_file/"
                            "semgrep (vd. một IOC, một lời gọi hàm), đừng tự viết lại đoạn mã")
+
+    is_source: set[str] = set()       # mẫu trong bộ độc chính là gói đang phân tích (so theo nội dung)
 
     def scan(d: Path, want_family: str | None) -> tuple[list[str], list[str], list[str]]:
         matched, missed, errors = [], [], []
@@ -308,27 +324,39 @@ def run(input: dict) -> dict:
                 if want_family not in (fam.lower(), beh.lower()):
                     continue
             try:
-                hit, _ = match_files(rules, sample_files(p, password))
+                files = sample_files(p, password)
+                hit, _ = match_files(rules, files)
             except Exception as e:
                 errors.append(f"{sid}: {type(e).__name__}")
                 continue
+            if source and sorted(b for _, b in files) == source:
+                is_source.add(sid)
             (matched if hit else missed).append(sid)
         return matched, missed, errors
 
     mal_hit, mal_miss, mal_err = scan(mal_dir, family or None)
+    if family and behavior and not (mal_hit or mal_miss):
+        out["note"] = f"không có mẫu độc nào thuộc họ '{family}' trong ground_truth; dùng mẫu cùng loại '{behavior}'"
+        family = behavior
+        mal_hit, mal_miss, mal_err = scan(mal_dir, family)
     if family and not (mal_hit or mal_miss):
         out["note"] = f"không có mẫu độc nào thuộc họ/loại '{family}' trong ground_truth; dùng toàn bộ bộ độc"
+        family = ""
         mal_hit, mal_miss, mal_err = scan(mal_dir, None)
     ben_hit, ben_ok, ben_err = scan(ben_dir, None)
 
     n_mal, n_ben = len(mal_hit) + len(mal_miss), len(ben_hit) + len(ben_ok)
     tpr = round(len(mal_hit) / n_mal, 3) if n_mal else None
     fpr = round(len(ben_hit) / n_ben, 3) if n_ben else None
+    other_hit = [s for s in mal_hit if s not in is_source]
+    n_other = n_mal - len(is_source)
     out.update({
         "malicious": {"total": n_mal, "matched": len(mal_hit), "missed": mal_miss[:10], "family_filter": family or None},
         "benign": {"total": n_ben, "false_positives": ben_hit[:10]},
         "tpr": tpr,
         "fpr": fpr,
+        "tpr_other": round(len(other_hit) / n_other, 3) if n_other else None,
+        "other_total": n_other,
         "meets_target": bool(tpr is not None and tpr >= 0.9 and fpr == 0),
         "errors": (mal_err + ben_err)[:5],
     })

@@ -25,6 +25,7 @@ DEFAULT_RULES = PROJECT_ROOT / "rules" / "semgrep"
 DEFAULT_TIMEOUT_S = 300
 MAX_FINDINGS_PER_RULE = 3
 MAX_CODE = 200
+MAX_SOURCE_BYTES = 5_000_000
 
 
 def _s(v: object, n: int) -> str:
@@ -37,6 +38,18 @@ def _rel(p: str, root: Path) -> str:
         return Path(p).resolve().relative_to(root.resolve()).as_posix()
     except ValueError:
         return Path(p).as_posix()
+
+
+def _source_lines(path: str, start: int, end: int, root: Path) -> str:
+    """Đọc thẳng dòng mã mà Semgrep chỉ ra (tối đa 3 dòng), chỉ đọc text và chỉ trong thư mục đang quét."""
+    try:
+        p, base = Path(path).resolve(), root.resolve()
+        if p != base and base not in p.parents or p.stat().st_size > MAX_SOURCE_BYTES:
+            return ""
+        lines = p.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return ""
+    return "\n".join(lines[start - 1:min(max(end, start), start + 2)]) if start > 0 else ""
 
 
 def summarize(raw: dict, root: Path, max_per_rule: int = MAX_FINDINGS_PER_RULE) -> dict:
@@ -56,10 +69,15 @@ def summarize(raw: dict, root: Path, max_per_rule: int = MAX_FINDINGS_PER_RULE) 
         })
         e["count"] += 1
         if len(e["findings"]) < max_per_rule:
+            start = (r.get("start") or {}).get("line", 0)
+            code = str(extra.get("lines", "") or "").strip()
+            if not code or code == "requires login":
+                # Semgrep chưa đăng nhập trả "requires login" thay cho đoạn mã (log suyo 12/12), mô hình không thấy mã.
+                code = _source_lines(r.get("path", ""), start, (r.get("end") or {}).get("line", start), root)
             e["findings"].append({
                 "file": _rel(r.get("path", ""), root if root.is_dir() else root.parent),
-                "line": (r.get("start") or {}).get("line", 0),
-                "code": _s(extra.get("lines", ""), MAX_CODE),
+                "line": start,
+                "code": _s(code, MAX_CODE),
             })
     errors = [_s(e.get("message", e), 200) for e in raw.get("errors", [])][:5]
     order = {"ERROR": 0, "WARNING": 1, "INFO": 2}

@@ -179,6 +179,7 @@ def decisive(tr: dict, tool: str, output: object) -> str | None:
     còn lại. None = chưa đủ. Đủ khi OSV có mã MAL- cho đúng gói, hoặc triage high VÀ scanner xác nhận:
     - Semgrep: rule ERROR kèm loại hành vi, nằm trong file tự chạy (setup.py, __init__.py);
     - GuardDog: rule thuộc STRONG_GUARDDOG.
+    Riêng OSV: vòng ReAct còn đòi thêm bằng chứng trong mã rồi mới dừng (react_loop, `lookup_why`).
     Dừng sớm nhầm thì gói sạch bị kết luận độc, nên thà để agent chạy thêm một tool còn hơn."""
     if not isinstance(output, dict):
         return None

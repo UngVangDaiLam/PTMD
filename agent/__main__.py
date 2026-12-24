@@ -33,6 +33,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--native-tools", action="store_true", help="dùng tool calling gốc của Ollama thay vì tự parse JSON")
     p.add_argument("--triage", choices=("on", "off"),
                    help="ghi đè agent.triage: on = triage rồi chọn tool, off = luồng tuần tự cũ")
+    p.add_argument("--no-osv", action="store_true",
+                   help="không tra OSV (đo xem agent tự phân tích được không, thay vì tra danh sách gói độc)")
     args = parser.parse_args(argv)
 
     try:
@@ -51,6 +53,8 @@ def main(argv: list[str] | None = None) -> int:
     cfg = _load_config(args.config)
     if args.model:
         cfg.setdefault("llm", {})["model"] = args.model
+    if args.no_osv:
+        cfg.setdefault("tools", {}).setdefault("hash_lookup", {})["osv"] = False
     acfg = AgentConfig.from_config(cfg)
     if args.max_steps:
         acfg.max_steps = args.max_steps

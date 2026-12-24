@@ -1,6 +1,6 @@
 # Trả lời góp ý của thầy sau báo cáo giữa kỳ
 
-Soạn 23/12/2026 (AI hỗ trợ soạn, nhóm đọc lại trước khi dùng). Trạng thái ghi đúng thực tế: cái gì chưa đo thì ghi chưa đo.
+Soạn 23/12/2026, cập nhật 24/12 (AI hỗ trợ soạn, nhóm đọc lại trước khi dùng). Trạng thái ghi đúng thực tế: cái gì chưa đo thì ghi chưa đo.
 
 ## 1. Tóm tắt góp ý và trạng thái
 
@@ -9,7 +9,7 @@ Soạn 23/12/2026 (AI hỗ trợ soạn, nhóm đọc lại trước khi dùng).
 | Agent chạy tuần tự hết tool, không tự quyết định | Đã sửa: triage, mở tool theo mức nghi ngờ, dừng sớm |
 | Tốn token, tốn thời gian | Đã sửa code, **chưa có số đo với Ollama** (`docs/DO-TRUOC-SAU.md`) |
 | Sơ đồ khối luồng agent | Có: `docs/LUONG-AGENT.md` |
-| Liên kết giữa các tool, JSON từ đâu ra | Có: `docs/LUONG-AGENT.md` mục 4 và 5 |
+| Liên kết giữa các tool, JSON từ đâu ra | Có: `docs/LUONG-AGENT.md` mục 4 và 7 |
 | Đã có LLM còn dùng Random Forest | Đã bỏ hẳn RF khỏi dự án (mục 5) |
 | Các câu hỏi lý thuyết | Mục 2–7 dưới đây |
 | Fine-tune SLM để bớt bịa | Chưa làm, lý do ở mục 7 |
@@ -70,14 +70,16 @@ Nạn nhân dính vì gõ nhầm tên (typosquatting), vì công cụ build lấ
 - **Semgrep** tìm mẫu theo cấu trúc cú pháp, dùng 17 rule nhóm tự viết. **GuardDog** là bộ rule có sẵn của DataDog, là nguồn thứ hai không do nhóm viết.
 - Agent không bắt buộc chạy cả hai: thường chỉ mở khi triage thấy dấu hiệu, và dừng khi một cái đã đủ xác nhận.
 
-**Cơ chế chống bịa hiện có** nằm ở `finalize()` trong `agent/react_loop.py`:
+**Cơ chế chống bịa hiện có** nằm ở `agent/evidence.py` và `finalize()` trong `agent/react_loop.py`:
 
-- Hành vi, IOC phải trỏ tới tool đã chạy thành công, không thì bị chuyển sang `unknowns`.
+- Mỗi phát hiện của tool có mã E1, E2... kèm file, dòng và đoạn mã thật. SLM chỉ trích mã. Mã không tồn tại thì hành vi bị loại, ghi vào `unknowns`.
+- IOC phải có trong output của tool. File, dòng, họ, ATT&CK do code điền.
+- SLM nói `malicious` mà không có bằng chứng nào thì code hạ xuống `suspicious/low`.
 - Mã ATT&CK phải có thật và khớp tên.
 - Luật YARA phải qua kiểm thử mới được đưa vào báo cáo.
 - Khi bật triage, luật YARA do code dựng từ IOC và mã trong gói, SLM không viết.
 
-Hạn chế: code kiểm tra "có trỏ tới tool đã chạy" chứ chưa kiểm mô tả có đúng với đoạn mã không. Tỉ lệ bịa thật phải đo bằng `eval/metrics.py` có chấm tay.
+Hạn chế: code kiểm được bằng chứng có thật, chưa kiểm được mô tả của SLM có đúng với đoạn mã đó không. Tỉ lệ bịa thật phải đo bằng `eval/metrics.py` có chấm tay.
 
 ## 6. DIE (Detect It Easy) có áp dụng cho PyPI không?
 

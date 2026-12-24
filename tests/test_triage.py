@@ -229,5 +229,5 @@ def test_post_yara_runs_after_malicious_report(tmp_path, cfg):
         "iocs": [{"type": "webhook", "value": "https://discord.com/api/webhooks/1/abc",
                   "evidence": {"tool": "read_metadata", "file": "reqeusts-0.0.1/setup.py", "line": 10}}]}}])
     r = ReactAgent(llm, replace(cfg, triage=True), registry_factory=reg_factory).analyze(arc).report
-    assert r["stats"]["yara_post"]["status"] == "ok" and len(calls) == 1
+    assert r["stats"]["yara_post"]["status"] == "ok" and len(calls) == 2   # chỉnh luật + luật chỉ IOC để so
     assert "discord.com/api/webhooks" in r["yara_rule"] and r["yara_test"] == {"tpr": 1.0, "fpr": 0.0}

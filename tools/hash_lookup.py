@@ -310,7 +310,8 @@ def run(input: dict) -> dict:
         name, version = meta.get("name"), version or meta.get("version")
     if name:
         key = f"{name}=={version or '*'}"
-        out["osv"] = cached("osv", key, lambda: osv_lookup(str(name), str(version) if version else None))
+        out["osv"] = {"skipped": "đã tắt OSV cho thí nghiệm này"} if input.get("_osv") is False else \
+            cached("osv", key, lambda: osv_lookup(str(name), str(version) if version else None))
         out["osv"]["query"] = key
         out["pypi"] = cached("pypi", key, lambda: pypi_lookup(str(name), str(version) if version else None))
         out["pypi"]["query"] = key

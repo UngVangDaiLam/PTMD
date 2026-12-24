@@ -7,19 +7,27 @@ Luật dựng tất định, không dùng LLM nên không bịa chuỗi. Nguồn
 - $api*: lời gọi API nhạy cảm (exec, b64decode, subprocess...) xuất hiện trong gói, để bắt biến thể
   cùng họ khi IOC đổi.
 
-Kiểm bằng yara_generate_test rồi tự chỉnh theo TPR/FPR qua các mức điều kiện:
-FPR > 0 -> chặt hơn; TPR < 0.9 -> nới hơn. Giữ luật tốt nhất (FPR = 0 trước, rồi TPR cao).
+Mỗi IOC mạng có thêm một chuỗi `base64` để bắt biến thể giấu URL bằng base64 (ý từ luật biến thể Buổi 2 của thầy).
+
+Chỉnh luật và chấm luật dùng hai bộ mẫu khác nhau:
+1. Chỉnh trên bộ tune (data/train): FPR > 0 -> chặt hơn; TPR < 0.9 -> nới hơn. Giữ luật tốt nhất
+   (FPR = 0 trước, rồi TPR cao).
+2. Chấm ĐÚNG MỘT LẦN trên bộ eval, lấy số này vào báo cáo và không chỉnh tiếp theo nó.
+3. Chấm thêm luật chỉ có IOC để so (`ioc_only`), không đưa luật này vào báo cáo.
 """
 
 from __future__ import annotations
 
 import re
+from datetime import date
 from pathlib import Path
 
 MAX_IOC, MAX_CODE, MAX_API = 4, 4, 6
 MIN_LEN, MAX_LEN = 8, 64
 MAX_TRIES = 3
 FILESIZE_MAX = "2MB"
+NETWORK_IOC = re.compile(r"://|^[\w-]+(?:\.[\w-]+)+(?::\d+)?(?:/|$)")      # URL, tên miền, IP; không gồm đường dẫn file
+NOT_CODE_TOOLS = ("hash_lookup", "fuzzy_similarity", "check_typosquat")
 
 API_TOKENS = [
     "base64.b64decode", "b64decode(", "marshal.loads", "zlib.decompress", "exec(", "eval(", "__import__(",
@@ -72,8 +80,11 @@ def collect(report: dict, root: Path | None = None, tri: dict | None = None) -> 
     for b in report.get("behaviors") or []:
         ev = (b or {}).get("evidence") or {}
         if isinstance(ev, dict):
-            locs.append((str(ev.get("file", "")), int(ev.get("line") or 0)))
-            code.append(_code_piece(str(ev.get("snippet", "")).splitlines()[0] if ev.get("snippet") else ""))
+            loc = (str(ev.get("file", "")), int(ev.get("line") or 0))
+            locs.append(loc)
+            # Ưu tiên dòng mã gốc: snippet có thể đã gộp khoảng trắng. Tool tra cứu không trả mã nên bỏ.
+            if not _read_line(root, *loc) and ev.get("snippet") and ev.get("tool") not in NOT_CODE_TOOLS:
+                code.append(_code_piece(str(ev["snippet"]).splitlines()[0]))
     for s in (tri or {}).get("signals") or []:
         locs.append((str(s.get("file", "")), int(s.get("line") or 0)))
     code += [_code_piece(_read_line(root, f, n)) for f, n in locs]
@@ -106,9 +117,18 @@ def _conditions(g: dict[str, list[str]]) -> list[str]:
     return _uniq(out)
 
 
-def build_rule(report: dict, root: Path | None = None, tri: dict | None = None, level: int = 1) -> str:
+def _ioc_strings(i: int, v: str) -> list[str]:
+    out = [f'        $ioc{i} = "{_esc(v)}" ascii wide nocase']
+    if NETWORK_IOC.search(v) and v.isascii():
+        # `base64` không dùng chung với nocase được nên phải là chuỗi riêng; "any of ($ioc*)" gồm cả hai.
+        out.append(f'        $ioc{i}_b64 = "{_esc(v)}" base64')
+    return out
+
+
+def build_rule(report: dict, root: Path | None = None, tri: dict | None = None, level: int = 1,
+               ioc_only: bool = False) -> str:
     g = collect(report, root, tri)
-    conds = _conditions(g)
+    conds = (["any of ($ioc*)"] if g["ioc"] else []) if ioc_only else _conditions(g)
     if not conds:
         return ""
     cond = conds[max(0, min(level, len(conds) - 1))]
@@ -117,7 +137,10 @@ def build_rule(report: dict, root: Path | None = None, tri: dict | None = None, 
     name = "CMP198_PyPI_" + (re.sub(r"\W+", "_", str(fname)).strip("_") or "generic")
     pkg = report.get("package") or {}
     lines = [f"rule {name}", "{", "    meta:",
-             f'        description = "Sinh tự động từ báo cáo agent CMP198 (IOC/mã có bằng chứng)"',
+             '        description = "Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)"',
+             '        author = "agent"',
+             f'        date = "{date.today().isoformat()}"',
+             f'        hash = "{_esc(str(pkg.get("sha256", "")))}"',
              f'        package = "{_esc(str(pkg.get("name", "")))}=={_esc(str(pkg.get("version", "")))}"',
              f'        behavior = "{_esc(str(fam.get("behavior_type", "")))}"',
              "    strings:"]
@@ -125,33 +148,34 @@ def build_rule(report: dict, root: Path | None = None, tri: dict | None = None, 
         if f"${k}" not in cond:       # YARA báo lỗi nếu có chuỗi không dùng trong điều kiện
             continue
         for i, v in enumerate(vals):
-            mod = " ascii wide nocase" if k == "ioc" else " ascii"
-            lines.append(f'        ${k}{i} = "{_esc(v)}"{mod}')
+            lines += _ioc_strings(i, v) if k == "ioc" else [f'        ${k}{i} = "{_esc(v)}" ascii']
     lines += ["    condition:", f"        filesize < {FILESIZE_MAX} and ({cond})", "}"]
     return "\n".join(lines) + "\n"
 
 
 def run_post_yara(reg, report: dict, root: Path | None = None, tri: dict | None = None) -> dict:
-    """Dựng luật, kiểm và tự chỉnh tối đa MAX_TRIES lần, ghi luật tốt nhất vào báo cáo."""
+    """Dựng luật, chỉnh tối đa MAX_TRIES lần trên bộ tune, chấm một lần trên bộ eval rồi ghi vào báo cáo."""
     g = collect(report, root, tri)
     n_levels = len(_conditions(g))
     if not n_levels:
         return {"status": "skipped", "reason": "không có IOC/mã/API đủ đặc trưng để làm chuỗi YARA"}
-    fam = (report.get("family") or {}).get("behavior_type") or ""
+    rf = report.get("family") or {}
+    # Mục tiêu là TPR trên mẫu CÙNG HỌ (CLAUDE.md mục 6); chỉ lọc theo loại hành vi khi chưa biết họ.
+    target = {"family": rf.get("name") or rf.get("behavior_type") or "", "behavior": rf.get("behavior_type") or ""}
     level, tried, runs = min(1, n_levels - 1), set(), []
     for _ in range(MAX_TRIES):
         if level in tried:
             break
         tried.add(level)
         rule = build_rule(report, root, tri, level)
-        res = reg.call("yara_generate_test", {"rule": rule, "family": fam})
+        res = reg.call("yara_generate_test", {"rule": rule, "dataset": "tune", **target})
         out = res.output if isinstance(res.output, dict) else {}
         if not res.ok or out.get("error"):
             runs.append({"level": level, "error": str(out.get("error", ""))[:200]})
             break
         tpr, fpr = out.get("tpr"), out.get("fpr")
         runs.append({"level": level, "rule": str(out.get("rule_used") or rule), "tpr": tpr, "fpr": fpr,
-                     "meets_target": bool(out.get("meets_target"))})
+                     "meets_target": bool(out.get("meets_target")), "out": out})
         if out.get("meets_target"):
             break
         if fpr:                       # bắt nhầm gói sạch -> chặt hơn
@@ -164,7 +188,25 @@ def run_post_yara(reg, report: dict, root: Path | None = None, tri: dict | None 
     if not ok:
         return {"status": "error", "runs": runs}
     best = max(ok, key=lambda r: (r["meets_target"], r["fpr"] == 0, r["tpr"] if r["tpr"] is not None else -1))
+    st = {"status": "ok", "tuned_on": "tune" if best["out"].get("dataset") == "tune" else "eval",
+          "tries": len(runs), "levels": [r["level"] for r in runs], "level": best["level"]}
+    if st["tuned_on"] == "tune":
+        st["tune"] = {"tpr": best["tpr"], "fpr": best["fpr"]}
+        res = reg.call("yara_generate_test", {"rule": best["rule"], **target})
+        final = res.output if res.ok and isinstance(res.output, dict) else {}
+        if not final:
+            st["eval_error"] = str((res.output or {}).get("error", ""))[:200]
+    else:
+        # Không có data/train: chỉnh và chấm cùng một bộ, số này lạc quan hơn thực tế.
+        final = best["out"]
+        st["warning"] = "chưa có bộ tune (data/train), luật chỉnh và chấm trên cùng bộ eval nên TPR/FPR lạc quan"
     report["yara_rule"] = best["rule"]
-    report["yara_test"] = {"tpr": best["tpr"], "fpr": best["fpr"]}
-    return {"status": "ok", "tpr": best["tpr"], "fpr": best["fpr"], "meets_target": best["meets_target"],
-            "tries": len(runs), "levels": [r["level"] for r in runs]}
+    report["yara_test"] = {"tpr": final.get("tpr"), "fpr": final.get("fpr")}
+    st.update(report["yara_test"], tpr_other=final.get("tpr_other"), other_total=final.get("other_total"),
+              family_filter=(final.get("malicious") or {}).get("family_filter"),
+              meets_target=bool(final.get("meets_target")))
+    if ioc_rule := build_rule(report, root, tri, ioc_only=True):
+        res = reg.call("yara_generate_test", {"rule": ioc_rule, **target})
+        if res.ok and isinstance(res.output, dict):
+            st["ioc_only"] = {k: res.output.get(k) for k in ("tpr", "fpr", "tpr_other")}
+    return st

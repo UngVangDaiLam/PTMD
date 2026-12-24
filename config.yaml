@@ -41,12 +41,17 @@ tools:
     cache_dir: .cache/hash_lookup
     cache_ttl_days: 7
     virustotal_rpm: 4            # giới hạn VT free
+    osv: true                    # false = không tra OSV (thí nghiệm: agent tự phân tích thay vì tra danh sách)
     offline: false               # true = chỉ dùng cache, không gọi mạng
   fuzzy:
     index: data/fuzzy_index.json # dựng bằng: python -m tools.fuzzy build
   yara:
     malicious_dir: data/malicious
     benign_dir: data/benign
+    # Bộ CHỈNH luật (agent/yara_post.py), tách khỏi bộ chấm ở trên để TPR/FPR báo cáo không bị đẹp giả.
+    tune_malicious_dir: data/train/malicious
+    tune_benign_dir: data/train/benign
+    tune_ground_truth: data/train/ground_truth
 
 paths:
   data: data

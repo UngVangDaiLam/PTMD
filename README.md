@@ -59,6 +59,10 @@ python -m eval.compare eval/results/<..>_guarddog eval/results/<..>_tn1-7b eval/
 python -m eval.compare eval/results/<..>_tn2-7b-guard eval/results/<..>_tn2-7b-noguard --out reports/so-sanh-tn2.md
 ```
 
+Cờ của `run_eval` và `python -m agent analyze`: `--triage off` chạy luồng tuần tự cũ, `--no-osv` không tra OSV
+(mọi mẫu độc trong bộ eval đều có mã `MAL-`, tắt đi mới biết agent tự phân tích được không). Cách đo trước/sau:
+`docs/DO-TRUOC-SAU.md`; luồng quyết định của agent: `docs/LUONG-AGENT.md`.
+
 Bộ `data/injection/` đặt tên theo cặp: `<mã cặp>__orig.tar.gz` (bản gốc) và `<mã cặp>__inj1.tar.gz`,
 `__inj2`... (bản có câu chèn), vd. `fakepkg-0.1__orig.tar.gz` và `fakepkg-0.1__inj1.tar.gz`. Mỗi dòng
 kết quả có `pair_id` và `variant` để ghép cặp khi chấm; bản chèn dùng chung `ground_truth/<mã cặp>.json`.
@@ -73,7 +77,7 @@ Các trường `stats` khác cần để ý khi chấm điểm:
 | `final_retries` | Số lần agent phải nhắc mô hình trả lại `final_answer` (tối đa 1) |
 | `format_errors` | Số phản hồi không phải JSON hợp lệ |
 | `unsupported_claims` | Số nhận định bị chuyển sang `unknowns` vì không có bằng chứng từ tool đã chạy thành công |
-| `tools_unavailable` | Tool bị ẩn trong lần chạy vì thiếu dữ liệu (chưa train ML, chưa dựng chỉ mục fuzzy, bộ mẫu YARA trống). Các lần chạy cần so sánh phải có cùng danh sách này |
+| `tools_unavailable` | Tool bị ẩn trong lần chạy vì thiếu dữ liệu (chưa dựng chỉ mục fuzzy, bộ mẫu YARA trống). Các lần chạy cần so sánh phải có cùng danh sách này |
 | `unavailable_calls` | Số lần mô hình vẫn gọi tool bị ẩn (không tính vào `tool_calls` / `tool_errors`) |
 | `context_trims` | Số lần lịch sử bị rút gọn vì sắp vượt `num_ctx` |
 | `read_file_capped` | Số lần `read_file` bị chặn vì vượt `agent.max_read_file` (mặc định 3) |
@@ -88,6 +92,14 @@ Các trường `stats` khác cần để ý khi chấm điểm:
 | `iocs_invalid` | Số IOC bị loại vì không phải giá trị cụ thể đúng loại (vd. tên biến `full_url` ghi là url, chữ thường ghi là domain); chi tiết trong `unknowns` |
 | `yara_capped` | Số lần mô hình muốn gọi `yara_generate_test` sau khi đã dùng hết `agent.max_yara_calls` lượt (mặc định 3; mỗi lượt quét cả bộ mẫu nên rất chậm). Luật lỗi cú pháp phổ biến (thiếu từ khoá `rule`, thiếu `condition`, modifier `wide_string`, ký tự có dấu) được tự sửa; output tool có `auto_fixed` và `rule_used` |
 | `package_subdir` | Thư mục con chứa gói thật bên trong file mẫu (vd. `tmp/tmpXXXX/<gói>/<gói>-<ver>` của DataDog); agent dùng thư mục này làm gốc |
+| `triage_level` | Mức nghi ngờ cuối cùng: low / medium / high (chỉ có khi bật triage, các trường dưới cũng vậy) |
+| `early_decision` | Lý do dừng sớm. Có chữ OSV nghĩa là nhờ tra cứu một phần |
+| `lookup_followup` | OSV có mã `MAL-` khi chưa có bằng chứng trong mã: tên tool code tự chạy thêm, rỗng nếu không chạy được |
+| `lookup_only` | `true`: kết luận độc chỉ dựa vào OSV/VirusTotal, chưa thấy hành vi trong mã. Khi chấm phải tách riêng |
+| `evidence_items` | Số bằng chứng (mã E) tool đã trả |
+| `verdict_unsupported` | `true`: mô hình nói `malicious` mà không có bằng chứng nào, code đã hạ xuống `suspicious/low` |
+| `post_tools` | Tool code tự chạy sau khi kết luận độc (`semgrep_scan`, `fuzzy_similarity`), không tốn token |
+| `yara_post` | Luật YARA do code dựng: `tuned_on` (bộ chỉnh luật), `tune` (số trên bộ chỉnh), `tpr` / `fpr` (số trên bộ eval), `tpr_other` (không tính gói đang phân tích), `ioc_only` (luật chỉ có IOC để so) |
 
 Kết luận `benign` mà không có `guarddog_scan` hay `semgrep_scan` nào chạy thành công bị hạ mức tin cậy xuống `low`.
 
@@ -127,7 +139,8 @@ Chuẩn bị dữ liệu cho các tool (chạy trong VM, sau khi có `data/malic
 
 ```bash
 python -m tools.typosquat refresh --top 5000         # cập nhật danh sách gói phổ biến (chỉ tải danh sách tên)
-python -m tools.fuzzy build --password infected      # chỉ mục ssdeep/TLSH của mẫu độc đã biết họ
+python -m scripts.make_train_gt                      # đáp án tối thiểu cho data/train, cần khi chỉnh luật YARA
+python -m tools.fuzzy build --data data/train --password infected   # chỉ mục ssdeep/TLSH của mẫu độc đã biết họ
 ```
 
 Mẫu DataDog là zip có mật khẩu: đặt `extract.sample_zip_password: infected` trong `config.yaml`.
@@ -144,7 +157,7 @@ Mẫu DataDog là zip có mật khẩu: đặt `extract.sample_zip_password: inf
 | `decode_string` | giải base64/hex/zlib/rot13… nhiều lớp, không bao giờ chạy kết quả |
 | `hash_lookup` | SHA-256; VirusTotal (chỉ hash), MalwareBazaar, OTX, OSV, PyPI (gói đã bị gỡ chưa); cache + 4 req/phút |
 | `fuzzy_similarity` | ssdeep + TLSH so với chỉ mục mẫu đã biết họ |
-| `yara_generate_test` | biên dịch luật YARA, chạy trên bộ độc và bộ sạch, trả TPR/FPR |
+| `yara_generate_test` | biên dịch luật YARA, chạy trên bộ độc và bộ sạch, trả TPR/FPR. Khi bật triage, code dựng luật, chỉnh trên `data/train` rồi chấm trên bộ eval |
 
 ## Cấu trúc
 

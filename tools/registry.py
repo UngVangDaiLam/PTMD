@@ -68,12 +68,15 @@ def tool_config_from(cfg: dict) -> dict[str, dict]:
                                            "data/top_pypi_packages.txt")},
         "hash_lookup": {"_cache_dir": p(hl.get("cache_dir"), ".cache/hash_lookup"),
                         "_vt_rpm": hl.get("virustotal_rpm", 4), "_ttl_days": hl.get("cache_ttl_days", 7),
-                        "_offline": bool(hl.get("offline", False))},
+                        "_offline": bool(hl.get("offline", False)), "_osv": bool(hl.get("osv", True))},
         "fuzzy_similarity": {"_index": p(t.get("fuzzy", {}).get("index"), "data/fuzzy_index.json")},
         "yara_generate_test": {"_malicious_dir": p(yr.get("malicious_dir"), "data/malicious"),
                                "_benign_dir": p(yr.get("benign_dir"), "data/benign"),
                                "_ground_truth": p((cfg or {}).get("paths", {}).get("ground_truth"),
                                                   "data/ground_truth"),
+                               "_tune_malicious_dir": p(yr.get("tune_malicious_dir"), "data/train/malicious"),
+                               "_tune_benign_dir": p(yr.get("tune_benign_dir"), "data/train/benign"),
+                               "_tune_ground_truth": p(yr.get("tune_ground_truth"), "data/train/ground_truth"),
                                "_password": pw or ""},
     }
 

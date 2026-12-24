@@ -18,6 +18,8 @@ Luồng một lần chạy:
    final_answer.
 8. Lịch sử hội thoại chỉ được rút gọn khi ước lượng sắp vượt num_ctx, và rút gọn VĨNH VIỄN (sửa
    ngay trong messages) để phần đầu prompt giữ nguyên giữa các bước -> Ollama dùng lại KV cache.
+9. Khi bật triage: tool đưa bằng chứng có mã E1, E2... (agent/evidence.py), mô hình chỉ trả verdict và mô tả ngắn
+   kèm mã E; code điền file, dòng, IOC, họ, ATT&CK và dựng YARA sau báo cáo.
 """
 
 from __future__ import annotations
@@ -37,6 +39,7 @@ from agent.attack import TECHNIQUES, attack_hints, check_attack
 from agent.llm import LLM, LLMReply
 from agent.memory import PeakMemory, llm_memory
 from tools.common import COMMON_DOMAINS, is_internal_ip_host
+from agent.evidence import Ledger
 from agent.triage import decisive as triage_decisive
 from agent.yara_post import run_post_yara
 from agent.triage import escalate as triage_escalate
@@ -65,6 +68,8 @@ IOC_NEAR_MATCH = 0.95         # IOC mô hình chép gần trùng một IOC trong
 PRIORITY_TOOLS = ("hash_lookup", "guarddog_scan", "semgrep_scan", "fuzzy_similarity", "yara_generate_test")
 DUP_STOP_STREAK = 3           # gọi trùng liên tiếp chừng này lần thì rút ngắn còn 2 bước để trả final_answer
 SCAN_NUDGE_AFTER = 3           # sau bước này mà chưa thử tool quét nào thì nhắc
+# Tool không tốn token, code tự chạy bù sau khi đã kết luận malicious để có đủ ATT&CK, IOC, họ và YARA.
+POST_TOOLS = ("semgrep_scan", "fuzzy_similarity")
 RAW_LOG_CHARS = 2000           # lưu nguyên văn phản hồi của mô hình vào log (final_answer, lỗi định dạng)
 
 
@@ -150,7 +155,7 @@ BEHAVIOR_TYPES = {"stealer", "downloader_dropper", "reverse_shell", "cryptominer
 GENERIC_FAMILY_NAMES = {"malware", "malicious", "malicious package", "malicious code", "trojan", "virus",
                         "generic", "suspicious", "pypi malware", "python malware", "supply chain",
                         "supply chain attack", "typosquat", "typosquatting", "none", "n a"}
-REPORT_KEYS = ("package", "verdict", "family", "behaviors", "iocs", "attack", "yara_rule", "unknowns")
+REPORT_KEYS = ("package", "verdict", "family", "behavior_type", "behaviors", "iocs", "attack", "yara_rule", "unknowns")
 _VERDICT_ALIASES = {
     "malicious": "malicious", "malware": "malicious", "độc": "malicious", "độc hại": "malicious",
     "suspicious": "suspicious", "nghi ngờ": "suspicious", "đáng ngờ": "suspicious",
@@ -547,17 +552,19 @@ class ReactAgent:
         use_triage = self.cfg.triage and not native and "read_metadata" in reg.names()
         tri: dict | None = None
         pre_meta: dict = {}
+        ledger: Ledger | None = None
         if use_triage:
             # Bước tĩnh, không tốn token: đọc metadata rồi phân loại sơ bộ để agent chọn tool có chủ đích.
             t_meta = time.perf_counter()
             res0 = reg.call("read_metadata", {"path": "."})
             pre_meta = res0.output if res0.ok and isinstance(res0.output, dict) else {}
             tri = run_triage(pre_meta, root)
+            ledger = Ledger(root, str(pre_meta.get("name") or ""))
+            first_ev = ledger.render(ledger.add_triage(pre_meta, tri))
             self._log(fh, step=0, thought="triage tự động (không dùng LLM)", action="read_metadata",
-                      action_input={"path": "."}, observation_summary=compact(tri, 1500, 30), tokens=0,
+                      action_input={"path": "."}, observation_summary=compact(tri, 1500, 30) + "\n" + first_ev, tokens=0,
                       ms=int((time.perf_counter() - t_meta) * 1000), tool_ms=res0.ms)
-            sys_msg = prompts.system_prompt(prompts.filter_tools(reg.describe(), tri["allowed_tools"]),
-                                            unavailable, order_rule=prompts.TRIAGE_RULE)
+            sys_msg = prompts.triage_system_prompt(prompts.filter_tools(reg.describe(), tri["allowed_tools"]), unavailable)
         else:
             sys_msg = prompts.native_system_prompt() if native else prompts.system_prompt(reg.describe(), unavailable)
         messages: list[dict] = [
@@ -565,10 +572,12 @@ class ReactAgent:
             {"role": "user", "content": prompts.task_prompt(filename, guard, triage=use_triage)},
         ]
         if tri is not None:
-            view = {k: tri[k] for k in ("level", "signals", "hot_files", "allowed_tools")}
+            view = {k: tri[k] for k in ("level", "hot_files")}
+            # IOC đã có trong danh sách bằng chứng, không lặp lại trong metadata.
+            brief = {k: v for k, v in pre_meta.items() if k != "iocs_in_code" and v not in (None, "", [], {})}
             messages[-1]["content"] += "\n" + prompts.triage_observation(
-                compact(pre_meta, self.cfg.observation_max_chars, self.cfg.observation_max_lines),
-                compact(view, 1500, 30), guard)
+                compact(brief, self.cfg.observation_max_chars, self.cfg.observation_max_lines),
+                compact(view, 600, 10), guard, first_ev)
         if extract_warnings:
             messages[-1]["content"] += "\n" + prompts.observation_prompt(
                 compact({"extract_warnings": extract_warnings[:20]}, 1000, 25), guard)
@@ -596,6 +605,26 @@ class ReactAgent:
         yara_runs: list[dict] = []
         final: dict | None = None
 
+        def auto_run(tool: str, at_step: int, thought: str, notice_for=lambda: "") -> str:
+            """Code tự chạy một tool (không tốn lượt LLM), ghi vào sổ bằng chứng và log. Trả phần cho mô hình đọc."""
+            res = reg.call(tool, {"path": "."})
+            attempted.add(tool)
+            stats["tool_calls"] += 1
+            text = compact(res.output, self.cfg.observation_max_chars, self.cfg.observation_max_lines)
+            if res.ok:
+                called_ok.add(tool)
+                iocs_in(res.output, seen_iocs)
+                hints.extend(attack_hints(tool, res.output))
+                text = ledger.observe(tool, res.output, {}, text)
+            else:
+                stats["tool_errors"] += 1
+            cache[json.dumps([tool, {"path": "."}], sort_keys=True)] = text
+            note = notice_for()
+            self._log(fh, step=at_step, thought=thought, action=tool, action_input={"path": "."}, tokens=0,
+                      ms=res.ms, tool_ms=res.ms, observation_summary=text + note)
+            return prompts.observation_prompt(text, guard) + note
+
+        lookup_why = ""                     # OSV đã xác nhận nhưng chưa có bằng chứng trong mã
         max_steps = self.cfg.max_steps      # có thể bị rút ngắn khi mô hình lặp lời gọi cũ
         if tri is not None:
             stats["triage_level"] = tri["level"]
@@ -684,7 +713,7 @@ class ReactAgent:
                 # Có verdict nhưng cần sửa MỘT lần (log Buổi 6): viết tiếng Trung, hoặc kết luận suspicious
                 # khi chưa tra hash_lookup (OSV MAL- thường đủ để kết luận malicious).
                 revise = []
-                if has_cjk(report):
+                if has_cjk((ledger.expand(report, label) or {}).get("behaviors") if ledger is not None else report):
                     revise.append("cjk")
                 if (label == "suspicious" and "hash_lookup" in reg.names() and "hash_lookup" not in attempted
                         and "hash_lookup" not in unavailable and step < max_steps - 1):
@@ -787,6 +816,8 @@ class ReactAgent:
                 else:
                     stats["tool_errors"] += 1
                 summary = compact(res.output, self.cfg.observation_max_chars, self.cfg.observation_max_lines)
+                if ledger is not None and res.ok:
+                    summary = ledger.observe(act["action"], res.output, act["action_input"], summary)
                 cache[key] = summary
                 before = set(tri["allowed_tools"]) if tri is not None else set()
                 if tri is not None and res.ok and (new_level := triage_escalate(tri, act["action"], res.output)):
@@ -796,13 +827,16 @@ class ReactAgent:
                     opened = [t for t in tri["allowed_tools"] if t not in before]
                     notice += (f"\n[triage] Dấu hiệu mạnh hơn: nâng mức lên {new_level}, mở thêm tool:\n"
                                + prompts.filter_tools(reg.describe(), opened))
-                if tri is not None and res.ok and not stats.get("early_decision") \
-                        and (why := triage_decisive(tri, act["action"], res.output)):
+                why = triage_decisive(tri, act["action"], res.output) if tri is not None and res.ok else None
+                if why and act["action"] == "hash_lookup":
+                    lookup_why, why = why, None
+                if lookup_why and ledger.has_code_evidence():
+                    why = f"{lookup_why} và có bằng chứng trong mã"
+                if why and not stats.get("early_decision"):
                     # Đủ bằng chứng: chỉ còn MỘT bước cho final_answer, không chạy các tool còn lại.
                     stats["early_decision"] = why
                     max_steps = min(max_steps, step + 1)
-                    notice += (f"\n[đủ bằng chứng] {why}. KHÔNG gọi thêm tool: trả final_answer ngay "
-                               "(verdict malicious, behavior/IOC lấy từ các Observation đã có; YARA do hệ thống sinh sau).")
+                    notice += prompts.enough_evidence_notice(why)
             obs = prompts.observation_prompt(summary, guard) + notice
             nudge = (tri is None and step >= SCAN_NUDGE_AFTER and stats["scan_nudges"] == 0 and not attempted & set(SCANNERS)
                      and any(t in reg.names() for t in SCANNERS))
@@ -820,12 +854,48 @@ class ReactAgent:
                       observation_summary=summary + notice, tokens=reply.tokens,
                       ms=int((time.perf_counter() - t0) * 1000), tool_ms=tool_ms)
 
+            if lookup_why and not stats.get("early_decision") and "lookup_followup" not in stats:
+                # OSV chỉ nói "đã bị báo cáo". Quét mã ngay để mô hình thấy hành vi TRƯỚC khi kết luận.
+                stats["lookup_followup"] = ""
+
+                def followup_notice() -> str:
+                    nonlocal max_steps
+                    if not ledger.has_code_evidence():
+                        return prompts.lookup_only_notice(lookup_why)
+                    stats["early_decision"] = f"{lookup_why} và có bằng chứng trong mã"
+                    max_steps = min(max_steps, step + 1)
+                    return prompts.enough_evidence_notice(stats["early_decision"])
+
+                if "semgrep_scan" in reg.names() and "semgrep_scan" not in attempted:
+                    stats["lookup_followup"] = "semgrep_scan"
+                    extra = "\nsemgrep_scan (hệ thống tự chạy):\n" + auto_run(
+                        "semgrep_scan", step, "OSV có mã MAL-, quét mã trước khi kết luận (không dùng LLM)", followup_notice)
+                else:
+                    extra = followup_notice()
+                messages[-1]["content"] += extra
+
         # Hết bước, hoặc Ollama lỗi/timeout giữa chừng (thường do mô hình sinh lặp): thử MỘT lượt
         # chỉ để lấy báo cáo từ những gì đã có, thay vì bỏ trắng.
         if final is None:
             if llm_failed:
                 stats["llm_errors"] = stats.get("llm_errors", 0) + 1
-            final = self._forced_final(messages, fh, step + 1, stats)
+            final = self._forced_final(messages, fh, step + 1, stats, short=ledger is not None)
+
+        if ledger is not None and isinstance(final, dict):
+            label, _ = normalize_verdict(final.get("verdict"))
+            if label == "malicious" or (label == "suspicious" and osv_ids):
+                stats["post_tools"] = []
+                for tool in POST_TOOLS:
+                    if tool in attempted or tool in unavailable or tool not in reg.names():
+                        continue
+                    stats["post_tools"].append(tool)
+                    auto_run(tool, step + 1, "bổ sung sau kết luận (không dùng LLM)")
+            final = ledger.expand(final, label)
+            if final.pop("verdict_unsupported", False):
+                stats["verdict_unsupported"] = True
+            if final.pop("lookup_only", False):
+                stats["lookup_only"] = True
+            stats["evidence_items"] = len(ledger.items)
 
         report = self.finalize(final, called_ok, facts, yara_runs, seen_iocs, read_files, osv_ids, hints,
                                triage_low=tri is not None and tri["level"] == "low")
@@ -842,10 +912,10 @@ class ReactAgent:
             report["unknowns"].append("agent không trả final_answer trong giới hạn bước")
         return report
 
-    def _forced_final(self, messages: list[dict], fh, step: int, stats: dict) -> dict | None:
+    def _forced_final(self, messages: list[dict], fh, step: int, stats: dict, short: bool = False) -> dict | None:
         """Hết bước mà chưa có final_answer (SLM nhỏ hay gọi tool ở bước cuối): thêm MỘT lượt gọi
         chỉ để lấy báo cáo, không chạy tool nào. Ghi log và đánh dấu stats.forced_final."""
-        messages.append({"role": "user", "content": prompts.forced_final_prompt()})
+        messages.append({"role": "user", "content": prompts.forced_final_prompt(short)})
         t0 = time.perf_counter()
         native = self.cfg.native_tool_calling
         try:

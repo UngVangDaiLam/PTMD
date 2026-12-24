@@ -243,7 +243,7 @@ def test_registry_config_reaches_tool(tmp_path):
     tc = tool_config_from({"tools": {"hash_lookup": {"offline": True, "virustotal_rpm": 2,
                                                        "cache_dir": str(tmp_path / "hc"), "cache_ttl_days": 3}}})
     assert tc["hash_lookup"] == {"_cache_dir": str(tmp_path / "hc"), "_vt_rpm": 2, "_ttl_days": 3,
-                                 "_offline": True}
+                                 "_offline": True, "_osv": True}
 
 
 # ---------------- CLI ----------------

@@ -307,7 +307,9 @@ class Ledger:
             if _CJK_RE.search(desc) or not desc:
                 # qwen hay chuyển sang tiếng Trung: dùng mô tả tiếng Việt của chính bằng chứng, khỏi tốn một lượt viết lại.
                 desc = next((i["message"] for i in items if i.get("message")), items[0]["label"])
-            behaviors.append({"description": desc, "evidence": self._evidence(items[0]),
+            # Hiện bằng chứng chỉ đúng một dòng (rule, IOC) trước; "đoạn mã dòng a-b" chỉ trỏ tới dòng đầu của đoạn.
+            shown = min(items, key=lambda i: i["kind"] == "code")
+            behaviors.append({"description": desc, "evidence": self._evidence(shown),
                               "evidence_ids": [i["id"] for i in items]})
         f["behaviors"] = behaviors
 
@@ -330,7 +332,7 @@ class Ledger:
 
         fam = f["family"] if isinstance(f.get("family"), dict) else {}
         btype = str(fam.get("behavior_type") or f.get("behavior_type") or "").strip().lower()
-        sources = [i["label"] for i in self.items if i["kind"] in ("known", "family")]
+        sources = list(dict.fromkeys(i["label"] for i in self.items if i["kind"] in ("known", "family")))
         if label in ("malicious", "suspicious") and btype not in BEHAVIOR_TYPES:
             rule = [i for i in strong if i.get("behavior")]
             btype = next((i["behavior"] for i in rule if i["behavior"] != "other"), rule[0]["behavior"] if rule else "")

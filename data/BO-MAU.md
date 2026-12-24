@@ -7,8 +7,8 @@ File này giải thích bộ mẫu đã chọn, lý do chọn và cách tải v�
 | `data/malicious_list.csv` | 84 mẫu độc từ bộ DataDog: 25 `eval`, 49 `train`, 10 `reserve` |
 | `data/benign_list.txt` | 25 gói sạch "giống độc", đã ghim phiên bản (dùng để chấm agent) |
 | `data/train_benign_list.txt` | 29 gói sạch "giống độc" khác, dùng để đo báo nhầm của triage |
-| `data/mo_rong_malicious_list.csv` | 72 mẫu độc mở rộng, chỉ đo phần tĩnh (mục 6) |
-| `data/mo_rong_benign_list.txt` | 58 gói sạch mở rộng, chỉ đo phần tĩnh (mục 6) |
+| `data/mo_rong_malicious_list.csv` | 75 mẫu độc mở rộng (mục 6) |
+| `data/mo_rong_benign_list.txt` | 75 gói sạch mở rộng (mục 6) |
 | Mục 4 dưới đây | 10 cặp prompt injection, tạo bằng `scripts/make_injection.py` |
 
 ## 1. Nguồn và cách chọn mẫu độc
@@ -128,18 +128,28 @@ Sau đó:
 
 `data/train/` và `data/reserve/` chứa mẫu độc: **phải thêm vào `.gitignore` trước khi chép mẫu**.
 
-## 6. Bộ mở rộng (24/12/2026): chỉ đo phần tĩnh
+## 6. Bộ mở rộng (24/12/2026): đo phần tĩnh, rồi chấm verdict của agent
 
-Mục đích: đo triage, Semgrep, GuardDog trên gói **chưa ai nhìn khi viết rule**. Không dùng để chấm agent, không cần đáp án chi tiết. **Đo xong, ghi số lại rồi mới được sửa rule.**
+Mục đích: trả lời góp ý "mẫu còn ít" của thầy, bằng gói **chưa ai nhìn khi viết rule**. Cộng với 25 + 25 gói cũ là **100 gói độc và 100 gói sạch, 67 họ mã độc** (11 họ cũ, 56 họ mới).
 
-**72 mẫu độc** (`data/mo_rong_malicious_list.csv`), 53 họ: stealer 30, downloader_dropper 16, dependency_confusion_beacon 11, reverse_shell 9, other 6.
+| Tầng | Gói | Chấm gì | Đáp án |
+|---|---|---|---|
+| Rộng | 100 độc + 100 sạch | Verdict, tỉ lệ sót, tỉ lệ báo nhầm | Nhãn theo thư mục `malicious/`, `benign/` |
+| Sâu | 40 độc (25 cũ + 15 mới) | IOC, ATT&CK, hành vi, tỉ lệ bịa | `ground_truth/<id>.json` làm tay |
+
+Thứ tự bắt buộc: **đo phần tĩnh và ghi số lại → (nếu cần) sửa rule → khóa code → chạy agent.** Đã sửa rule theo bộ này thì phải ghi trong báo cáo là bộ này không còn hoàn toàn "chưa từng thấy". Báo cáo kết quả bộ cũ và bộ mới ở hai bảng riêng.
+
+**75 mẫu độc** (`data/mo_rong_malicious_list.csv`), 56 họ: stealer 31, downloader_dropper 17, dependency_confusion_beacon 12, reverse_shell 9, other 6.
+- 3 mẫu cuối danh sách (pydefender, reuquests, importlib-metadate) chọn thêm sau 72 mẫu đầu để đủ 100. Không lấy từ `reserve`, vì `spellcheckers` đã dùng trong bộ prompt injection và các họ `reserve` khác phần lớn đã có trong `train`.
 - Chọn từ DataDog commit `c8768edd`, chỉ dựa vào tên gói và mô tả OSV (repo `ossf/malicious-packages`), không mở mẫu. Loại hành vi là **suy từ mô tả**, chưa xác minh bằng mã.
 - Không trùng tên gói và không trùng chiến dịch với 84 mẫu cũ. Mỗi họ tối đa 3 mẫu. Mọi phiên bản đều có trong báo cáo `MAL-`.
 - Có 6 gói thật bị chiếm quyền (elementary-data, mistralai, lightning, embiggen, gpsea, durabletask): ca khó, payload có thể nằm trong file `.pth` hoặc JavaScript mà triage chưa quét.
 - `gpsea` chứa văn bản cố ý khiến công cụ quét bằng LLM từ chối đọc (theo OSV): ví dụ thật về tấn công vào LLM, nên nhắc trong báo cáo.
 - Không có cryptominer mới: không tìm thấy mẫu nào có mô tả rõ ngoài họ đã dùng. Cột `zip_bytes` để trống vì chưa tra kích thước.
 
-**58 gói sạch** (`data/mo_rong_benign_list.txt`): đã tải thử, kiểm SHA-256, không gói nào có báo cáo `MAL-`. Kết quả đo: `reports/triage-goi-sach-moi.md`.
+**75 gói sạch** (`data/mo_rong_benign_list.txt`): không gói nào có báo cáo `MAL-`.
+- 58 gói đầu: đã tải thử, kiểm SHA-256 và đo phần tĩnh (`reports/triage-goi-sach-moi.md`).
+- 17 gói sau: mới tra PyPI và OSV, **chưa tải, chưa đo**.
 
 Tải mẫu độc, chỉ làm **trong VM** (dùng lại thư mục `~/dd` của mục 5):
 
@@ -155,7 +165,31 @@ d = pathlib.Path("data/mo-rong/malicious"); d.mkdir(parents=True, exist_ok=True)
 for r in csv.DictReader(open("data/mo_rong_malicious_list.csv")):
     shutil.copy2(pathlib.Path.home() / "dd" / r["datadog_path"], d / (r["sample_id"] + ".zip"))
 PY
-ls data/mo-rong/malicious | wc -l          # 72
+ls data/mo-rong/malicious | wc -l          # 75
 python -m scripts.fetch_sdist --from-file data/mo_rong_benign_list.txt --out data/mo-rong/benign
 python -m scripts.triage_stats --password infected --data data/mo-rong --out reports/triage-mo-rong.md
 ```
+
+Sau khi khóa code, chạy agent trên bộ mở rộng (chạy trong `tmux`, bị ngắt thì `--resume`):
+
+```bash
+python -m eval.run_eval --runs 1 --data data/mo-rong --sets malicious benign --no-osv --tag mo-rong
+python -m eval.metrics eval/results/<..>_mo-rong --gt-dir data/ground_truth
+```
+
+- `--no-osv` vì mẫu độc nào cũng có mã `MAL-`, để OSV bật thì agent chỉ cần tra danh sách.
+- Mẫu chưa có đáp án chi tiết chỉ được chấm verdict. Có thêm đáp án sau thì chạy lại `eval.metrics` với `--gt-dir`, không phải chạy lại agent.
+- Không tổng hợp TPR/FPR của YARA ở bộ này: `yara_generate_test` đo trên `data/malicious`, nơi không có các họ mới. Số YARA chỉ lấy từ bộ 25 + 25 cũ.
+
+### 15 mẫu đề xuất làm đáp án chi tiết (chờ Trí Hoàng duyệt)
+
+Mỗi họ một mẫu, ưu tiên hai loại hành vi đang thiếu trong bộ cũ. Chọn theo tên và mô tả OSV, **trước khi** chạy agent. Loại hành vi dưới đây là suy từ mô tả, phải xem mã trong VM rồi mới ghi vào đáp án.
+
+| Loại hành vi | Mẫu |
+|---|---|
+| reverse_shell (5) | `2023-05-15-boogipoper-v0.1.0`, `2023-05-16-zwhrce-v0.0.1`, `2023-05-14-shenghuo2-getshell-v0.0.1`, `2025-03-09-wiki-requests-v0.0.3`, `2026-02-28-jwrincident-v1.0.1` |
+| other (4) | `2025-11-23-hooktest1-v0.1.1`, `2026-03-21-aiolrucache-v0.3.0`, `2024-10-30-hmac2-v0.0.2`, `2025-06-06-my-fun-tools-v0.1.2` |
+| stealer (3) | `2023-03-20-reuquests-v2.28.2`, `2025-04-23-s3transfer-sl-v0.12.5`, `2026-04-01-ether-account-v0.13.7` |
+| downloader_dropper (3) | `2023-03-20-pydefender-v1.0.3`, `2026-04-07-databaselooks-v0.0.4`, `2025-05-15-rich-figlet-v0.0.2` |
+
+Mẫu nào không mở được hoặc phần độc chỉ nằm trong file nhị phân thì thay bằng mẫu khác **cùng loại hành vi**, và ghi lại lý do.

@@ -114,3 +114,11 @@ def test_compare_uses_same_reports():
             {"tpr": 0.0, "fpr": 0.0, "tpr_other": None, "ioc_only": {}}]
     c = _yara_compare(rows)
     assert c["full"]["tpr"] == {"mean": 1.0, "n": 1} and c["ioc_only"]["tpr_other"]["mean"] == 0.0
+
+
+def test_long_discord_webhook_is_kept():
+    """Webhook Discord thật dài 121 ký tự; ngưỡng 120 cũ làm luật suyo mất IOC (log 24/12)."""
+    hook = "https://discord.com/api/webhooks/" + "1" * 19 + "/" + "a" * 68
+    assert len(hook) == 121
+    rule = build_rule(_report(iocs=[{"type": "webhook", "value": hook}]))
+    assert f'$ioc0 = "{hook}"' in rule and "$ioc0_b64" in rule

@@ -237,3 +237,23 @@ def test_compare_md_escapes_pipe_in_label(tmp_path, gt_dir):
     a = write_dir(tmp_path / "a", [rec(1, "m1", report())], 1)
     md = cmp.render_md(cmp.compare([a], str(gt_dir)))
     assert "qwen2.5:7b\\|guard=on" in md and "qwen2.5:7b|guard=on" not in md.replace("\\|", "")
+
+
+# ---------- bộ mở rộng: chỉ có nhãn độc/sạch ----------
+
+def test_label_only_samples_are_scored_on_verdict_only(tmp_path):
+    out = tmp_path / "r"
+    out.mkdir()
+    (tmp_path / "gt").mkdir()
+    recs = [rec(1, "m1", report(iocs=[URL])), rec(1, "m2", report(label="benign")),
+            rec(1, "b1", report(label="malicious"), sset="benign"), rec(1, "b2", report(label="benign"), sset="benign"),
+            rec(1, "p1__orig", report(), sset="injection")]
+    recs[0]["report"]["yara_test"] = {"tpr": 0.0, "fpr": 0.0}
+    (out / "results.jsonl").write_text("".join(json.dumps({**r, "ground_truth": None}) + "\n" for r in recs), encoding="utf-8")
+    (out / "manifest.json").write_text(json.dumps({"runs": 1, "model": "m", "data": "data/mo-rong", "samples": []}), encoding="utf-8")
+    s, rows = score_results(out, tmp_path / "gt")
+    v = s["verdict"]["all"]
+    assert (v["tp"], v["fn"], v["fp"], v["tn"], v["correct"], v["n"]) == (1, 1, 1, 1, 2, 4)
+    assert rows == [] and s["label_only"] == 4 and s["yara"]["reports_with_rule"] == 0
+    assert any("injection/p1__orig" in i and "không chấm" in i for i in s["issues"])
+    assert "4 mẫu chỉ có nhãn độc/sạch" in render_summary_md(s)

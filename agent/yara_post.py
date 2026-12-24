@@ -24,6 +24,7 @@ from pathlib import Path
 
 MAX_IOC, MAX_CODE, MAX_API = 4, 4, 6
 MIN_LEN, MAX_LEN = 8, 64
+MAX_IOC_LEN = 256          # webhook Discord dài 121 ký tự: ngưỡng 120 cũ làm rơi đúng IOC quan trọng nhất (log suyo 24/12)
 MAX_TRIES = 3
 FILESIZE_MAX = "2MB"
 NETWORK_IOC = re.compile(r"://|^[\w-]+(?:\.[\w-]+)+(?::\d+)?(?:/|$)")      # URL, tên miền, IP; không gồm đường dẫn file
@@ -73,7 +74,7 @@ def _read_line(root: Path | None, rel: str, line: int) -> str:
 
 def collect(report: dict, root: Path | None = None, tri: dict | None = None) -> dict[str, list[str]]:
     iocs = [str((i or {}).get("value", "")).strip() for i in report.get("iocs") or []]
-    iocs = [v for v in iocs if MIN_LEN <= len(v) <= 120]
+    iocs = [v for v in iocs if MIN_LEN <= len(v) <= MAX_IOC_LEN]
 
     code: list[str] = []
     locs: list[tuple[str, int]] = []

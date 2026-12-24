@@ -9,7 +9,8 @@
 - Agent đã chạy thật trong VM Kali với `qwen2.5:7b`. Lượt 6e (13/12, luồng cũ): 3/3 mẫu độc kết luận đúng.
 - Sau góp ý giữa kỳ, nhóm đã bỏ trình tự gọi tool cố định, bỏ Random Forest và cho agent dừng khi đủ bằng chứng (Hiệp, 23–24/12).
 - 24/12 sửa thêm phần bằng chứng: tool đánh mã E1, E2…, mô hình chỉ kết luận và trích mã, code điền phần còn lại (mục 3).
-- **Chưa có số đo của luồng mới.** Token, thời gian, tỉ lệ bịa trước/sau phải chạy trong VM (mục 6).
+- Luồng mới đã chạy thử **một mẫu** (suyo) với Ollama thật: verdict đúng, 288 giây (mục 4). Chưa đủ để kết luận, vẫn phải đo trước/sau trong VM (mục 6).
+- Theo góp ý của thầy, tăng bộ chấm từ 50 lên **200 gói** (100 độc, 100 sạch) và từ 11 lên **67 họ**. Danh sách đã chọn xong, chưa chạy.
 
 ## 2. Góp ý của thầy và tình trạng
 
@@ -19,6 +20,7 @@
 | Tốn token, thời gian | Dừng khi đủ bằng chứng, tối đa 4 / 8 / 12 bước; prompt và báo cáo mô hình phải viết ngắn hơn | Số đo trước/sau |
 | Có LLM rồi còn dùng Random Forest | Bỏ hẳn, còn 9 tool | |
 | Mô hình bịa | Mã bằng chứng, IOC phải có trong output tool, luật YARA do code dựng | Tỉ lệ bịa đo trên bộ mẫu |
+| Mẫu còn ít | Chọn thêm 75 gói độc (56 họ mới) và 75 gói sạch; `run_eval --data` chạy được bộ này, `metrics` chấm verdict khi chưa có đáp án chi tiết | Tải mẫu, chạy, làm đáp án chi tiết cho 15 mẫu |
 | Fine-tune SLM | Chưa làm: ít dữ liệu, VM chỉ có CPU. Để ở hướng phát triển | |
 | Bối cảnh đề tài, sơ đồ khối, giải thích tool | `boi-canh-de-tai.md`, `docs/LUONG-AGENT.md`, `docs/TRA-LOI-GOP-Y.md` | |
 
@@ -58,9 +60,16 @@ read_metadata + triage (code) → mô hình chọn tool → tool trả bằng ch
   - Luật có đủ `description`, `author`, `date`, `hash`.
 - Luồng tuần tự cũ (`--triage off`) giữ nguyên để so sánh. Riêng sửa lỗi Semgrep áp dụng cho cả hai luồng.
 
-### 3.3. Đã kiểm tra
+### 3.3. Sửa sau lần chạy thử suyo
 
-- `pytest` trên Windows: 375 qua, 22 bỏ qua (cần VM hoặc thư viện chưa cài). Riêng các test YARA đã chạy thêm với `yara-python` 4.5.4 thật.
+1. **Webhook Discord bị rơi khỏi luật YARA:** code bỏ IOC dài quá 120 ký tự, webhook này dài 121. Nâng ngưỡng lên 256.
+2. **`hash` trong luật YARA bị rỗng:** luật được dựng trước khi ghi SHA-256 vào báo cáo.
+3. **Gọi lặp:** mô hình gọi lại tool cũ 3 lần, tốn 77 giây và 52% số token. Giờ lần lặp đầu bị nhắc ngay, lần thứ hai thì chỉ còn một bước để kết luận. Lời nhắc không gợi ý verdict.
+4. **Bằng chứng hiển thị sai dòng:** báo cáo hiện dòng đầu của đoạn mã đã đọc thay vì dòng có webhook. Nguồn của họ mã độc cũng bị trùng.
+
+### 3.4. Đã kiểm tra
+
+- `pytest` trên Windows: 381 qua, 22 bỏ qua (cần VM hoặc thư viện chưa cài). Riêng các test YARA đã chạy thêm với `yara-python` 4.5.4 thật.
 - Độ dài prompt trên một gói giả trong test (đếm ký tự, không phải token):
 
 | | Luồng triage trước khi sửa | Sau khi sửa |
@@ -69,7 +78,7 @@ read_metadata + triage (code) → mô hình chọn tool → tool trả bằng ch
 | Toàn bộ lượt đầu | 6.283 | 4.235 |
 | Mẫu báo cáo mô hình phải điền | 737 | 233 |
 
-- **Chưa kiểm tra:** chạy với Ollama thật, chạy trên mẫu độc, tốc độ thật.
+- **Chưa kiểm tra:** chạy lại với Ollama sau khi sửa 4 lỗi ở mục 3.3.
 
 ## 4. Kết quả đã có
 
@@ -83,6 +92,10 @@ read_metadata + triage (code) → mô hình chọn tool → tool trả bằng ch
 
 Không lấy bảng này làm mốc "trước", vì từ đó tới nay rule và code đã đổi. Phải chạy lại luồng cũ.
 
+**Chạy thử luồng mới trên suyo 1.1.1 (24/12, trước khi sửa 4 lỗi ở mục 3.3, có bật OSV nhưng mô hình không gọi):** malicious, 6 bước, 288 giây, 14.335 token, IOC 1/1, ATT&CK 2/3, YARA TPR 1,0 / FPR 0,0 trên bộ chấm nhưng chỉ 0,333 trên bộ chỉnh. Mô hình trích mã E có thật.
+
+Mô tả "gửi dữ liệu thu thập từ môi trường máy" có vẻ **không đúng với mã**: ở `suyo/core.py` dòng 40–59, `os.environ` chỉ dùng để đổi địa chỉ webhook, nội dung gửi đi là một câu thử cố định. Đáp án của nhóm cũng ghi giống vậy (kèm T1552.001). Cần xem cả gói trong VM trước khi sửa đáp án.
+
 **Triage trên 58 gói sạch mới (24/12, không dùng LLM):** 37 gói bị xếp high, 5 gói (8,6%) chạm quy tắc dừng sớm, đều do rule GuardDog. Đây chưa phải tỉ lệ báo nhầm của agent, vì verdict do mô hình quyết định.
 
 ## 5. Hạn chế cần nói trong báo cáo cuối
@@ -90,8 +103,8 @@ Không lấy bảng này làm mốc "trước", vì từ đó tới nay rule và
 - Code kiểm được bằng chứng có thật, nhưng chưa kiểm được mô hình có diễn giải đúng đoạn mã đó không. Phần này phải chấm tay.
 - Bảng rule → ATT&CK và một số rule Semgrep được chỉnh khi đã xem mẫu chấm, nên kết quả trên 25 mẫu đó đẹp hơn thực tế.
 - Phần lớn mẫu DataDog do chính GuardDog phát hiện, bộ dữ liệu thiên về GuardDog.
-- Tập chấm chỉ có 1 mẫu `reverse_shell` và 1 mẫu `other`, không kết luận riêng được cho hai loại này.
-
+- Bộ chấm cũ chỉ có 1 mẫu `reverse_shell` và 1 mẫu `other`. Bộ mở rộng thêm 9 và 6 mẫu, nhưng không có thêm `cryptominer` (3 mẫu, cùng một họ).
+- Bộ mở rộng chỉ chấm verdict, trừ 15 mẫu có đáp án chi tiết. Loại hành vi của bộ này suy từ mô tả OSV, chưa xác minh bằng mã.
 - Luồng tuần tự cũ vẫn để mô hình chỉnh YARA trên chính bộ eval, nên TPR/FPR của luồng cũ và luồng mới không so trực tiếp được.
 - Họ `shai_hulud_worm` không có mẫu trong `data/train`, luật phải chỉnh trên mẫu cùng loại hành vi. Năm họ chỉ có 1 mẫu trong tập chấm nên không có `tpr_other`.
 
@@ -101,12 +114,13 @@ Không lấy bảng này làm mốc "trước", vì từ đó tới nay rule và
 |---|---|
 | Pull, chạy `pytest` và `triage_stats` trong VM | Trần Bảo |
 | Đo trước/sau trên 3 mẫu độc và 5 gói sạch, thêm lượt tắt OSV | Trần Bảo |
-| Chạy triage trên 72 mẫu độc mới. Chưa sửa rule trước khi có số này | Trần Bảo |
+| Tải 75 mẫu độc và 75 gói sạch mở rộng, đo phần tĩnh (`data/BO-MAU.md` mục 6). Chưa sửa rule trước khi có số này | Trần Bảo |
 | Sửa 5 ca dừng sớm nhầm sau khi có số trên | Hiệp |
 | Ghép bảng so sánh, chấm tay hành vi | Đại Lâm |
-| Soát đáp án 25 mẫu độc | Trí Hoàng |
-| Kiểm chéo số 5/58 gói sạch | Phan Bảo |
-| Bộ đầy đủ × 3 lần, báo cáo, slide, video | Cả nhóm |
+| Xem lại đáp án suyo 1.1.1; duyệt 15 mẫu và làm đáp án chi tiết (xem mã trong VM) | Trí Hoàng |
+| Soát 75 gói sạch mở rộng, kiểm chéo số 5/58 | Phan Bảo |
+| Khóa code, chạy 150 gói mở rộng × 1 lần với `--no-osv` | Trần Bảo |
+| Bộ 25 + 25 cũ × 3 lần, prompt injection, báo cáo, slide, video | Cả nhóm |
 
 Lệnh đo trong VM (mở `tmux` trước, rồi kích hoạt `.venv`):
 

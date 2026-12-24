@@ -206,3 +206,48 @@ def test_osv_can_be_turned_off(tmp_path):
     out = hash_lookup.run({"path": str(tmp_path), "name": "x", "version": "1", "_osv": False, "_offline": True,
                            "_cache_dir": str(tmp_path / "c")})
     assert "skipped" in out["osv"] and not out["osv"].get("malicious_ids")
+
+
+def test_single_line_evidence_is_shown_before_code_range(tmp_path):
+    """Trích cả E "đoạn mã dòng 1-4" và E của IOC: báo cáo hiện dòng có IOC, vẫn giữ đủ mã E."""
+    root = _pkg(tmp_path / "x", SUSPICIOUS)
+    led = Ledger(root, "x")
+    led.add_output("read_file", {"range": [1, 4], "resolved_path": "x/__init__.py", "content": "",
+                                 "iocs_in_view": [{"type": "url", "value": URL, "file": "x/__init__.py", "line": 4}]})
+    assert [i["kind"] for i in led.items] == ["code", "ioc"]
+    b = led.expand(_final(behaviors=[{"description": "Gửi dữ liệu", "evidence": ["E1", "E2"]}]), "malicious")["behaviors"][0]
+    assert b["evidence"]["line"] == 4 and URL in b["evidence"]["snippet"] and b["evidence_ids"] == ["E1", "E2"]
+
+
+def test_family_sources_are_unique(tmp_path):
+    led = Ledger(tmp_path, "x")
+    led.add_output("fuzzy_similarity", {"matches": [
+        {"file": f, "match_sample": "m1", "family": "ho_a", "behavior_type": "stealer"} for f in ("a.py", "b.py")]})
+    assert led.expand(_final(behaviors=[]), "malicious")["family"]["sources"] == ["giống mẫu m1"]
+
+
+def test_repeated_calls_end_early_and_rule_has_hash(tmp_path, cfg):
+    """Kịch bản suyo 24/12: quét, gọi lại, đọc file, gọi lại. Lần lặp thứ hai phải dẫn tới kết luận."""
+    calls = []
+
+    def reg_factory(**kw):
+        def spec(name, out):
+            return ToolSpec(name, "giả", {"path": "."}, lambda i: calls.append(name) or out)
+        return Registry(tools={**TOOLS, "semgrep_scan": spec("semgrep_scan", {**SG, "rules": [{**SG["rules"][0], "behavior": ""}]}),
+                               "fuzzy_similarity": spec("fuzzy_similarity", {"matches": [], "index_size": 1}),
+                               "yara_generate_test": spec("yara_generate_test", {"tpr": 1.0, "fpr": 0.0, "meets_target": True})},
+                        unavailable={"_": "x"}, **kw)
+
+    scan = {"thought": "quét", "action": "semgrep_scan", "action_input": {"path": "."}}
+    llm = ScriptedLLM([scan, scan, {"thought": "đọc", "action": "read_file", "action_input": {"path": "x/__init__.py"}}, scan,
+                       {"thought": "xong", "action": "final_answer",
+                        "action_input": _final(behaviors=[{"description": "Gửi dữ liệu", "evidence": ["E1"]}])}])
+    arc = _sdist(tmp_path, "x-1", SUSPICIOUS)
+    res = ReactAgent(llm, replace(cfg, triage=True, max_steps=12), registry_factory=reg_factory).analyze(arc)
+    r, st = res.report, res.report["stats"]
+    assert calls.count("semgrep_scan") == 1 and st["duplicate_calls"] == 2 and st["steps"] == 5 and st["early_stop"]
+    first, last = llm.seen[2][-1]["content"], llm.seen[4][-2]["content"] + llm.seen[4][-1]["content"]
+    # Lời nhắc nằm ngoài <data>, gợi ý tool chưa dùng ở lần đầu, không gợi ý nhãn verdict.
+    assert "[gọi lặp]" in first.split("</data>")[-1] and "hash_lookup" in first.split("</data>")[-1]
+    assert "Không gọi thêm tool" in last and "malicious" not in first.split("</data>")[-1]
+    assert r["package"]["sha256"] and f'hash = "{r["package"]["sha256"]}"' in r["yara_rule"]

@@ -51,7 +51,7 @@ Màu cam là bước dùng SLM (Qwen2.5-7B, tốn token). Màu xanh là code Pyt
 | Được dùng những tool nào, tối đa mấy bước | Code | Mức nghi ngờ hiện tại |
 | **Gọi tool nào tiếp theo, với tham số gì** | **SLM** | Tín hiệu triage và các Observation đã có |
 | Nâng mức nghi ngờ | Code | Kết quả tool vừa chạy |
-| Dừng sớm | Code | Quy tắc ở mục 3 |
+| Dừng sớm | Code | Quy tắc ở mục 3, hoặc SLM gọi lặp tool cũ tới lần thứ hai |
 | **Verdict, mức tin cậy, loại hành vi, mô tả, chọn bằng chứng** | **SLM** | Bằng chứng có mã E |
 | File, dòng, đoạn mã, IOC, ATT&CK, họ | Code điền | Sổ bằng chứng (`agent/evidence.py`), rule đã kích hoạt, chỉ mục fuzzy |
 | Luật YARA | Code | IOC và mã có bằng chứng |

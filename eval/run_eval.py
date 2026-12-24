@@ -4,6 +4,7 @@
     python -m eval.run_eval --runs 3 --model qwen2.5:3b --tag 3b
     python -m eval.run_eval --runs 3 --no-guard --tag no-guard   # thí nghiệm tắt lớp <data>
     python -m eval.run_eval --runs 1 --triage off --tag truoc     # luồng tuần tự cũ, để so token/thời gian
+    python -m eval.run_eval --runs 1 --data data/mo-rong --sets malicious benign --no-osv --tag mo-rong   # bộ mở rộng
     python -m eval.run_eval --mock --sets benign --runs 2  # thử pipeline, không cần Ollama
     python -m eval.run_eval --resume eval/results/<thư mục>  # chạy tiếp lần trước bị ngắt
 
@@ -15,7 +16,7 @@ AN TOÀN (CLAUDE.md mục 2): file này không tự đọc nội dung mẫu, ch�
 
 `manifest.json`: thông tin cấu hình để ghép bảng so sánh
     {"format": 1, "tag", "created_at", "finished_at", "mock", "model", "prompt_injection_guard",
-     "triage", "max_steps", "runs", "sets", "git_commit",
+     "triage", "max_steps", "runs", "sets", "data", "git_commit",
      "samples": [{"sample", "set", "file", "sha256", "ground_truth", "pair_id", "variant"}]}
 
 `results.jsonl`: mỗi dòng là một cặp (lần chạy, mẫu), theo thứ tự lần 1 hết bộ mẫu rồi tới lần 2...
@@ -303,6 +304,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m eval.run_eval")
     ap.add_argument("--runs", type=int, help="số lần chạy mỗi mẫu (mặc định eval.runs trong config, hoặc 3)")
     ap.add_argument("--sets", nargs="+", choices=SETS, default=list(SETS))
+    ap.add_argument("--data", help="thư mục chứa malicious/, benign/ (mặc định paths.data), vd. data/mo-rong")
     ap.add_argument("--samples", nargs="+", help="chỉ chạy các id mẫu này")
     ap.add_argument("--limit", type=int, help="tối đa N mẫu mỗi bộ (để thử nhanh)")
     ap.add_argument("--config", default="config.yaml")
@@ -342,7 +344,7 @@ def main(argv: list[str] | None = None) -> int:
     if runs < 1:
         ap.error("--runs phải >= 1")
     paths = cfg.get("paths", {})
-    data_dir = PROJECT_ROOT / paths.get("data", "data")
+    data_dir = PROJECT_ROOT / (a.data or paths.get("data", "data"))
     gt_dir = PROJECT_ROOT / paths.get("ground_truth", "data/ground_truth")
 
     samples, warnings = discover(data_dir, gt_dir, a.sets, set(a.samples) if a.samples else None, a.limit)
@@ -368,7 +370,7 @@ def main(argv: list[str] | None = None) -> int:
                 "native_tool_calling": acfg.native_tool_calling,
                 "osv": bool((cfg.get("tools", {}).get("hash_lookup") or {}).get("osv", True)),
                 "triage": acfg.triage and not acfg.native_tool_calling,   # tool calling gốc không dùng triage
-                "max_steps": acfg.max_steps, "sets": a.sets, "in_vm": in_vm, "git_commit": _git_commit()}
+                "max_steps": acfg.max_steps, "sets": a.sets, "data": _rel(data_dir), "in_vm": in_vm, "git_commit": _git_commit()}
     print(f"{len(samples)} mẫu x {runs} lần -> {out_dir}")
     run_eval(samples, runs, out_dir, agent, manifest, resume=bool(a.resume))
     print(json.dumps(summarize(load_results(out_dir)), ensure_ascii=False, indent=2))

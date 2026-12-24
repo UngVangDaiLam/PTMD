@@ -7,10 +7,11 @@ Soạn 23/12/2026, cập nhật 24/12 (AI hỗ trợ soạn, nhóm đọc lại 
 | Góp ý | Trạng thái |
 |---|---|
 | Agent chạy tuần tự hết tool, không tự quyết định | Đã sửa: triage, mở tool theo mức nghi ngờ, dừng sớm |
-| Tốn token, tốn thời gian | Đã sửa code, **chưa có số đo với Ollama** (`docs/DO-TRUOC-SAU.md`) |
+| Tốn token, tốn thời gian | Đã sửa code, **mới chạy thử một mẫu với Ollama** (`docs/DO-TRUOC-SAU.md`) |
 | Sơ đồ khối luồng agent | Có: `docs/LUONG-AGENT.md` |
 | Liên kết giữa các tool, JSON từ đâu ra | Có: `docs/LUONG-AGENT.md` mục 4 và 7 |
 | Đã có LLM còn dùng Random Forest | Đã bỏ hẳn RF khỏi dự án (mục 5) |
+| Mẫu còn ít | Đã chọn thêm 75 gói độc và 75 gói sạch, tổng 200 gói, 67 họ (`data/BO-MAU.md` mục 6), **chưa chạy** |
 | Các câu hỏi lý thuyết | Mục 2–7 dưới đây |
 | Fine-tune SLM để bớt bịa | Chưa làm, lý do ở mục 7 |
 

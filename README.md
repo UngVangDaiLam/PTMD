@@ -21,6 +21,7 @@ python -m agent analyze <đường dẫn gói>
 python -m eval.run_eval --runs 3                       # bộ mẫu x 3 lần -> eval/results/<timestamp>_<tag>/
 python -m eval.run_eval --runs 3 --model qwen2.5:3b --tag 3b
 python -m eval.run_eval --runs 3 --no-guard --tag no-guard
+python -m eval.run_eval --runs 1 --data data/mo-rong --sets malicious benign --no-osv --tag mo-rong   # bộ mở rộng, xem data/BO-MAU.md mục 6
 pytest
 ```
 
@@ -82,8 +83,8 @@ Các trường `stats` khác cần để ý khi chấm điểm:
 | `context_trims` | Số lần lịch sử bị rút gọn vì sắp vượt `num_ctx` |
 | `read_file_capped` | Số lần `read_file` bị chặn vì vượt `agent.max_read_file` (mặc định 3) |
 | `scan_nudges` | 1 nếu agent phải nhắc mô hình gọi `guarddog_scan` / `semgrep_scan` |
-| `duplicate_calls` | Số lần mô hình gọi lại tool với đúng tham số cũ (không chạy lại; từ lần thứ 2 liên tiếp bị nhắc gắt hơn) |
-| `early_stop` | `true` nếu mô hình lặp lời gọi cũ 3 lần liên tiếp và agent rút ngắn còn 2 bước để buộc trả `final_answer` |
+| `duplicate_calls` | Số lần mô hình gọi lại tool với đúng tham số cũ (không chạy lại; luồng tuần tự: từ lần thứ 2 liên tiếp bị nhắc gắt hơn) |
+| `early_stop` | `true` nếu agent dừng sớm vì mô hình gọi lặp. Luồng triage: tổng cộng 2 lần lặp thì chỉ còn 1 bước để kết luận. Luồng tuần tự: 3 lần liên tiếp thì còn 2 bước |
 | `forced_final` | `true` nếu hết bước mà chưa có `final_answer`, agent thêm một lượt gọi chỉ để lấy báo cáo (không chạy tool). Bước này ghi trong log với số bước = `steps + 1` |
 | `llm_errors` | Số lần gọi Ollama bị lỗi hoặc quá thời gian (`llm.timeout_s`). Sau lỗi, agent vẫn thử một lượt buộc `final_answer` từ những gì đã có |
 | `iocs_repaired` | Số IOC trong báo cáo bị mô hình chép từ Observation đã cắt cụt và được khôi phục về giá trị đầy đủ có trong output gốc của tool. IOC không khôi phục được thì ghi vào `unknowns` |

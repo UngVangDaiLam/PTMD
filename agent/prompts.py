@@ -126,6 +126,16 @@ def enough_evidence_notice(why: str) -> str:
             "malicious nếu đoạn mã thật sự làm việc có hại, benign hoặc suspicious nếu hành vi hợp với chức năng của gói.")
 
 
+def duplicate_notice(unused: list[str], last: bool = False) -> str:
+    """Mô hình gọi lại tool cũ. Để ngoài <data> (trong đó mô hình được dặn không làm theo) và không gợi ý nhãn."""
+    if last:
+        return ("\n[gọi lặp] Bạn lại gọi tool cũ, kết quả không đổi. Không gọi thêm tool. "
+                "Hãy tự kết luận bằng final_answer theo các mã E đã có.")
+    more = f" Nếu còn câu hỏi mở thì chọn tool chưa dùng: {', '.join(unused)}." if unused else ""
+    return ("\n[gọi lặp] Tool này đã chạy với cùng tham số, kết quả là các mã E ở trên và không đổi. "
+            f"Nếu các mã E đã đủ để kết luận thì trả final_answer ngay.{more}")
+
+
 def lookup_only_notice(why: str) -> str:
     """OSV đã xác nhận nhưng chưa có bằng chứng trong mã: chưa cho dừng, để agent phân tích chứ không chỉ tra danh sách."""
     return (f"\n[chưa đủ bằng chứng] {why}, nhưng quét mã chưa thấy hành vi cụ thể. Trước khi kết luận, hãy xem mã: "

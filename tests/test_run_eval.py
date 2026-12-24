@@ -303,3 +303,15 @@ def test_triage_flag_overrides_config(tmp_path):
         _, acfg, _ = rv.build_agent({"agent": {"triage": True}}, tmp_path, mock=True, model=None, no_guard=False,
                                     max_steps=None, triage=flag)
         assert acfg.triage is want
+
+
+def test_cli_data_dir_overrides_config(data, tmp_path, monkeypatch, no_dotenv):
+    monkeypatch.delenv("CMP198_SANDBOX", raising=False)
+    (tmp_path / "tmp").mkdir()
+    cfg = tmp_path / "c.yaml"
+    cfg.write_text(json.dumps({"extract": {"temp_root": str(tmp_path / "tmp")}, "tools": {"hash_lookup": {"offline": True}}}))
+    assert rv.main(["--mock", "--sets", "benign", "--runs", "1", "--config", str(cfg), "--data", str(data),
+                    "--out", str(tmp_path / "res")]) == 0
+    (out,) = (tmp_path / "res").iterdir()
+    assert {r["sample"] for r in rv.load_results(out)} == {"alpha-1.0", "beta-1.0"}
+    assert json.loads((out / "manifest.json").read_text(encoding="utf-8"))["data"] == data.resolve().as_posix()

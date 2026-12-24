@@ -1,5 +1,5 @@
-# Bộ gói SẠCH "giống độc" MỞ RỘNG (24/12/2026): chỉ để đo báo nhầm của phần tĩnh (triage, Semgrep, GuardDog).
-# KHÔNG dùng để chấm agent, không trùng gói nào trong data/benign_list.txt và data/train_benign_list.txt.
+# Bộ gói SẠCH "giống độc" MỞ RỘNG (24/12/2026), 75 gói: đo báo nhầm của phần tĩnh, rồi chấm verdict của agent.
+# Không trùng gói nào trong data/benign_list.txt và data/train_benign_list.txt.
 # Đo xong và ghi số lại rồi mới được sửa rule theo kết quả.
 #   python -m scripts.fetch_sdist --from-file data/mo_rong_benign_list.txt --out data/mo-rong/benign
 # Phiên bản đã tra PyPI ngày 24/12/2026; phần sau dấu # là lý do chọn.
@@ -81,3 +81,22 @@ pyfiglet==1.0.4                     # bị rich-figlet, myownpyfiglet giả mạ
 s3transfer==0.19.5                  # bị s3transfer-sl giả mạo
 marshmallow==4.4.0                  # tên bị giả mạo (marshmellow)
 importlib-metadata==10.2.0          # bị importlib-metadate giả mạo
+
+# --- 17 gói thêm sau (24/12/2026) để đủ 100 gói sạch. Số đo 5/58 ở reports/triage-goi-sach-moi.md KHÔNG gồm các gói này ---
+ntfy==2.7.1                         # gửi thông báo qua nhiều dịch vụ, chạy lệnh shell
+telepot==12.7                       # client Telegram bot API, dùng token
+rollbar==1.5.0                      # gửi lỗi kèm thông tin máy về máy chủ (giống beacon)
+whatismyip==2026.5.22               # hỏi dịch vụ ngoài để lấy IP công khai (giống beacon)
+pyshorteners==1.0.1                 # gọi nhiều API rút gọn link
+dnslib==0.9.26                      # mã hoá và gửi gói DNS (đối chứng gửi dữ liệu qua DNS)
+ssh-import-id==5.13                 # tải khoá SSH từ mạng, ghi vào authorized_keys
+scp==0.16.2                         # gửi và nhận file qua SSH
+awscli-login==1.0                   # lấy và lưu credential AWS
+requests-ntlm==1.3.0                # xác thực HTTP bằng mật khẩu Windows
+dotenv-cli==3.4.1                   # đọc .env rồi chạy lệnh với các biến đó
+pyperclip3==0.4.1                   # đọc và ghi clipboard, gọi lệnh hệ thống
+psrecord==1.4                       # theo dõi CPU và RAM của tiến trình
+python-crontab==3.4.0               # đọc và sửa crontab (giống cài cơ chế duy trì)
+playsound==1.3.0                    # gọi API hệ thống qua ctypes/subprocess, gói rất nhỏ
+pyminifier==2.1                     # làm rối và nén mã Python (đối chứng làm rối)
+bit==0.8.0                          # ví Bitcoin, xử lý khoá riêng (đối chứng gói trộm ví)

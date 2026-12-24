@@ -67,6 +67,7 @@ IOC_NEAR_MATCH = 0.95         # IOC mô hình chép gần trùng một IOC trong
 # Thứ tự gợi ý khi mô hình gọi lặp: tra hash (OSV MAL-) trước, rồi quét, rồi các tool phân loại.
 PRIORITY_TOOLS = ("hash_lookup", "guarddog_scan", "semgrep_scan", "fuzzy_similarity", "yara_generate_test")
 DUP_STOP_STREAK = 3           # gọi trùng liên tiếp chừng này lần thì rút ngắn còn 2 bước để trả final_answer
+TRIAGE_DUP_LIMIT = 2          # luồng triage: tổng số lần gọi trùng, tới đây thì chỉ còn một bước để kết luận
 SCAN_NUDGE_AFTER = 3           # sau bước này mà chưa thử tool quét nào thì nhắc
 # Tool không tốn token, code tự chạy bù sau khi đã kết luận malicious để có đủ ATT&CK, IOC, họ và YARA.
 POST_TOOLS = ("semgrep_scan", "fuzzy_similarity")
@@ -746,15 +747,21 @@ class ReactAgent:
                 stats["duplicate_calls"] += 1
                 dup_streak += 1
                 note = "đã gọi tool này với cùng tham số; dùng kết quả cũ hoặc làm bước khác"
-                if dup_streak >= 2 and tri is not None:
-                    note = f"bạn đã lặp lại lời gọi cũ {dup_streak} lần liên tiếp; KHÔNG gọi lại, trả final_answer ngay."
+                if tri is not None:
+                    # Đếm tổng số lần lặp, không chỉ lặp liên tiếp: suyo 24/12 lặp ở bước 2, 4, 5 tốn hơn nửa số token.
+                    last = stats["duplicate_calls"] >= TRIAGE_DUP_LIMIT
+                    notice += prompts.duplicate_notice([t for t in tri["allowed_tools"] if t in reg.names()
+                                                        and t not in attempted and t not in unavailable], last)
+                    if last:
+                        max_steps = min(max_steps, step + 1)
+                        stats["early_stop"] = True
                 elif dup_streak >= 2:
                     unused = sorted((t for t in reg.names() if t not in attempted),
                                     key=lambda t: (t not in PRIORITY_TOOLS, PRIORITY_TOOLS.index(t) if t in PRIORITY_TOOLS else 0))
                     note = (f"bạn đã lặp lại lời gọi cũ {dup_streak} lần liên tiếp; KHÔNG gọi lại. "
                             + (f"Gọi một tool chưa dùng ({', '.join(unused)}) hoặc " if unused else "")
                             + "trả final_answer ngay.")
-                if dup_streak >= DUP_STOP_STREAK and max_steps > step + 2:
+                if tri is None and dup_streak >= DUP_STOP_STREAK and max_steps > step + 2:
                     # SLM nhỏ bỏ qua lời nhắc và quay vòng: không phí thêm bước, buộc kết thúc.
                     max_steps = step + 2
                     stats["early_stop"] = True
@@ -902,6 +909,7 @@ class ReactAgent:
         if tri is not None and report.get("verdict", {}).get("label") == "malicious" \
                 and "yara_generate_test" in reg.names() and not yara_runs:
             t_yara = time.perf_counter()
+            report["package"]["sha256"] = sha       # luật ghi hash mẫu nguồn vào meta
             stats["yara_post"] = run_post_yara(reg, report, root, tri)
             stats["yara_post"]["ms"] = int((time.perf_counter() - t_yara) * 1000)
             self._log(fh, step=step + 1, thought="sinh YARA sau báo cáo (không dùng LLM)",

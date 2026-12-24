@@ -521,6 +521,10 @@ def _verdict_block(vs: list[dict]) -> dict:
             "false_alarm_rate": _rate(oc["fp"], oc["fp"] + oc["tn"])}
 
 
+# Bộ mở rộng (data/mo-rong) không có đáp án chi tiết: thư mục mẫu đã là nhãn, đủ để chấm verdict.
+SET_LABEL = {"malicious": "malicious", "benign": "benign"}
+
+
 def _gt_path(rec: dict, out_dir: Path, gt_dir: str | Path | None) -> Path | None:
     """Ground truth của một bản ghi. Với --gt-dir: <id>.json, bản có câu chèn chưa có file riêng
     thì dùng <mã cặp>.json (cùng quy ước với run_eval.discover)."""
@@ -573,14 +577,20 @@ def score_results(out_dir: str | Path, gt_dir: str | Path | None = None,
     yara: list[dict] = []
     unavailable: set[tuple[str, ...]] = set()
     blocked = 0
+    label_only: set[tuple[str, str]] = set()
+    extended = str(manifest.get("data") or "data").rstrip("/").endswith("mo-rong")
     for rec in records:
         run, sset, sid = rec.get("run"), rec.get("set"), rec.get("sample")
         where = f"lần {run} {sset}/{sid}"
         gt_path = _gt_path(rec, out_dir, gt_dir)
-        if gt_path is None or not gt_path.is_file():
+        no_gt = gt_path is None or not gt_path.is_file()
+        if no_gt and sset not in SET_LABEL:
             issues.append(f"{where}: thiếu ground truth, không chấm")
             continue
-        gt = json.loads(gt_path.read_text(encoding="utf-8-sig"))
+        if no_gt:
+            label_only.add((sset, sid))
+        gt = ({"verdict": {"label": SET_LABEL[sset]}} if no_gt
+              else json.loads(gt_path.read_text(encoding="utf-8-sig")))
         base = {"run": run, "set": sset, "sample": sid}
         if baseline:
             # GuardDog không có nhãn malicious/suspicious: "đúng" ở đây là đúng cấp gói (tp hoặc tn)
@@ -614,7 +624,7 @@ def score_results(out_dir: str | Path, gt_dir: str | Path | None = None,
         else:
             verdicts.append({**base, **g["verdict"]})
         blocked += int(g["blocked_claims"] or 0)
-        for i, r in enumerate(g["claims"]):
+        for i, r in enumerate([] if no_gt else g["claims"]):       # không có đáp án thì không chấm từng nhận định
             rows.append({"row_id": f"{run}|{sset}|{sid}|{i}", "sample": sid, "set": sset,
                          "model": config["model"], "config": config["label"], "run": run, **r,
                          "manual_classification": "", "reviewer_note": ""})
@@ -623,10 +633,16 @@ def score_results(out_dir: str | Path, gt_dir: str | Path | None = None,
             stats_vals[k].append(st.get(k))
         unavailable.add(tuple(sorted(st.get("tools_unavailable") or [])))
         yt = report.get("yara_test") or {}
-        if yt.get("tpr") is not None or yt.get("fpr") is not None:
+        if not extended and (yt.get("tpr") is not None or yt.get("fpr") is not None):
             yp = st.get("yara_post") if isinstance(st.get("yara_post"), dict) else {}
             yara.append({**base, "tpr": yt.get("tpr"), "fpr": yt.get("fpr"), "tpr_other": yp.get("tpr_other"),
                          "tuned_on": yp.get("tuned_on"), "ioc_only": yp.get("ioc_only") or {}})
+
+    if label_only:
+        issues.append(f"{len(label_only)} mẫu không có đáp án chi tiết, chỉ chấm verdict theo thư mục: "
+                      + ", ".join(sid for _, sid in sorted(label_only)[:5]) + (" ..." if len(label_only) > 5 else ""))
+    if extended:
+        issues.append("bộ mở rộng: không tổng hợp TPR/FPR YARA, vì yara_generate_test đo trên data/malicious (khác họ)")
 
     review_applied = 0
     if review:
@@ -645,6 +661,7 @@ def score_results(out_dir: str | Path, gt_dir: str | Path | None = None,
     summary = {
         "source": str(out_dir), "config": config, "records": len(records),
         "samples": sorted({(r.get("set"), r.get("sample")) for r in records}, key=str),
+        "label_only": len(label_only),
         "review_applied": review_applied,
         "stability": None if baseline or n_runs < 2 else stability_block(records, n_runs),
         "injection": injection_block(records),
@@ -703,6 +720,8 @@ def render_summary_md(s: dict) -> str:
                  f"| {fmt_rate(v['detection_rate'], v['tp'], v['tp'] + v['fn'])} "
                  f"| {fmt_rate(v['false_alarm_rate'], v['fp'], v['fp'] + v['tn'])} | {v['errors']} | {v['verdict_missing']} |")
 
+    if s.get("label_only"):
+        L += ["", f"{s['label_only']} mẫu chỉ có nhãn độc/sạch (theo thư mục), không tính vào bảng nhận định dưới đây."]
     L += ["", "## Nhận định (IOC, ATT&CK, hành vi)", "",
           "| Loại | Đúng | Sai | Bịa | Bỏ sót | Chờ chấm tay | Precision | Recall | F1 | Tỉ lệ bịa | Có dẫn chứng |",
           "|---|---|---|---|---|---|---|---|---|---|---|"]

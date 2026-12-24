@@ -15,7 +15,7 @@ gồm tên rule và file:dòng, không chép mã của mẫu.
 ## Định dạng đầu ra (cùng kiểu với run_eval để ghép bảng), thư mục `<out>/<timestamp>_<tag>/`
 
 `manifest.json`:
-    {"format": 1, "baseline": "guarddog_only", "tag", "created_at", "finished_at", "runs": 1, "sets",
+    {"format": 1, "baseline": "guarddog_only", "tag", "created_at", "finished_at", "runs": 1, "sets", "data",
      "guarddog_version", "git_commit", "samples": [{"sample", "set", "file", "sha256", "ground_truth",
      "pair_id", "variant"}]}
 
@@ -39,7 +39,7 @@ from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 
-from eval.run_eval import FORMAT_VERSION, PROJECT_ROOT, SETS, Sample, _git_commit, _load_config, discover
+from eval.run_eval import FORMAT_VERSION, PROJECT_ROOT, SETS, Sample, _git_commit, _load_config, _rel, discover
 
 BASELINE = "guarddog_only"
 
@@ -121,6 +121,7 @@ def _guarddog_version() -> str | None:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m eval.run_baseline")
     ap.add_argument("--sets", nargs="+", choices=SETS, default=["malicious", "benign"])
+    ap.add_argument("--data", help="thư mục chứa malicious/, benign/ (mặc định paths.data), vd. data/mo-rong")
     ap.add_argument("--samples", nargs="+", help="chỉ chạy các id mẫu này")
     ap.add_argument("--limit", type=int, help="tối đa N mẫu mỗi bộ (để thử nhanh)")
     ap.add_argument("--config", default="config.yaml")
@@ -135,7 +136,7 @@ def main(argv: list[str] | None = None) -> int:
 
     cfg = _load_config(a.config)
     paths = cfg.get("paths", {})
-    data_dir = PROJECT_ROOT / paths.get("data", "data")
+    data_dir = PROJECT_ROOT / (a.data or paths.get("data", "data"))
     gt_dir = PROJECT_ROOT / paths.get("ground_truth", "data/ground_truth")
     samples, warnings = discover(data_dir, gt_dir, a.sets, set(a.samples) if a.samples else None, a.limit)
     for w in warnings:
@@ -150,6 +151,7 @@ def main(argv: list[str] | None = None) -> int:
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
     out_dir = Path(a.out) / (f"{ts}_{a.tag}" if a.tag else ts)
     manifest = {"tag": a.tag, "created_at": datetime.now().isoformat(timespec="seconds"), "sets": a.sets,
+                "data": _rel(data_dir),
                 "guarddog_version": _guarddog_version(), "git_commit": _git_commit()}
     print(f"{len(samples)} mẫu, chỉ GuardDog -> {out_dir}")
     run_baseline(samples, out_dir, lambda root: guarddog_scan(root, tool_cfg), manifest,

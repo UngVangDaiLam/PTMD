@@ -97,7 +97,7 @@ EV_CHUA_RO = "chua_ro"     # không xác minh được (không có log / log b�
 
 FLAGGED = {"malicious", "suspicious"}
 _TRUNCATED = "(cắt"         # dấu cắt do agent.react_loop.compact chèn vào observation
-_NOT_TOOL = {"final_answer", "final_answer_invalid", "parse_error", "llm_error", "safe_extract"}
+_NOT_TOOL = {"final_answer", "final_answer_invalid", "parse_error", "llm_error", "safe_extract", "final_answer_check"}
 _DOMAIN = re.compile(r"(?:[a-z0-9-]+\.)+[a-z]{2,}\.?|\d{1,3}(?:\.\d{1,3}){3}", re.I)
 _ATTACK_ID = re.compile(r"T\d{4}(?:\.\d{3})?", re.I)
 

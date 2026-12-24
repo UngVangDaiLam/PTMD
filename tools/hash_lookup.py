@@ -313,7 +313,8 @@ def run(input: dict) -> dict:
         out["osv"] = {"skipped": "đã tắt OSV cho thí nghiệm này"} if input.get("_osv") is False else \
             cached("osv", key, lambda: osv_lookup(str(name), str(version) if version else None))
         out["osv"]["query"] = key
-        out["pypi"] = cached("pypi", key, lambda: pypi_lookup(str(name), str(version) if version else None))
+        out["pypi"] = {"skipped": "đã tắt tra PyPI cho thí nghiệm này"} if input.get("_pypi") is False else \
+            cached("pypi", key, lambda: pypi_lookup(str(name), str(version) if version else None))
         out["pypi"]["query"] = key
     else:
         out["osv"] = {"skipped": "không có tên gói"}

@@ -34,7 +34,7 @@ from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlparse
 
-from agent import prompts
+from agent import prompts, verify
 from agent.attack import TECHNIQUES, attack_hints, check_attack
 from agent.llm import LLM, LLMReply
 from agent.memory import PeakMemory, llm_memory
@@ -625,6 +625,34 @@ class ReactAgent:
                       ms=res.ms, tool_ms=res.ms, observation_summary=text + note)
             return prompts.observation_prompt(text, guard) + note
 
+        verify_used = False                 # đã dùng lượt gọi tool thêm ở bước kiểm chứng
+        draft: dict | None = None           # báo cáo trước khi kiểm chứng, dùng khi lượt sau hỏng
+
+        def verify_step(why: str, at_step: int, cited: set[str] = frozenset(), can_call: bool = False) -> str:
+            """Code đọc đoạn mã quanh chỗ bị cảnh báo, đưa cho mô hình kèm câu hỏi. "" nếu không có chỗ nào để xem."""
+            t = time.perf_counter()
+            parts: list[str] = []
+            for it in verify.targets(ledger.items, cited):
+                lines = ledger.source_lines(it["file"])
+                if not lines or it["line"] > len(lines):
+                    continue
+                when, a, b = verify.scope("\n".join(lines), it["file"], it["line"])
+                a, b, text = verify.block(lines, it["line"], a, b)
+                got = ledger.add_shown(it["file"], a, b)
+                read_files.add(_norm_rel(it["file"]))
+                parts.append(f"{got['id']} {it['file']} dòng {a}-{b}, xem vì {it['id']} [{it['label']}]\n"
+                             f"khi nào chạy: {when}\n{text}")
+            if not parts:
+                return ""
+            called_ok.add("read_file")
+            stats["verify_targets"] = len(parts)
+            text = f"gói tự mô tả: {verify.purpose(pre_meta) or 'không có mô tả'}\n\n" + "\n\n".join(parts)
+            note = prompts.verify_notice(why, can_call)
+            ms = int((time.perf_counter() - t) * 1000)
+            self._log(fh, step=at_step, thought="kiểm chứng: code đưa đoạn mã bị cảnh báo (không dùng LLM)", action="read_file",
+                      action_input={"path": "(kiểm chứng)"}, tokens=0, ms=ms, tool_ms=ms, observation_summary=text + note)
+            return prompts.observation_prompt(text, guard) + note
+
         lookup_why = ""                     # OSV đã xác nhận nhưng chưa có bằng chứng trong mã
         max_steps = self.cfg.max_steps      # có thể bị rút ngắn khi mô hình lặp lời gọi cũ
         if tri is not None:
@@ -638,6 +666,16 @@ class ReactAgent:
                 cache[json.dumps(["read_metadata", {"path": "."}], sort_keys=True)] = "đã chạy ở bước triage"
             max_steps = min(max_steps, tri["max_steps"])
         step = 0
+
+        def conclude(why: str) -> str:
+            """Đủ dấu hiệu: không chạy các tool còn lại, nhưng phải xem đoạn mã bị cảnh báo rồi mới kết luận."""
+            nonlocal max_steps
+            stats["early_decision"] = why
+            msg = verify_step(why, step, can_call=True)
+            stats["verify"] = "scanner" if msg else "no_target"
+            max_steps = min(max_steps, step + (3 if msg else 1))
+            return "\n" + msg if msg else prompts.enough_evidence_notice(why)
+
         while step < max_steps:
             step += 1
             stats["steps"] = step
@@ -727,13 +765,32 @@ class ReactAgent:
                               action_input=act["action_input"], observation_summary=msg,
                               tokens=reply.tokens, ms=ms, raw=raw_reply[:RAW_LOG_CHARS])
                     continue
+                # Chưa ai xem đoạn mã bị cảnh báo mà đã kết luận: cho xem rồi hỏi lại MỘT lần. Áp dụng cả hai chiều
+                # (nói độc, hoặc nói sạch trong khi có dấu hiệu mạnh), để bước này không nghiêng về nhãn nào.
+                if ledger is not None and label is not None and "verify" not in stats and (
+                        label != "benign" or tri["level"] == "high" or any(i["strong"] for i in ledger.items)):
+                    msg = verify_step("Trước khi chốt kết luận, xem lại đoạn mã", step, ledger.cited_ids(report))
+                    stats["verify"] = "before_final" if msg else "no_target"
+                    if msg:
+                        draft = report
+                        stats["verdict_before_check"] = label
+                        max_steps = max(max_steps, step + 1)
+                        messages.append({"role": "user", "content": msg})
+                        self._log(fh, step=step, thought=act["thought"], action="final_answer_check",
+                                  action_input=act["action_input"], observation_summary="chưa xem đoạn mã bị cảnh báo, kiểm chứng rồi hỏi lại",
+                                  tokens=reply.tokens, ms=ms, raw=raw_reply[:RAW_LOG_CHARS])
+                        continue
                 final = report
                 self._log(fh, step=step, thought=act["thought"], action=FINAL, action_input=final,
                           observation_summary=f"báo cáo lấy từ: {found}", tokens=reply.tokens, ms=ms,
                           raw=raw_reply[:RAW_LOG_CHARS])
                 break
 
-            if stats.get("early_decision"):
+            if stats.get("early_decision") and not verify_used and stats.get("verify") == "scanner" \
+                    and act["action"] in ("read_file", "decode_string"):
+                verify_used = True                  # một lượt xem thêm để trả lời câu hỏi kiểm chứng
+                max_steps = min(max_steps, step + 2)
+            elif stats.get("early_decision") or draft is not None:
                 # Đã đủ bằng chứng mà mô hình vẫn gọi tool: không chạy, chuyển sang lượt buộc final_answer.
                 self._log(fh, step=step, thought=act["thought"], action=f"{act['action']}_skipped",
                           action_input=act["action_input"], observation_summary="bỏ qua: đã đủ bằng chứng",
@@ -840,10 +897,7 @@ class ReactAgent:
                 if lookup_why and ledger.has_code_evidence():
                     why = f"{lookup_why} và có bằng chứng trong mã"
                 if why and not stats.get("early_decision"):
-                    # Đủ bằng chứng: chỉ còn MỘT bước cho final_answer, không chạy các tool còn lại.
-                    stats["early_decision"] = why
-                    max_steps = min(max_steps, step + 1)
-                    notice += prompts.enough_evidence_notice(why)
+                    notice += conclude(why)
             obs = prompts.observation_prompt(summary, guard) + notice
             nudge = (tri is None and step >= SCAN_NUDGE_AFTER and stats["scan_nudges"] == 0 and not attempted & set(SCANNERS)
                      and any(t in reg.names() for t in SCANNERS))
@@ -866,12 +920,9 @@ class ReactAgent:
                 stats["lookup_followup"] = ""
 
                 def followup_notice() -> str:
-                    nonlocal max_steps
                     if not ledger.has_code_evidence():
                         return prompts.lookup_only_notice(lookup_why)
-                    stats["early_decision"] = f"{lookup_why} và có bằng chứng trong mã"
-                    max_steps = min(max_steps, step + 1)
-                    return prompts.enough_evidence_notice(stats["early_decision"])
+                    return conclude(f"{lookup_why} và có bằng chứng trong mã")
 
                 if "semgrep_scan" in reg.names() and "semgrep_scan" not in attempted:
                     stats["lookup_followup"] = "semgrep_scan"
@@ -888,8 +939,14 @@ class ReactAgent:
                 stats["llm_errors"] = stats.get("llm_errors", 0) + 1
             final = self._forced_final(messages, fh, step + 1, stats, short=ledger is not None)
 
+        if draft is not None and normalize_verdict((final or {}).get("verdict"))[0] is None:
+            final = draft                       # lượt kiểm chứng hỏng: giữ báo cáo trước đó, không bỏ trắng
+            stats["verify"] = "draft_kept"
+
         if ledger is not None and isinstance(final, dict):
             label, _ = normalize_verdict(final.get("verdict"))
+            if isinstance(final.get("check"), dict):
+                stats["check"] = {k: str(final["check"].get(k, ""))[:200] for k in ("data", "destination", "fits_purpose")}
             if label == "malicious" or (label == "suspicious" and osv_ids):
                 stats["post_tools"] = []
                 for tool in POST_TOOLS:
@@ -900,6 +957,8 @@ class ReactAgent:
             final = ledger.expand(final, label)
             if final.pop("verdict_unsupported", False):
                 stats["verdict_unsupported"] = True
+            if final.pop("verdict_contradiction", False):
+                stats["verdict_contradiction"] = True
             if final.pop("lookup_only", False):
                 stats["lookup_only"] = True
             stats["evidence_items"] = len(ledger.items)
@@ -1032,8 +1091,9 @@ class ReactAgent:
             conf = "medium" if conf == "high" else conf
         elif label == "benign" and not called_ok & set(SCANNERS) and conf != "low":
             conf = "low"
-            unknowns.append("kết luận benign nhưng guarddog_scan và semgrep_scan đều không chạy thành công; "
-                            "mức tin cậy hạ xuống low")
+            unknowns.append(("kết luận benign ở mức triage low nên chưa mở guarddog_scan và semgrep_scan; " if triage_low else
+                             "kết luận benign nhưng guarddog_scan và semgrep_scan đều không chạy thành công; ")
+                            + "mức tin cậy hạ xuống low")
         # OSV có mã MAL- cho đúng tên gói là bằng chứng mạnh (CLAUDE.md mục 4). Log pyaacv Buổi 6: OSV
         # known_malicious, Semgrep ERROR, ML 1.0 mà mô hình vẫn ghi suspicious/high. Chỉ nâng suspicious,
         # không đụng benign (thí nghiệm prompt injection vẫn đo được mô hình có bị lừa hay không).

@@ -56,7 +56,7 @@ Màu cam là bước dùng SLM (Qwen2.5-7B, tốn token). Màu xanh là code Pyt
 | File, dòng, đoạn mã, IOC, ATT&CK, họ | Code điền | Sổ bằng chứng (`agent/evidence.py`), rule đã kích hoạt, chỉ mục fuzzy |
 | Luật YARA | Code | IOC và mã có bằng chứng |
 
-Code chỉ can thiệp vào verdict khi SLM nói `malicious` mà không có bằng chứng nào (hạ xuống `suspicious/low`), hoặc khi OSV có `MAL-` cho đúng gói mà SLM chỉ nói `suspicious` (nâng lên). SLM nói `benign` trong khi có dấu hiệu mạnh thì verdict giữ nguyên, nhưng báo cáo ghi "cần người xem lại".
+Code chỉ can thiệp vào verdict khi SLM nói `malicious` mà không có bằng chứng hoặc chỉ dựa vào khả năng chung (hạ xuống `suspicious/low`), khi SLM nói `malicious` nhưng tự trả lời đoạn mã hợp chức năng gói (hạ xuống `suspicious/medium`), hoặc khi OSV có `MAL-` cho đúng gói mà SLM chỉ nói `suspicious` (nâng lên). SLM nói `benign` trong khi có dấu hiệu mạnh thì verdict giữ nguyên, nhưng báo cáo ghi "cần người xem lại".
 
 Nói đúng mức: agent không tự do hoàn toàn. Code đặt khung (tool nào mở, khi nào dừng), SLM quyết định trong khung đó. Lý do là model 7B hay đi lạc và gọi lặp khi được chọn tự do trong cả danh sách tool.
 
@@ -69,6 +69,8 @@ Dừng khi có **một** trong ba điều kiện:
 3. Triage đang ở mức high **và** GuardDog kích hoạt một rule trong danh sách mạnh (`STRONG_GUARDDOG` trong `agent/triage.py`: reverse shell, gửi thông tin máy, base64 rồi exec, gọi mạng trong setup.py...).
 
 Ở điều kiện 1, nếu chưa có bằng chứng trong mã thì code tự chạy `semgrep_scan` và đưa kết quả cho SLM. Vẫn không thấy gì thì agent được nhắc đọc mã tiếp chứ không bị dừng. Nếu SLM vẫn kết luận độc chỉ nhờ tra cứu thì báo cáo có `stats.lookup_only`.
+
+**Từ 25/12, dừng sớm không còn nghĩa là kết luận ngay.** Code đưa đoạn mã quanh dòng bị cảnh báo (`agent/verify.py`), kèm thời điểm đoạn đó chạy và mô tả của gói. SLM trả lời ba câu trong `check` (dữ liệu gì, đi đâu, có hợp chức năng không), được gọi thêm một lần `read_file` hoặc `decode_string`, rồi mới kết luận. Nếu SLM tự kết luận khi chưa qua bước này thì code cho xem mã và hỏi lại một lần.
 
 Lời nhắc dừng sớm chỉ nói "đã đủ dữ liệu, hãy tự kết luận", không gợi ý nhãn. Vì vậy dừng sớm nhầm trên gói sạch chưa phải là kết luận nhầm.
 

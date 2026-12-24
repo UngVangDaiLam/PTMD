@@ -280,7 +280,7 @@ def build_agent(cfg: dict, out_dir: Path, mock: bool, model: str | None, no_guar
     if model:
         cfg.setdefault("llm", {})["model"] = model
     if no_osv:
-        cfg.setdefault("tools", {}).setdefault("hash_lookup", {})["osv"] = False
+        cfg.setdefault("tools", {}).setdefault("hash_lookup", {}).update(osv=False, pypi=False)
     acfg = AgentConfig.from_config(cfg)
     acfg.logs_dir, acfg.reports_dir = out_dir / "logs", out_dir / "reports"
     if max_steps:
@@ -319,7 +319,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-guard", action="store_true", help="tắt lớp bọc <data> (thí nghiệm so sánh)")
     ap.add_argument("--native-tools", action="store_true", help="dùng tool calling gốc của Ollama thay vì tự parse JSON")
     ap.add_argument("--no-osv", action="store_true",
-                    help="không tra OSV: mọi mẫu độc eval đều có mã MAL-, để OSV bật thì agent chỉ cần tra danh sách")
+                    help="không tra OSV và PyPI: mẫu độc đều có mã MAL- và đã bị PyPI gỡ, để bật thì agent chỉ cần tra danh sách")
     ap.add_argument("--triage", choices=("on", "off"),
                     help="ghi đè agent.triage: on = triage rồi chọn tool, off = luồng tuần tự cũ")
     ap.add_argument("--mock", action="store_true", help="dùng LLM giả, không cần Ollama")
@@ -378,6 +378,7 @@ def main(argv: list[str] | None = None) -> int:
     manifest = {"tag": a.tag, "created_at": datetime.now().isoformat(timespec="seconds"), "mock": a.mock,
                 "model": getattr(llm, "model", None), "prompt_injection_guard": acfg.prompt_injection_guard,
                 "native_tool_calling": acfg.native_tool_calling,
+                "pypi": bool((cfg.get("tools", {}).get("hash_lookup") or {}).get("pypi", True)),
                 "osv": bool((cfg.get("tools", {}).get("hash_lookup") or {}).get("osv", True)),
                 "triage": acfg.triage and not acfg.native_tool_calling,   # tool calling gốc không dùng triage
                 "max_steps": acfg.max_steps, "sets": a.sets, "data": _rel(data_dir), "in_vm": in_vm, "git_commit": _git_commit()}

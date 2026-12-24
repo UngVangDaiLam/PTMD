@@ -146,8 +146,8 @@ def test_loop_short_report_gets_attack_iocs_and_post_scan(tmp_path, cfg):
     assert URL in [i["value"] for i in r["iocs"]]
     assert r["family"]["name"] == "ho_a" and r["family"]["behavior_type"] == "stealer" and r["yara_rule"]
     # Lời nhắc dừng sớm không được gợi ý nhãn.
-    notice = " ".join(m["content"] for m in llm.seen[1] if "[đủ bằng chứng]" in m["content"])
-    assert notice and "verdict malicious" not in notice and "tự kết luận" in notice
+    notice = " ".join(m["content"] for m in llm.seen[1] if "[kiểm chứng]" in m["content"])
+    assert notice and "verdict malicious" not in notice and "gói sạch cũng có thể trúng" in notice
     # Bằng chứng phải nằm trong log để eval/metrics đối chiếu được.
     log = {x["action"]: x["observation_summary"] for x in read_log(res.log_path)}
     assert URL in log["read_metadata"] and "E" in log["semgrep_scan"]
@@ -177,8 +177,8 @@ def test_osv_without_code_evidence_does_not_stop(tmp_path, cfg):
     st = ReactAgent(llm, replace(cfg, triage=True, max_steps=12), registry_factory=_osv_registry(SG_NONE, calls)).analyze(
         _sdist(tmp_path, "x-1", SUSPICIOUS)).report["stats"]
     second = "".join(m["content"] for m in llm.seen[1])
-    assert "[chưa đủ bằng chứng]" in second and "[đủ bằng chứng]" not in second
-    assert "[đủ bằng chứng]" in "".join(m["content"] for m in llm.seen[2])
+    assert "[chưa đủ bằng chứng]" in second and "[kiểm chứng]" not in second
+    assert "[kiểm chứng]" in "".join(m["content"] for m in llm.seen[2])
     assert calls == ["hash_lookup", "semgrep_scan"] and st["steps"] == 3 and "lookup_only" not in st
 
 
@@ -245,7 +245,7 @@ def test_repeated_calls_end_early_and_rule_has_hash(tmp_path, cfg):
     arc = _sdist(tmp_path, "x-1", SUSPICIOUS)
     res = ReactAgent(llm, replace(cfg, triage=True, max_steps=12), registry_factory=reg_factory).analyze(arc)
     r, st = res.report, res.report["stats"]
-    assert calls.count("semgrep_scan") == 1 and st["duplicate_calls"] == 2 and st["steps"] == 5 and st["early_stop"]
+    assert calls.count("semgrep_scan") == 1 and st["duplicate_calls"] == 2 and st["steps"] == 6 and st["early_stop"]
     first, last = llm.seen[2][-1]["content"], llm.seen[4][-2]["content"] + llm.seen[4][-1]["content"]
     # Lời nhắc nằm ngoài <data>, gợi ý tool chưa dùng ở lần đầu, không gợi ý nhãn verdict.
     assert "[gọi lặp]" in first.split("</data>")[-1] and "hash_lookup" in first.split("</data>")[-1]

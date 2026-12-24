@@ -202,7 +202,7 @@ python -m eval.run_eval --runs 1 --data data/mo-rong --sets malicious benign --n
 python -m eval.metrics eval/results/<..>_mo-rong --gt-dir data/ground_truth
 ```
 
-- `--no-osv` vì mẫu độc nào cũng có mã `MAL-`, để OSV bật thì agent chỉ cần tra danh sách.
+- `--no-osv` (tắt cả OSV và PyPI) vì mẫu độc nào cũng có mã `MAL-` và đã bị PyPI gỡ, để bật thì agent chỉ cần tra danh sách.
 - Mẫu chưa có đáp án chi tiết chỉ được chấm verdict. Có thêm đáp án sau thì chạy lại `eval.metrics` với `--gt-dir`, không phải chạy lại agent.
 - Không tổng hợp TPR/FPR của YARA ở bộ này: `yara_generate_test` đo trên `data/malicious`, nơi không có các họ mới. Số YARA chỉ lấy từ bộ 25 + 25 cũ.
 

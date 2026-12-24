@@ -19,7 +19,8 @@ import re
 from pathlib import Path
 from urllib.parse import urlparse
 
-from agent.triage import BIG_FILE_SIGNAL, STRONG_GUARDDOG, _osv_malicious
+from agent.triage import STRONG_GUARDDOG, _osv_malicious
+from agent.verify import as_bool
 
 MAX_TEXT = 150                  # độ dài đoạn mã / mô tả trong một dòng bằng chứng
 MAX_PER_TOOL = 10
@@ -57,6 +58,11 @@ def _host(v: str) -> str:
         return ""
 
 
+def _is_channel(ioc_type: object, value: object) -> bool:
+    """Webhook/bot nhắn tin: kênh hay dùng để tuồn dữ liệu, khác với URL thường."""
+    return ioc_type == "webhook" or any(k in str(value) for k in ("/api/webhooks/", "api.telegram.org/bot"))
+
+
 def _dicts(v: object) -> list[dict]:
     return [x for x in v if isinstance(x, dict)] if isinstance(v, list) else []
 
@@ -73,6 +79,19 @@ class Ledger:
         self._lines: dict[str, list[str]] = {}
 
     # ----- ghi bằng chứng -----
+
+    def source_lines(self, file: str) -> list[str]:
+        """Các dòng của một file trong gói ([] nếu không đọc được)."""
+        self.code_line(file, 1)
+        return self._lines.get(file, [])
+
+    def add_shown(self, file: str, a: int, b: int) -> dict:
+        """Đoạn mã do CODE đưa ở bước kiểm chứng. Chỉ tính là bằng chứng trong mã khi mô hình thật sự trích nó."""
+        return self._add("read_file", "code", f"đoạn mã dòng {a}-{b}", file, a, shown=True)
+
+    def cited_ids(self, final: object) -> set[str]:
+        """Mã E có thật mà mô hình trích trong behaviors."""
+        return {i["id"] for i in self._by_id((final or {}).get("behaviors") if isinstance(final, dict) else None)}
 
     def code_line(self, file: str, line: int) -> str:
         """Dòng mã thật trong gói ('' nếu không đọc được hoặc đường dẫn ra ngoài gói)."""
@@ -179,11 +198,19 @@ class Ledger:
         return got[:MAX_PER_TOOL]
 
     @staticmethod
+    def _is_solid(i: dict) -> bool:
+        """Đủ để đỡ kết luận malicious: rule, chuỗi đã giải mã, đoạn mã đã xem, tra cứu, giống mẫu đã biết, kênh webhook.
+        Khả năng chung (capability-*), regex triage và URL thường thì gói sạch nào cũng có."""
+        if i["kind"] == "ioc":
+            return _is_channel(i.get("ioc_type"), i.get("value"))
+        return i["kind"] not in ("signal", "name") and not i["label"].startswith("capability-")
+
+    @staticmethod
     def _is_code(i: dict) -> bool:
         """Bằng chứng do đã xem mã của gói: rule scanner, chuỗi giải mã, file .py đã đọc. Không tính tra cứu
         (OSV, VirusTotal), tín hiệu triage và rule capability-* của GuardDog."""
         return (i["kind"] == "rule" and not i["label"].startswith("capability-")) or i["kind"] == "decoded" \
-            or (i["kind"] == "code" and i["file"].endswith(".py"))
+            or (i["kind"] == "code" and i["file"].endswith(".py") and not i.get("shown"))
 
     def has_code_evidence(self) -> bool:
         return any(self._is_code(i) for i in self.items)
@@ -314,13 +341,22 @@ class Ledger:
         f["behaviors"] = behaviors
 
         strong = [i for i in self.items if i["strong"]]
-        solid = [i for i in cited if not i["label"].startswith(("capability-", BIG_FILE_SIGNAL))]
-        own_iocs = [r for r in self._ioc_rows(f.get("iocs"), set(), flagged=False) if r["evidence"]]
+        solid = [i for i in cited if self._is_solid(i)]
+        check = f.pop("check", None)
+        fits = as_bool(check.get("fits_purpose")) if isinstance(check, dict) else None
+        own_iocs = [r for r in self._ioc_rows(f.get("iocs"), set(), flagged=False) if r["evidence"] and _is_channel(r["type"], r["value"])]
         if label == "malicious" and not (strong or solid or own_iocs):
             f["verdict"] = {"label": "suspicious", "confidence": "low"}
             f["verdict_unsupported"] = True
-            unknowns.append("mô hình kết luận malicious nhưng không trích được bằng chứng nào; hạ xuống suspicious/low")
-        elif label == "malicious" and not self.has_code_evidence() and any(i["kind"] == "known" for i in strong):
+            unknowns.append("mô hình kết luận malicious nhưng " + (
+                "chỉ dựa vào dấu hiệu chung (khả năng đọc file, gọi mạng, URL, regex triage)" if cited
+                else "không trích được bằng chứng nào") + "; hạ xuống suspicious/low")
+        elif label == "malicious" and fits and not any(i["kind"] == "known" for i in strong):
+            f["verdict"] = {"label": "suspicious", "confidence": "medium"}
+            f["verdict_contradiction"] = True
+            unknowns.append("mô hình kết luận malicious nhưng lại trả lời đoạn mã hợp với chức năng của gói; "
+                            "hạ xuống suspicious/medium, cần người xem lại")
+        elif label == "malicious" and not self.has_code_evidence() and not any(i.get("shown") for i in cited) and any(i["kind"] == "known" for i in strong):
             f["lookup_only"] = True
             unknowns.append("kết luận chỉ dựa vào tra cứu (OSV/VirusTotal), chưa xác nhận được hành vi độc trong mã")
         elif label == "benign" and strong:

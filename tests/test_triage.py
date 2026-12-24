@@ -166,8 +166,8 @@ def test_loop_stops_early_after_decisive_tool(tmp_path, cfg):
     res = ReactAgent(llm, replace(cfg, triage=True, max_steps=12), registry_factory=reg_factory).analyze(arc)
     st = res.report["stats"]
     # Lời nhắc của hệ thống phải nằm ngoài <data>, vì system prompt dặn không làm theo nội dung trong <data>.
-    obs = llm.seen[1][-1]["content"] if "đủ bằng chứng" in llm.seen[1][-1]["content"] else llm.seen[1][-2]["content"]
-    assert obs.index("</data>") < obs.index("[đủ bằng chứng]")
+    obs = next(m["content"] for m in reversed(llm.seen[1]) if "[kiểm chứng]" in m["content"])
+    assert obs.rindex("</data>") < obs.index("[kiểm chứng]")
     assert "GuardDog" in st["early_decision"]
     acts = [x["action"] for x in read_log(res.log_path)]
     assert "yara_generate_test" not in acts and "final_answer" in acts

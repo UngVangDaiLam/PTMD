@@ -82,9 +82,22 @@ Trên 75 mẫu độc: 51 dừng sớm, 2 bị xếp low, 2 không giải nén �
 
 Bản sửa làm theo chính bộ này nên số "sau" có thể đẹp hơn thực tế. Dừng sớm chưa phải verdict. Chi tiết: `data/BO-MAU.md` mục 6.
 
-### 3.5. Đã kiểm tra
+### 3.5. Thêm bước kiểm chứng trước khi kết luận
 
-- `pytest` trên Windows: 387 qua, 22 bỏ qua (cần VM hoặc thư viện chưa cài). Riêng các test YARA đã chạy thêm với `yara-python` 4.5.4 thật.
+Đo phần tĩnh trên bộ cũ: dừng sớm 23/25 mẫu độc eval, 44/49 train, 9/9 reserve (không tính một gói rỗng) và 0/54 gói sạch. Trên bộ mới là 53/75 và 6/75. Rule được chỉnh khi đã nhìn bộ cũ nên bộ cũ cho số đẹp hơn; tăng mẫu mới thấy điều này.
+
+Chạy thử 8 gói với Ollama (25/12): đúng nhãn 3/3 mẫu độc nhưng báo nhầm 4/5 gói sạch, trong đó 3 gói cố ý chọn ca khó. Mô hình thấy một rule là kết luận ngay, chưa xem mã. `ether-account` đúng nhãn nhưng sai lý do. Đã sửa:
+
+1. **Kiểm chứng:** code đưa đoạn mã bị cảnh báo, cho biết khi nào nó chạy và gói tự mô tả là gì. Mô hình phải trả lời dữ liệu gì, đi đâu, có hợp chức năng không, rồi mới kết luận. Được gọi thêm một tool nếu cần. Áp dụng cả khi mô hình định nói sạch mà còn dấu hiệu mạnh.
+2. **Siết `malicious`:** chỉ dựa vào khả năng chung (đọc file, gọi mạng, URL) thì hạ xuống `suspicious`. Câu trả lời mâu thuẫn với kết luận cũng hạ.
+3. **Rule `cmp198-env-exfil`:** chỉ bắt khi biến môi trường là dữ liệu gửi đi, không bắt khi nó chỉ chọn địa chỉ hoặc làm header xác thực.
+4. **`--no-osv` tắt luôn tra PyPI:** mẫu độc đã bị PyPI gỡ nên tra PyPI cũng là lộ đáp án. `run_eval` từ chối chạy nếu thiếu Semgrep hoặc GuardDog.
+
+**Chưa chạy lại với Ollama.** Mỗi gói có thể thêm một lượt gọi mô hình, và một số mẫu độc có thể tụt xuống `suspicious`.
+
+### 3.6. Đã kiểm tra
+
+- `pytest` trên Windows: 397 qua, 23 bỏ qua; có thêm Semgrep 1.190.0 thì 403 qua, 17 bỏ qua (cần VM hoặc thư viện chưa cài). Riêng các test YARA đã chạy thêm với `yara-python` 4.5.4 thật.
 - Độ dài prompt trên một gói giả trong test (đếm ký tự, không phải token):
 
 | | Luồng triage trước khi sửa | Sau khi sửa |
@@ -127,7 +140,7 @@ Mô tả "gửi dữ liệu thu thập từ môi trường máy" có vẻ **khô
 
 | Việc | Ai |
 |---|---|
-| Pull, chạy `pytest` và `triage_stats` trong VM | Trần Bảo |
+| Chạy lại 8 gói thử và 6 gói chưa từng xem, có bước kiểm chứng | Trần Bảo |
 | Đo trước/sau trên 3 mẫu độc và 5 gói sạch, thêm lượt tắt OSV | Trần Bảo |
 | Xem lại việc bỏ 2 rule GuardDog và 6 gói sạch còn dừng sớm | Hiệp |
 | Ghép bảng so sánh, chấm tay hành vi | Đại Lâm |

@@ -54,7 +54,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.model:
         cfg.setdefault("llm", {})["model"] = args.model
     if args.no_osv:
-        cfg.setdefault("tools", {}).setdefault("hash_lookup", {})["osv"] = False
+        cfg.setdefault("tools", {}).setdefault("hash_lookup", {}).update(osv=False, pypi=False)
     acfg = AgentConfig.from_config(cfg)
     if args.max_steps:
         acfg.max_steps = args.max_steps

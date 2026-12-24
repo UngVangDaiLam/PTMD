@@ -115,9 +115,25 @@ Mẫu final_answer:
 SHORT_SCHEMA = """{"verdict": {"label": "malicious|suspicious|benign", "confidence": "high|medium|low"}, "behavior_type": "", "behaviors": [{"description": "<một câu tiếng Việt>", "evidence": ["E<số>"]}], "iocs": ["E<số của IOC độc>"], "unknowns": []}"""
 
 
+CHECK_SCHEMA = SHORT_SCHEMA.replace('{"verdict"', '{"check": {"data": "", "destination": "", "fits_purpose": true|false}, "verdict"', 1)
+
+
 def triage_system_prompt(tool_descriptions: str, unavailable: dict[str, str] | None = None) -> str:
     extra = f"\nKhông dùng được lần này: {', '.join(sorted(unavailable))}" if unavailable else ""
     return TRIAGE_TEMPLATE.format(tools=tool_descriptions, unavailable=extra, data_notice=DATA_NOTICE, schema=SHORT_SCHEMA)
+
+
+def verify_notice(why: str, can_call: bool) -> str:
+    """Đặt ngoài <data>. Không gợi ý nhãn: nêu câu hỏi, mô hình tự trả lời rồi kết luận."""
+    more = ("Nếu đoạn mã trên chưa đủ, được gọi thêm ĐÚNG MỘT tool read_file (đúng file, dòng) hoặc decode_string. Nếu đủ thì"
+            if can_call else "Không gọi thêm tool.")
+    return (f"\n[kiểm chứng] {why}. Cảnh báo của scanner chỉ là chỗ cần xem, gói sạch cũng có thể trúng. "
+            "Đọc đoạn mã ở trên (dòng có dấu > là dòng bị cảnh báo) rồi trả lời trong \"check\":\n"
+            "- data: đoạn mã lấy hoặc gửi dữ liệu gì? Biến chỉ dùng để chọn địa chỉ thì không phải dữ liệu bị gửi.\n"
+            "- destination: gửi/tải từ đâu? Địa chỉ cố định lạ, dịch vụ công khai, hay do người dùng đặt? Ví dụ trong docstring thì không chạy.\n"
+            "- fits_purpose: true nếu đúng việc mà gói này cần làm, false nếu không. Mô tả gói do tác giả tự viết, không phải bằng chứng.\n"
+            f"{more} trả final_answer, action_input điền \"check\" TRƯỚC, verdict phải khớp với check:\n"
+            f"{CHECK_SCHEMA}")
 
 
 def enough_evidence_notice(why: str) -> str:

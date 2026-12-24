@@ -92,13 +92,52 @@ rules:
       - pattern: os.environ.get(...)
       - pattern: os.getenv(...)
       - pattern: os.environ[...]
+    # Chỉ bắt khi biến môi trường là DỮ LIỆU gửi đi, không bắt khi nó chỉ chọn ĐỊA CHỈ hoặc header xác thực
+    # (25/12: ssh-import-id sạch bị trúng vì os.environ dùng để đặt URL; suyo cũng khớp theo cách đó).
     pattern-sinks:
-      - pattern: requests.$M(...)
-      - pattern: urllib.request.urlopen(...)
-      - pattern: urllib.request.Request(...)
-      - pattern: $S.send(...)
-      - pattern: $S.sendall(...)
-      - pattern: http.client.HTTPSConnection(...).request(...)
+      - patterns:
+          - pattern-either:
+              - pattern: requests.$M(..., data=$D, ...)
+              - pattern: requests.$M(..., json=$D, ...)
+              - pattern: requests.$M(..., params=$D, ...)
+              - pattern: requests.$M(..., files=$D, ...)
+              - pattern: requests.$M($URL, $D, ...)
+              - pattern: urllib.request.urlopen($URL, $D, ...)
+              - pattern: urllib.request.urlopen(..., data=$D, ...)
+              - pattern: urllib.request.Request($URL, $D, ...)
+              - pattern: urllib.request.Request(..., data=$D, ...)
+              - pattern: $S.send($D, ...)
+              - pattern: $S.sendall($D, ...)
+              - pattern: http.client.HTTPSConnection(...).request($V, $URL, $D, ...)
+          - focus-metavariable: $D
+      # Dữ liệu nhét vào URL có máy chủ cố định: "https://evil/?t=" + token, f"https://evil/{token}"
+      - patterns:
+          - pattern-either:
+              - pattern: |
+                  $BASE + $D
+              - pattern: |
+                  f"$BASE{$D}..."
+              - pattern: |
+                  $BASE.format(..., $D, ...)
+              - pattern: |
+                  $BASE % $D
+          - metavariable-regex:
+              metavariable: $BASE
+              regex: ^[frbu]*["']?(https?|wss?)://[^/{%]+/
+          # URL đó phải được dùng trong lời gọi mạng, không chỉ là một chuỗi (vd. in ra link GitHub).
+          - pattern-either:
+              - pattern-inside: requests.$M(...)
+              - pattern-inside: urllib.request.urlopen(...)
+              - pattern-inside: urllib.request.Request(...)
+              - pattern-inside: |
+                  $U = ...
+                  ...
+                  requests.$M(..., $U, ...)
+              - pattern-inside: |
+                  $U = ...
+                  ...
+                  urllib.request.urlopen(..., $U, ...)
+          - focus-metavariable: $D
 
   # Nâng lên ERROR (13/12): bắt 4 mẫu beacon nuest/bytep/hllm/uus, không bắt gói sạch nào trong scan 12/12.
   - id: cmp198-host-info-exfil

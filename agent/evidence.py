@@ -19,13 +19,13 @@ import re
 from pathlib import Path
 from urllib.parse import urlparse
 
-from agent.triage import STRONG_GUARDDOG, _osv_malicious
+from agent.triage import BIG_FILE_SIGNAL, STRONG_GUARDDOG, _osv_malicious
 
 MAX_TEXT = 150                  # độ dài đoạn mã / mô tả trong một dòng bằng chứng
 MAX_PER_TOOL = 10
 MAX_SIGNALS = 8
 MAX_IOCS = 10
-MAX_FILE = 1024 * 1024
+MAX_FILE = 5_000_000      # bằng agent/triage.py: tín hiệu ở file lớn vẫn phải có dòng mã kèm theo
 MAX_READ_CHARS = 1600
 VT_STRONG = 3                   # từ chừng này engine VT báo độc mới coi là bằng chứng mạnh
 BEHAVIOR_TYPES = ("stealer", "downloader_dropper", "reverse_shell", "cryptominer",
@@ -314,7 +314,7 @@ class Ledger:
         f["behaviors"] = behaviors
 
         strong = [i for i in self.items if i["strong"]]
-        solid = [i for i in cited if not i["label"].startswith("capability-")]
+        solid = [i for i in cited if not i["label"].startswith(("capability-", BIG_FILE_SIGNAL))]
         own_iocs = [r for r in self._ioc_rows(f.get("iocs"), set(), flagged=False) if r["evidence"]]
         if label == "malicious" and not (strong or solid or own_iocs):
             f["verdict"] = {"label": "suspicious", "confidence": "low"}

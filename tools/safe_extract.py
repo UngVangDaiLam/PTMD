@@ -33,6 +33,7 @@ DEFAULT_MAX_TOTAL_BYTES = 200 * 1024 * 1024
 DEFAULT_MAX_FILE_BYTES = 50 * 1024 * 1024
 DEFAULT_MAX_FILES = 5000
 DEFAULT_MAX_RATIO = 100
+DEFAULT_RATIO_MIN_BYTES = 10 * 1024 * 1024   # file nhỏ hơn thì không xét tỉ lệ nén: giới hạn mỗi file và tổng đã đủ chặn
 _CHUNK = 64 * 1024
 
 TAR_SUFFIXES = (".tar.gz", ".tgz", ".tar", ".tar.bz2", ".tbz2", ".tar.xz", ".txz")
@@ -49,6 +50,7 @@ class Limits:
     max_file_bytes: int = DEFAULT_MAX_FILE_BYTES
     max_files: int = DEFAULT_MAX_FILES
     max_ratio: float = DEFAULT_MAX_RATIO
+    ratio_min_bytes: int = DEFAULT_RATIO_MIN_BYTES
 
 
 @dataclass
@@ -88,7 +90,7 @@ class _Budget:
             raise ExtractionError(f"{name}: kích thước khai báo {size} B vượt giới hạn mỗi file")
         if self.total + size > self.limits.max_total_bytes:
             raise ExtractionError("tổng kích thước khai báo vượt giới hạn")
-        if compressed is not None and size > 0:
+        if compressed is not None and size > 0 and size >= self.limits.ratio_min_bytes:
             ratio = size / max(compressed, 1)
             if ratio > self.limits.max_ratio:
                 raise ExtractionError(f"{name}: tỉ lệ nén {ratio:.0f}x vượt giới hạn {self.limits.max_ratio}x")
@@ -393,4 +395,5 @@ def limits_from_config(cfg: dict) -> Limits:
         max_file_bytes=int(ex.get("max_file_bytes", DEFAULT_MAX_FILE_BYTES)),
         max_files=int(ex.get("max_files", DEFAULT_MAX_FILES)),
         max_ratio=float(ex.get("max_ratio", DEFAULT_MAX_RATIO)),
+        ratio_min_bytes=int(ex.get("ratio_min_bytes", DEFAULT_RATIO_MIN_BYTES)),
     )

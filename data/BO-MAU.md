@@ -139,8 +139,9 @@ Mục đích: trả lời góp ý "mẫu còn ít" của thầy, bằng gói **c
 
 Thứ tự bắt buộc: **đo phần tĩnh và ghi số lại → (nếu cần) sửa rule → khóa code → chạy agent.** Đã sửa rule theo bộ này thì phải ghi trong báo cáo là bộ này không còn hoàn toàn "chưa từng thấy". Báo cáo kết quả bộ cũ và bộ mới ở hai bảng riêng.
 
-**75 mẫu độc** (`data/mo_rong_malicious_list.csv`), 56 họ: stealer 31, downloader_dropper 17, dependency_confusion_beacon 12, reverse_shell 9, other 6.
+**75 mẫu độc** (`data/mo_rong_malicious_list.csv`), 56 họ: stealer 30, downloader_dropper 17, dependency_confusion_beacon 13, reverse_shell 9, other 6.
 - 3 mẫu cuối danh sách (pydefender, reuquests, importlib-metadate) chọn thêm sau 72 mẫu đầu để đủ 100. Không lấy từ `reserve`, vì `spellcheckers` đã dùng trong bộ prompt injection và các họ `reserve` khác phần lớn đã có trong `train`.
+- Thay `raydium 2.1.6` bằng `nt4padyp3 0.0.2`: zip `raydium` của DataDog chỉ có một thư mục rỗng (cả 4 phiên bản đều vậy).
 - Chọn từ DataDog commit `c8768edd`, chỉ dựa vào tên gói và mô tả OSV (repo `ossf/malicious-packages`), không mở mẫu. Loại hành vi là **suy từ mô tả**, chưa xác minh bằng mã.
 - Không trùng tên gói và không trùng chiến dịch với 84 mẫu cũ. Mỗi họ tối đa 3 mẫu. Mọi phiên bản đều có trong báo cáo `MAL-`.
 - Có 6 gói thật bị chiếm quyền (elementary-data, mistralai, lightning, embiggen, gpsea, durabletask): ca khó, payload có thể nằm trong file `.pth` hoặc JavaScript mà triage chưa quét.
@@ -149,7 +150,22 @@ Thứ tự bắt buộc: **đo phần tĩnh và ghi số lại → (nếu cần)
 
 **75 gói sạch** (`data/mo_rong_benign_list.txt`): không gói nào có báo cáo `MAL-`.
 - 58 gói đầu: đã tải thử, kiểm SHA-256 và đo phần tĩnh (`reports/triage-goi-sach-moi.md`).
-- 17 gói sau: mới tra PyPI và OSV, **chưa tải, chưa đo**.
+- 17 gói sau: đã tải và đo trong VM cùng đợt với 75 mẫu độc.
+
+**Đo phần tĩnh lần 1 (24/12, trước khi sửa), 75 độc + 75 sạch:**
+
+| Bộ | low | medium | high | Dừng sớm | Lỗi giải nén |
+|---|---|---|---|---|---|
+| Độc | 2 | 25 | 46 | 51 | 2 |
+| Sạch | 2 | 26 | 47 | 9 | 0 |
+
+Sau khi xem số này, nhóm sửa bốn chỗ, nên bộ mở rộng **không còn hoàn toàn "chưa từng thấy"** và báo cáo phải ghi cả số trước và sau:
+1. Triage bỏ qua im lặng file mã trên 512 KB, làm `setnetwork` (`setup.py` 1,7 MB) được 0 điểm. Giờ quét tới 5 MB. Kích thước lớn chỉ là dấu hiệu yếu (1 điểm), file trên 5 MB chưa quét được thì 2 điểm để mở Semgrep/GuardDog.
+2. Giới hạn tỉ lệ nén 100 lần chặn nhầm `eht-account`, `ether-account` vì một file test. Giờ chỉ xét file từ 10 MB trở lên.
+3. Bỏ `threat-process-memory`, `threat-process-injection-dll` khỏi danh sách dừng sớm: 0 mẫu độc, 3 gói sạch.
+4. Thay `raydium`.
+
+Triage xếp `high` 46/75 gói độc và 47/75 gói sạch, tức là **không phân biệt được độc với sạch**. Nó chỉ dùng để chọn mở tool nào.
 
 Tải mẫu độc, chỉ làm **trong VM** (dùng lại thư mục `~/dd` của mục 5):
 

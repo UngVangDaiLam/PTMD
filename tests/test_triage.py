@@ -231,3 +231,21 @@ def test_post_yara_runs_after_malicious_report(tmp_path, cfg):
     r = ReactAgent(llm, replace(cfg, triage=True), registry_factory=reg_factory).analyze(arc).report
     assert r["stats"]["yara_post"]["status"] == "ok" and len(calls) == 2   # chỉnh luật + luật chỉ IOC để so
     assert "discord.com/api/webhooks" in r["yara_rule"] and r["yara_test"] == {"tpr": 1.0, "fpr": 0.0}
+
+
+def test_big_code_file_is_scanned_not_skipped(tmp_path):
+    """setnetwork (đo 24/12): setup.py 1,7 MB từng bị bỏ qua nên gói độc được 0 điểm."""
+    from agent.triage import MAX_FILE_BYTES
+    pad = "x = '" + "A" * 1_700_000 + "'\n"
+    meta = {"setup_py": {"error": "file quá lớn hoặc không đọc được", "file": "setup.py"}}
+    t = triage(meta, _pkg(tmp_path / "a", {"setup.py": pad + SUSPICIOUS["x/__init__.py"]}))
+    assert t["level"] == "high" and {"file mã lớn bất thường", "exec/eval động"} <= {s["signal"] for s in t["signals"]}
+    # Kích thước chỉ là dấu hiệu yếu: file lớn mà không có gì khác thì vẫn low.
+    assert triage({}, _pkg(tmp_path / "c", {"x/data.py": pad}))["level"] == "low"
+    t = triage(meta, _pkg(tmp_path / "b", {"setup.py": "#" * (MAX_FILE_BYTES + 1)}))
+    assert t["level"] == "medium" and "chưa quét" in t["signals"][0]["signal"]      # vẫn mở Semgrep, GuardDog
+
+
+def test_process_memory_rules_do_not_stop_agent():
+    from agent.triage import decisive
+    assert decisive({"level": "high"}, "guarddog_scan", gd("threat-process-memory", "threat-process-injection-dll")) is None

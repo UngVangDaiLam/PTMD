@@ -338,3 +338,11 @@ def test_doubled_zip_extracts_to_real_package_root(tmp_path):
         assert root.name == "suyo" and (root / "suyo-1.1.1.dist-info" / "METADATA").is_file()
         assert (root / "suyo" / "core.py").read_bytes() == b"import requests\n"
         assert any("gỡ lặp" in w for w in r.warnings)
+
+
+def test_small_highly_compressed_file_is_allowed(work):
+    """File test 2 MB toàn số 0 (như eth-account) không phải bom; giới hạn mỗi file và tổng vẫn áp dụng."""
+    arc = make_zip(work["src"] / "ok.whl", [("tests/tx.txt", b"0" * (2 * 1024 * 1024))])
+    extract_package(arc, temp_root=work["temp_root"])
+    with pytest.raises(ExtractionError, match="tỉ lệ nén"):
+        extract_package(arc, temp_root=work["temp_root"], limits=Limits(ratio_min_bytes=1024))

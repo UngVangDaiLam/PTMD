@@ -251,3 +251,10 @@ def test_repeated_calls_end_early_and_rule_has_hash(tmp_path, cfg):
     assert "[gọi lặp]" in first.split("</data>")[-1] and "hash_lookup" in first.split("</data>")[-1]
     assert "Không gọi thêm tool" in last and "malicious" not in first.split("</data>")[-1]
     assert r["package"]["sha256"] and f'hash = "{r["package"]["sha256"]}"' in r["yara_rule"]
+
+
+def test_file_size_alone_cannot_support_malicious(tmp_path):
+    led = Ledger(tmp_path, "x")
+    led.add_triage({}, {"signals": [{"signal": "file mã lớn bất thường", "file": "setup.py", "line": 0}]})
+    f = led.expand(_final(behaviors=[{"description": "File quá lớn", "evidence": ["E1"]}]), "malicious")
+    assert f["verdict"] == {"label": "suspicious", "confidence": "low"} and f["verdict_unsupported"]

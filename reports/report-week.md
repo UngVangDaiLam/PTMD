@@ -67,9 +67,15 @@ read_metadata + triage (code) → mô hình chọn tool → tool trả bằng ch
 3. **Gọi lặp:** mô hình gọi lại tool cũ 3 lần, tốn 77 giây và 52% số token. Giờ lần lặp đầu bị nhắc ngay, lần thứ hai thì chỉ còn một bước để kết luận. Lời nhắc không gợi ý verdict.
 4. **Bằng chứng hiển thị sai dòng:** báo cáo hiện dòng đầu của đoạn mã đã đọc thay vì dòng có webhook. Nguồn của họ mã độc cũng bị trùng.
 
-### 3.4. Đã kiểm tra
+### 3.4. Đo phần tĩnh trên bộ mở rộng và sửa theo kết quả
 
-- `pytest` trên Windows: 381 qua, 22 bỏ qua (cần VM hoặc thư viện chưa cài). Riêng các test YARA đã chạy thêm với `yara-python` 4.5.4 thật.
+Trên 75 mẫu độc: 51 dừng sớm, 2 bị xếp low, 2 không giải nén được. Trên 75 gói sạch: 9 dừng sớm (12%). Các rule tự viết `cmp198-*` chỉ trúng 1 gói sạch ở bước này; `cmp198-shell-download-exec` là rule duy nhất làm dừng sớm 7 mẫu độc.
+
+Đã sửa: triage không còn bỏ qua file mã lớn; giới hạn tỉ lệ nén chỉ áp dụng với file từ 10 MB; bỏ 2 rule GuardDog khỏi danh sách dừng sớm (0 mẫu độc, 3 gói sạch); thay mẫu `raydium` vì zip rỗng. **Chưa đo lại.** Chi tiết: `data/BO-MAU.md` mục 6.
+
+### 3.5. Đã kiểm tra
+
+- `pytest` trên Windows: 385 qua, 22 bỏ qua (cần VM hoặc thư viện chưa cài). Riêng các test YARA đã chạy thêm với `yara-python` 4.5.4 thật.
 - Độ dài prompt trên một gói giả trong test (đếm ký tự, không phải token):
 
 | | Luồng triage trước khi sửa | Sau khi sửa |
@@ -114,8 +120,8 @@ Mô tả "gửi dữ liệu thu thập từ môi trường máy" có vẻ **khô
 |---|---|
 | Pull, chạy `pytest` và `triage_stats` trong VM | Trần Bảo |
 | Đo trước/sau trên 3 mẫu độc và 5 gói sạch, thêm lượt tắt OSV | Trần Bảo |
-| Tải 75 mẫu độc và 75 gói sạch mở rộng, đo phần tĩnh (`data/BO-MAU.md` mục 6). Chưa sửa rule trước khi có số này | Trần Bảo |
-| Sửa 5 ca dừng sớm nhầm sau khi có số trên | Hiệp |
+| Đo lại phần tĩnh trên bộ mở rộng sau khi sửa | Trần Bảo |
+| Xem lại việc bỏ 2 rule GuardDog và 6 gói sạch còn dừng sớm | Hiệp |
 | Ghép bảng so sánh, chấm tay hành vi | Đại Lâm |
 | Xem lại đáp án suyo 1.1.1; duyệt 15 mẫu và làm đáp án chi tiết (xem mã trong VM) | Trí Hoàng |
 | Soát 75 gói sạch mở rộng, kiểm chéo số 5/58 | Phan Bảo |

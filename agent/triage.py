@@ -14,7 +14,11 @@ import re
 from pathlib import Path
 
 CODE_SUFFIXES = {".py", ".pyw", ".pth", ".sh", ".ps1", ".bat", ".cmd", ".js", ".vbs"}
-MAX_FILE_BYTES = 512 * 1024
+MAX_FILE_BYTES = 5_000_000       # bằng giới hạn của Semgrep; file mã lớn hơn thì không quét
+# File mã lớn chỉ là dấu hiệu YẾU: có thể là payload nhúng (WhiteSnake) hoặc dữ liệu, mã sinh tự động hợp lệ. Dùng để
+# biết chỗ cần xem, không phải bằng chứng gói độc (agent/evidence.py không nhận nó làm bằng chứng duy nhất).
+BIG_FILE_BYTES = 512 * 1024
+BIG_FILE_SIGNAL = "file mã lớn bất thường"
 MAX_FILES_SCANNED = 300
 MAX_HITS = 12
 
@@ -54,13 +58,20 @@ def scan_code(root: Path) -> list[dict]:
     files = [p for p in sorted(root.rglob("*")) if p.is_file() and not p.is_symlink()
              and p.suffix.lower() in CODE_SUFFIXES][:MAX_FILES_SCANNED]
     for f in files:
+        rel = f.relative_to(root).as_posix()
         try:
-            if f.stat().st_size > MAX_FILE_BYTES:
+            size = f.stat().st_size
+            if size > BIG_FILE_BYTES:
+                # Không bỏ qua im lặng: setnetwork từng được 0 điểm vì setup.py quá lớn (đo 24/12).
+                hits.append({"signal": BIG_FILE_SIGNAL + (", chưa quét" if size > MAX_FILE_BYTES else ""),
+                             "file": rel, "line": 0,
+                             # Chưa quét được thì đủ để mở Semgrep/GuardDog (medium); đã quét thì chỉ cộng nhẹ.
+                             "weight": 2 if size > MAX_FILE_BYTES else 1})
+            if size > MAX_FILE_BYTES:
                 continue
             lines = f.read_text(encoding="utf-8", errors="replace").splitlines()
         except OSError:
             continue
-        rel = f.relative_to(root).as_posix()
         for i, line in enumerate(lines, 1):
             for label, rx, w in PATTERNS:
                 if (label, rel) not in seen and rx.search(line):
@@ -114,13 +125,15 @@ def triage(meta: dict, root: Path) -> dict:
 
 
 # Rule GuardDog gần như chỉ gặp trong mã độc. Đo trên 54 gói sạch của repo (GuardDog 3.2.0): không gói nào dính.
+# Bỏ threat-process-memory và threat-process-injection-dll (24/12): trên bộ mở rộng 75 độc + 75 sạch, chúng không làm
+# dừng sớm mẫu độc nào nhưng trúng 3 gói sạch (psutil, plumbum, posthog). GuardDog vẫn chạy và mô hình vẫn thấy.
 # Không đếm số "issues": GuardDog 3.x tính cả rule "capability-*" (đọc file, gọi mạng...) là issue, nên
 # keyring, pyyaml, python-dotenv đều có >= 2 issue dù là gói sạch.
 STRONG_GUARDDOG = {
     "threat-setup-network-in-install", "threat-runtime-obfuscation-base64exec", "threat-runtime-obfuscation-chr",
     "threat-network-reverse-shell", "threat-network-exfil-sysinfo", "threat-network-dns-exfil",
     "threat-process-cryptomining", "threat-process-hooks", "threat-process-powershell-encoded",
-    "threat-process-injection-dll", "threat-process-memory", "threat-runtime-self-propagation",
+    "threat-runtime-self-propagation",
 }
 # File tự chạy khi pip install hoặc import gói.
 AUTORUN_FILES = {"setup.py", "__init__.py"}

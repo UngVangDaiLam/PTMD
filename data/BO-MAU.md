@@ -165,7 +165,16 @@ Sau khi xem số này, nhóm sửa bốn chỗ, nên bộ mở rộng **không c
 3. Bỏ `threat-process-memory`, `threat-process-injection-dll` khỏi danh sách dừng sớm: 0 mẫu độc, 3 gói sạch.
 4. Thay `raydium`.
 
-Triage xếp `high` 46/75 gói độc và 47/75 gói sạch, tức là **không phân biệt được độc với sạch**. Nó chỉ dùng để chọn mở tool nào.
+**Đo phần tĩnh lần 2 (24/12, sau khi sửa, commit `677ef0c`):**
+
+| Bộ | low | medium | high | Dừng sớm | Lỗi giải nén |
+|---|---|---|---|---|---|
+| Độc | 0 | 26 | 49 | 53 | 0 |
+| Sạch | 2 | 26 | 47 | 6 | 0 |
+
+Hai lần đo khác nhau một mẫu độc (`raydium` thay bằng `nt4padyp3`). Sáu gói sạch còn dừng sớm: knockknock, sentry-sdk, whatismyip (`threat-network-exfil-sysinfo`); pyminifier, rollbar (`threat-runtime-obfuscation-base64exec`); ssh-import-id (`cmp198-env-exfil`).
+
+Triage xếp `high` 49/75 gói độc và 47/75 gói sạch, tức là **không phân biệt được độc với sạch**. Nó chỉ dùng để chọn mở tool nào.
 
 Tải mẫu độc, chỉ làm **trong VM** (dùng lại thư mục `~/dd` của mục 5):
 

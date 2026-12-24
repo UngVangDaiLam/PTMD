@@ -218,7 +218,7 @@ class Ledger:
                 keep["osv"] = {k: osv[k] for k in ("malicious_ids", "skipped", "error") if k in osv}
             if isinstance(pypi, dict):
                 keep["pypi"] = {k: pypi[k] for k in ("on_pypi", "yanked", "release_count", "first_upload", "skipped", "error")
-                                if k in pypi}
+                                if k in pypi and not (k == "yanked" and not pypi[k])}   # "yanked": false từng bị đọc thành đã yanked
             pkg = (out.get("lookups") or {}).get("package")
             for svc in ("virustotal", "otx") if isinstance(pkg, dict) else ():
                 s = pkg.get(svc)

@@ -315,3 +315,16 @@ def test_cli_data_dir_overrides_config(data, tmp_path, monkeypatch, no_dotenv):
     (out,) = (tmp_path / "res").iterdir()
     assert {r["sample"] for r in rv.load_results(out)} == {"alpha-1.0", "beta-1.0"}
     assert json.loads((out / "manifest.json").read_text(encoding="utf-8"))["data"] == data.resolve().as_posix()
+
+
+def test_refuse_real_run_without_scanners(tmp_path, monkeypatch, capsys):
+    """Lượt thử 25/12: tmux chưa bật venv, Semgrep và GuardDog không chạy mà vẫn ra verdict."""
+    import eval.run_eval as rv
+    from tools import guarddog_tool, semgrep_tool
+    monkeypatch.setenv("CMP198_SANDBOX", "1")
+    monkeypatch.setattr(semgrep_tool, "find_exe", lambda n: None)
+    monkeypatch.setattr(guarddog_tool, "find_exe", lambda n: "/x/guarddog")
+    monkeypatch.setattr(rv, "build_agent", lambda *a, **k: pytest.fail("không được dựng agent"))
+    assert rv.main(["--runs", "1", "--out", str(tmp_path)]) == 3
+    err = capsys.readouterr().err
+    assert "semgrep" in err and "guarddog" not in err and "activate" in err

@@ -258,3 +258,10 @@ def test_file_size_alone_cannot_support_malicious(tmp_path):
     led.add_triage({}, {"signals": [{"signal": "file mã lớn bất thường", "file": "setup.py", "line": 0}]})
     f = led.expand(_final(behaviors=[{"description": "File quá lớn", "evidence": ["E1"]}]), "malicious")
     assert f["verdict"] == {"label": "suspicious", "confidence": "low"} and f["verdict_unsupported"]
+
+
+def test_yanked_shown_only_when_true(tmp_path):
+    """paramiko 25/12: thấy "yanked": false mà mô hình viết "gói đã được yanked"."""
+    led = Ledger(tmp_path, "x")
+    assert "yanked" not in led.observe("hash_lookup", {"pypi": {"on_pypi": True, "yanked": False}}, {}, "")
+    assert '"yanked": true' in led.observe("hash_lookup", {"pypi": {"on_pypi": True, "yanked": True}}, {}, "")

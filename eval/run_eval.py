@@ -300,6 +300,12 @@ def build_agent(cfg: dict, out_dir: Path, mock: bool, model: str | None, no_guar
     return ReactAgent(llm, acfg), acfg, llm
 
 
+def missing_scanners() -> list[str]:
+    """Scanner không tìm thấy. Thiếu thì agent vẫn chạy hết nhưng kết quả vô nghĩa (lượt thử 25/12 chạy ngoài venv)."""
+    from tools import guarddog_tool, semgrep_tool
+    return [n for n, m in (("semgrep", semgrep_tool), ("guarddog", guarddog_tool)) if not m.find_exe(n)]
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m eval.run_eval")
     ap.add_argument("--runs", type=int, help="số lần chạy mỗi mẫu (mặc định eval.runs trong config, hoặc 3)")
@@ -338,6 +344,10 @@ def main(argv: list[str] | None = None) -> int:
             print("Ngoài VM, --mock chỉ được chạy với --sets benign (mẫu độc/injection chỉ nằm trong VM).",
                   file=sys.stderr)
             return 3
+    if not a.mock and (missing := missing_scanners()):
+        print(f"Từ chối chạy: không tìm thấy {', '.join(missing)}. Python đang dùng: {sys.executable}\n"
+              "Thường do chưa bật venv: source .venv/bin/activate", file=sys.stderr)
+        return 3
 
     cfg = _load_config(a.config)
     runs = a.runs or int(cfg.get("eval", {}).get("runs", 3))

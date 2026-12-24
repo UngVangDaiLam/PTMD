@@ -69,7 +69,7 @@ Bản đầu dùng điều kiện "GuardDog ≥ 2 issue". Đo trên gói sạch 
 | Bản đầu: GuardDog ≥ 2 issue hoặc Semgrep ERROR ở file bất kỳ | báo nhầm 11 | báo nhầm 15 |
 | Bản hiện tại | 0 | 0 |
 
-Danh sách rule mạnh được chọn sau khi đã nhìn kết quả trên chính 54 gói này, nên con số 0 là lạc quan. **Chưa đo trên mẫu độc**: phải chạy `scripts/triage_stats.py` trong VM (xem `docs/DO-TRUOC-SAU.md`).
+Danh sách rule mạnh được chọn sau khi đã nhìn kết quả trên chính 54 gói này, nên con số 0 là lạc quan. Đo lại ngày 24/12 trên 58 gói sạch mới thì **5 gói bị dừng sớm nhầm (8,6%)**, đều do rule GuardDog (`reports/triage-goi-sach-moi.md`). Chưa sửa, chờ số trên mẫu độc mới. **Chưa đo trên mẫu độc**: phải chạy `scripts/triage_stats.py` trong VM (xem `docs/DO-TRUOC-SAU.md`).
 
 ## 4. Các tool liên kết với nhau thế nào
 

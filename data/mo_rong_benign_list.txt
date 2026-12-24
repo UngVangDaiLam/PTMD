@@ -1,0 +1,83 @@
+# Bộ gói SẠCH "giống độc" MỞ RỘNG (24/12/2026): chỉ để đo báo nhầm của phần tĩnh (triage, Semgrep, GuardDog).
+# KHÔNG dùng để chấm agent, không trùng gói nào trong data/benign_list.txt và data/train_benign_list.txt.
+# Đo xong và ghi số lại rồi mới được sửa rule theo kết quả.
+#   python -m scripts.fetch_sdist --from-file data/mo_rong_benign_list.txt --out data/mo-rong/benign
+# Phiên bản đã tra PyPI ngày 24/12/2026; phần sau dấu # là lý do chọn.
+
+# Gửi dữ liệu qua webhook / HTTP (đối chứng stealer, beacon)
+knockknock==0.1.8.1                 # gửi thông báo qua Slack/Telegram/email kèm hostname của máy
+pymsteams==0.2.5                    # gửi tin tới webhook Microsoft Teams
+pushbullet.py==0.12.0               # gửi tin và file qua API Pushbullet, dùng token
+slackclient==2.9.4                  # client Slack, dùng token
+mixpanel==5.6.0                     # gửi telemetry về máy chủ (giống beacon)
+posthog==8.20.1                     # gửi telemetry, đọc thông tin máy (giống beacon)
+sentry-sdk==3.1.0                   # gửi lỗi kèm hostname, biến môi trường về máy chủ
+statsd==4.0.1                       # gửi số liệu qua socket UDP
+yagmail==0.16.0                     # gửi email kèm file, đọc mật khẩu từ keyring
+httpie==3.2.4                       # client HTTP dòng lệnh, đọc .netrc
+
+# Dò IP, mạng
+python-whois==0.9.6                 # mở socket tới máy chủ whois, chạy lệnh whois
+dnspython==2.9.2                    # gửi truy vấn DNS qua socket (đối chứng gửi dữ liệu qua DNS)
+pysocks==1.7.1                      # kết nối socket qua proxy
+ping3==5.1.6                        # gửi gói ICMP bằng socket thô
+
+# Tải file rồi chạy (đối chứng downloader_dropper)
+geckodriver-autoinstaller==0.1.0    # tải binary geckodriver rồi chmod
+pyppeteer==2.0.0                    # tải Chromium về rồi chạy
+nodeenv==1.12.0                     # tải và cài Node.js, chạy qua subprocess
+install-jdk==1.1.0                  # tải và giải nén JDK
+pySmartDL==1.3.4                    # tải file nhiều luồng
+pooch==1.9.0                        # tải file dữ liệu và kiểm hash
+imageio-ffmpeg==0.8.2               # tìm và chạy binary ffmpeg
+
+# Đọc biến môi trường, credential (đối chứng stealer)
+django-environ==0.14.0              # đọc .env và biến môi trường
+credstash==1.17.1                   # đọc bí mật từ AWS, giải mã
+keyrings.cryptfile==1.3.9           # lưu và đọc mật khẩu mã hoá trong file
+SecretStorage==3.5.0                # đọc kho mật khẩu của Linux qua D-Bus
+paramiko==5.1.0                     # client SSH, đọc khoá trong ~/.ssh
+aws-requests-auth==0.4.3            # ký request bằng khoá AWS, đọc từ biến môi trường
+
+# Ví tiền số (đối chứng gói trộm ví)
+eth-account==0.14.0                 # xử lý khoá riêng Ethereum (gói thật bị ether-account giả mạo)
+mnemonic==0.21                      # sinh và đọc cụm từ khôi phục ví
+base58==2.2.0                       # mã hoá base58, gói rất nhỏ
+ecdsa==0.19.2                       # ký bằng khoá riêng
+
+# Shell, chạy mã từ xa (đối chứng reverse_shell)
+sh==2.4.0                           # gọi lệnh hệ thống như hàm Python
+ptyprocess==0.7.0                   # mở tiến trình qua pty
+plumbum==2.0.2                      # chạy lệnh shell, SSH
+delegator.py==0.1.1                 # bọc subprocess, gói nhỏ
+rpyc==6.0.2                         # gọi mã Python từ xa qua socket
+execnet==2.1.2                      # chạy mã Python trên máy khác, có exec
+invoke==3.0.3                       # chạy lệnh shell qua subprocess, pty
+
+# exec, pickle, nén (đối chứng làm rối)
+dill==0.4.1                         # tuần tự hoá mã Python, mở rộng pickle
+cloudpickle==3.1.3                  # tuần tự hoá hàm bằng pickle
+six==1.17.0                         # exec động để tương thích Python 2/3
+future-fstrings==1.2.0              # cài file .pth tự chạy khi mở Python (đối chứng mẫu độc dùng .pth)
+pytest-cov==7.1.0                   # từng cài file .pth, đọc biến môi trường
+
+# Thông tin máy, màn hình, bàn phím
+py-machineid==1.0.0                 # đọc mã định danh máy qua subprocess/registry
+gpustat==1.1.1                      # gọi thông tin GPU, liệt kê tiến trình (giống miner)
+nvidia-ml-py==13.620.70             # đọc thông tin GPU NVIDIA
+pyscreenshot==3.1                   # chụp màn hình qua nhiều công cụ
+evdev==2.0.0                        # đọc sự kiện bàn phím của Linux, setup.py tuỳ biến
+psutil==7.2.2                       # đọc thông tin tiến trình, setup.py dài
+
+# setup.py tuỳ biến
+setproctitle==1.3.8                 # đổi tên tiến trình, build phần mở rộng C
+pycurl==7.49.1                      # setup.py chạy curl-config qua subprocess
+psycopg2==2.9.13                    # setup.py chạy pg_config qua subprocess
+mysqlclient==2.3.2                  # setup.py gọi pkg-config, đọc biến môi trường
+lz4==4.4.5                          # nén dữ liệu, setup.py tuỳ biến
+
+# Gói thật có tên bị giả mạo trong bộ mẫu độc mới
+pyfiglet==1.0.4                     # bị rich-figlet, myownpyfiglet giả mạo
+s3transfer==0.19.5                  # bị s3transfer-sl giả mạo
+marshmallow==4.4.0                  # tên bị giả mạo (marshmellow)
+importlib-metadata==10.2.0          # bị importlib-metadate giả mạo

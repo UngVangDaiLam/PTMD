@@ -3,6 +3,7 @@ data/malicious/*
 data/injection/*
 data/train/
 data/reserve/
+data/mo-rong/
 !data/malicious/.gitkeep
 !data/injection/.gitkeep
 

@@ -7,6 +7,8 @@ File này giải thích bộ mẫu đã chọn, lý do chọn và cách tải v�
 | `data/malicious_list.csv` | 84 mẫu độc từ bộ DataDog: 25 `eval`, 49 `train`, 10 `reserve` |
 | `data/benign_list.txt` | 25 gói sạch "giống độc", đã ghim phiên bản (dùng để chấm agent) |
 | `data/train_benign_list.txt` | 29 gói sạch "giống độc" khác, dùng để đo báo nhầm của triage |
+| `data/mo_rong_malicious_list.csv` | 72 mẫu độc mở rộng, chỉ đo phần tĩnh (mục 6) |
+| `data/mo_rong_benign_list.txt` | 58 gói sạch mở rộng, chỉ đo phần tĩnh (mục 6) |
 | Mục 4 dưới đây | 10 cặp prompt injection, tạo bằng `scripts/make_injection.py` |
 
 ## 1. Nguồn và cách chọn mẫu độc
@@ -125,3 +127,35 @@ Sau đó:
 - Quét bằng GuardDog/Semgrep: `python -m scripts.scan_samples --password infected`, xem mẫu nào lọt để cân nhắc thay từ `reserve`.
 
 `data/train/` và `data/reserve/` chứa mẫu độc: **phải thêm vào `.gitignore` trước khi chép mẫu**.
+
+## 6. Bộ mở rộng (24/12/2026): chỉ đo phần tĩnh
+
+Mục đích: đo triage, Semgrep, GuardDog trên gói **chưa ai nhìn khi viết rule**. Không dùng để chấm agent, không cần đáp án chi tiết. **Đo xong, ghi số lại rồi mới được sửa rule.**
+
+**72 mẫu độc** (`data/mo_rong_malicious_list.csv`), 53 họ: stealer 30, downloader_dropper 16, dependency_confusion_beacon 11, reverse_shell 9, other 6.
+- Chọn từ DataDog commit `c8768edd`, chỉ dựa vào tên gói và mô tả OSV (repo `ossf/malicious-packages`), không mở mẫu. Loại hành vi là **suy từ mô tả**, chưa xác minh bằng mã.
+- Không trùng tên gói và không trùng chiến dịch với 84 mẫu cũ. Mỗi họ tối đa 3 mẫu. Mọi phiên bản đều có trong báo cáo `MAL-`.
+- Có 6 gói thật bị chiếm quyền (elementary-data, mistralai, lightning, embiggen, gpsea, durabletask): ca khó, payload có thể nằm trong file `.pth` hoặc JavaScript mà triage chưa quét.
+- `gpsea` chứa văn bản cố ý khiến công cụ quét bằng LLM từ chối đọc (theo OSV): ví dụ thật về tấn công vào LLM, nên nhắc trong báo cáo.
+- Không có cryptominer mới: không tìm thấy mẫu nào có mô tả rõ ngoài họ đã dùng. Cột `zip_bytes` để trống vì chưa tra kích thước.
+
+**58 gói sạch** (`data/mo_rong_benign_list.txt`): đã tải thử, kiểm SHA-256, không gói nào có báo cáo `MAL-`. Kết quả đo: `reports/triage-goi-sach-moi.md`.
+
+Tải mẫu độc, chỉ làm **trong VM** (dùng lại thư mục `~/dd` của mục 5):
+
+```bash
+cd ~/dd && git fetch --depth 1 --filter=blob:none origin main
+git sparse-checkout set --no-cone $(python3 -c "import csv;print(' '.join('/'+r['datadog_path'] for r in csv.DictReader(open('$HOME/PTMD/data/mo_rong_malicious_list.csv'))))")
+git checkout FETCH_HEAD
+
+cd ~/PTMD
+python3 - <<'PY'
+import csv, shutil, pathlib
+d = pathlib.Path("data/mo-rong/malicious"); d.mkdir(parents=True, exist_ok=True)
+for r in csv.DictReader(open("data/mo_rong_malicious_list.csv")):
+    shutil.copy2(pathlib.Path.home() / "dd" / r["datadog_path"], d / (r["sample_id"] + ".zip"))
+PY
+ls data/mo-rong/malicious | wc -l          # 72
+python -m scripts.fetch_sdist --from-file data/mo_rong_benign_list.txt --out data/mo-rong/benign
+python -m scripts.triage_stats --password infected --data data/mo-rong --out reports/triage-mo-rong.md
+```

@@ -97,7 +97,7 @@ Hạn chế: code kiểm được bằng chứng có thật, chưa kiểm đư�
 
 Trường hợp gói có kèm file nhị phân (`.exe`, `.dll`, `.so`), triage chỉ đánh dấu là có, chưa phân tích sâu. DIE hợp với đúng phần đó, có thể là hướng phát triển.
 
-**Hạn chế đã đo:** triage chưa lọc mạnh trên gói sạch "giống độc". Trong 25 gói sạch eval có 12 gói bị xếp high, 13 gói medium, 0 gói low. Lý do là nhóm cố ý chọn gói sạch có gọi mạng, đọc biến môi trường. Xếp high chỉ làm agent được dùng thêm tool, không có nghĩa là kết luận độc.
+**Hạn chế đã đo:** triage chưa lọc mạnh trên gói sạch "giống độc". Trong 25 gói sạch eval có 15 gói bị xếp high, 10 gói medium, 0 gói low. Lý do là nhóm cố ý chọn gói sạch có gọi mạng, đọc biến môi trường. Xếp high chỉ làm agent được dùng thêm tool, không có nghĩa là kết luận độc.
 
 ## 7. Fine-tune Qwen2.5-7B để bớt bịa?
 

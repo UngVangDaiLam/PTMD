@@ -6,8 +6,10 @@ Chỉ đọc byte/text, không bao giờ thực thi nội dung mẫu.
 from __future__ import annotations
 
 import hashlib
+import io
 import ipaddress
 import re
+import tokenize
 from collections.abc import Iterator
 from pathlib import Path
 from urllib.parse import urlparse
@@ -83,6 +85,31 @@ def main_code_files(root: Path, limit: int = 5) -> list[Path]:
     return chosen[:limit]
 
 
+MAX_TOKENIZE = 512 * 1024
+_FULL_COMMENT = {".js": re.compile(r"^\s*//"), ".vbs": re.compile(r"^\s*'"),
+                 ".bat": re.compile(r"^\s*(?:rem\b|::)", re.I), ".cmd": re.compile(r"^\s*(?:rem\b|::)", re.I)}
+_HASH_COMMENT = re.compile(r"^\s*#")
+
+
+def code_lines(text: str, suffix: str = ".py") -> list[str]:
+    """Các dòng của `text` đã bỏ comment, giữ nguyên số dòng. Comment không chạy nên không phải dấu hiệu hay IOC.
+    Python: bỏ cả comment cuối dòng bằng tokenize (chỉ tách từ, không chạy mã); chuỗi và docstring giữ lại vì mã có thể
+    đọc `__doc__`. File quá lớn, lỗi cú pháp hoặc ngôn ngữ khác: chỉ bỏ dòng mà cả dòng là comment."""
+    lines = re.split(r"\r\n|\n|\r", text)
+    if suffix in {".py", ".pyw"} and len(text) <= MAX_TOKENIZE:
+        out = list(lines)
+        try:
+            for t in tokenize.generate_tokens(io.StringIO("\n".join(lines)).readline):
+                if t.type == tokenize.COMMENT:
+                    n, col = t.start
+                    out[n - 1] = out[n - 1][:col]
+            return out
+        except (tokenize.TokenError, SyntaxError, ValueError, IndexError):
+            pass
+    rx = _FULL_COMMENT.get(suffix, _HASH_COMMENT)
+    return ["" if rx.match(ln) else ln for ln in lines]
+
+
 # ---------------- IOC ----------------
 
 _URL = re.compile(r"""\b(?:https?|ftp|wss?)://[^\s'"<>`\\)\]}]{3,300}""", re.I)
@@ -118,9 +145,19 @@ _PAYLOAD_PATH = re.compile(
 )
 
 
+def url_parts(url: str) -> tuple[str, str]:
+    """(host, path) của URL. URL méo như "http://[" làm urlparse ném ValueError: trả rỗng, không để một chuỗi do mẫu
+    đặt làm hỏng cả read_metadata."""
+    try:
+        u = urlparse(url)
+        return (u.hostname or "").lower(), u.path or ""
+    except ValueError:
+        return "", ""
+
+
 def is_payload_url(url: str) -> bool:
     """URL trỏ tới file tải về (raw/releases/download hoặc đuôi file thực thi/script/nén)."""
-    path = urlparse(url).path or ""
+    path = url_parts(url)[1]
     return bool(_PAYLOAD_PATH.search(path) or _PAYLOAD_PATH.search(url.split("#")[0]))
 
 
@@ -168,7 +205,9 @@ def extract_iocs(text: str, max_items: int = 30) -> list[dict]:
             url = m.group(0).rstrip(".,;:'\"")
             if _DISCORD.search(url) or _TELEGRAM.search(url):
                 continue
-            host = (urlparse(url).hostname or "").lower()
+            host = url_parts(url)[0]
+            if not host:            # "http://[", "https://%s": không trỏ tới đâu, không phải IOC
+                continue
             common = host in COMMON_DOMAINS or any(host.endswith("." + d) for d in COMMON_DOMAINS)
             flags = {"common": True} if common and not is_payload_url(url) else {}
             if is_internal_ip_host(host):

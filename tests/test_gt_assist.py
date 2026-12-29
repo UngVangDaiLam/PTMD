@@ -116,3 +116,52 @@ def test_eval_ids_filters_split(tmp_path):
 def test_has_evidence():
     assert not ga._has_evidence({"iocs": [{"value": "x"}], "attack": [{"id": "T1"}]})
     assert ga._has_evidence({"attack": [{"id": "T1", "evidence": "rule r"}]})
+
+
+HEAD = "sample_id,split,family,behavior_type,package,version,osv,mo_ta\n"
+
+
+def test_mo_rong_writes_draft_outside_ground_truth_and_keeps_edits(tmp_path, monkeypatch, capsys):
+    import json
+    import zipfile
+    monkeypatch.setenv("CMP198_SANDBOX", "1")
+    monkeypatch.setattr(ga, "rules_of", lambda root, cfg: ([], ["cmp198-env-exfil"]))
+    src, draft, final = tmp_path / "src", tmp_path / "draft", tmp_path / "gt"
+    src.mkdir()
+    final.mkdir()
+    for sid in ("a", "b"):
+        with zipfile.ZipFile(src / f"{sid}.zip", "w") as z:
+            z.writestr("p/setup.py", "U = 'http://collector.example-bad.test/c'\n")
+    (final / "b.json").write_text("{}", encoding="utf-8")
+    lst = tmp_path / "l.csv"
+    lst.write_text(HEAD + "a,mo_rong,fam,stealer,a,1,MAL-1,x\nb,mo_rong,fam,stealer,b,1,MAL-2,x\nc,mo_rong,fam,other,c,1,MAL-3,x\n",
+                   encoding="utf-8")
+    args = ["mo-rong", "--write", "--list", str(lst), "--src", str(src), "--gt", str(draft), "--final", str(final)]
+    assert ga.main(args) == 0
+    assert [p.name for p in draft.iterdir()] == ["a.json"]        # b đã có đáp án, c không có zip
+    g = json.loads((draft / "a.json").read_text(encoding="utf-8"))
+    assert g["draft"] and g["family"]["behavior_type"] == "stealer" and g["behaviors"] == []
+    assert g["iocs"][0]["value"] == "http://collector.example-bad.test/c" and "T1041" in {t["id"] for t in g["attack"]}
+    (draft / "a.json").write_text('{"notes": "đang sửa"}', encoding="utf-8")
+    ga.main(args)
+    assert "đang sửa" in (draft / "a.json").read_text(encoding="utf-8")
+
+
+def test_gt_problems_and_check_needs_no_sandbox(tmp_path, monkeypatch, capsys):
+    import json
+    monkeypatch.delenv("CMP198_SANDBOX", raising=False)
+    ev = {"tool": "manual", "file": "setup.py", "line": 3}
+    good = {"family": {"behavior_type": "stealer"}, "behaviors": [{"description": "x", "evidence": ev}],
+            "iocs": [{"type": "url", "value": "http://x.test", "evidence": ev}],
+            "attack": [{"id": "T1041", "evidence": "setup.py:3"}], "unknowns": []}
+    assert ga.gt_problems(good) == []
+    assert "còn cờ draft" in ga.gt_problems({**good, "draft": True})
+    assert ga.gt_problems({**good, "iocs": [], "unknowns": ["host bị mã hoá, không giải được"]}) == []
+    assert len(ga.gt_problems({})) >= 4
+    (tmp_path / "e.csv").write_text("sample_id,split\na,eval\n", encoding="utf-8")
+    (tmp_path / "m.csv").write_text(HEAD + "b,mo_rong,f,other,b,1,M,x\n", encoding="utf-8")
+    (tmp_path / "a.json").write_text(json.dumps(good), encoding="utf-8")
+    assert ga.main(["check", "--list", str(tmp_path / "e.csv"), "--list-mo-rong", str(tmp_path / "m.csv"),
+                    "--gt", str(tmp_path), "--draft", str(tmp_path / "d")]) == 1
+    out = capsys.readouterr().out
+    assert "b: chưa có đáp án" in out and "Xong 1/2" in out

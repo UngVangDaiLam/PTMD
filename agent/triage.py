@@ -13,6 +13,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from tools.common import code_lines
+
 CODE_SUFFIXES = {".py", ".pyw", ".pth", ".sh", ".ps1", ".bat", ".cmd", ".js", ".vbs"}
 MAX_FILE_BYTES = 5_000_000       # bằng giới hạn của Semgrep; file mã lớn hơn thì không quét
 # File mã lớn chỉ là dấu hiệu YẾU: có thể là payload nhúng (WhiteSnake) hoặc dữ liệu, mã sinh tự động hợp lệ. Dùng để
@@ -23,21 +25,35 @@ MAX_FILES_SCANNED = 300
 MAX_HITS = 12
 
 # (nhãn, regex, trọng số). Trọng số cao = gần như chỉ gặp trong mã độc khi đi cùng nhau.
+# Danh sách này KHÔNG phủ hết mọi cách viết; gói lọt xuống mức low vẫn được code quét Semgrep (react_loop).
 PATTERNS: list[tuple[str, re.Pattern[str], int]] = [
-    ("exec/eval động", re.compile(r"\b(exec|eval)\s*\(|__import__\s*\(\s*['\"](os|subprocess|socket)"), 3),
+    # Bỏ `model.eval()`, `cursor.exec()`, `def eval(`: phương thức trùng tên, không phải hàm dựng sẵn.
+    ("exec/eval động", re.compile(
+        r"(?<![\w.])(?<!def )(exec|eval)\s*\(|(?:builtins|__builtins__|window)\.(exec|eval)\s*\("
+        r"|__import__\s*\(\s*['\"](os|subprocess|socket)"
+        r"|getattr\s*\(\s*(os|subprocess|builtins|__builtins__)\s*,(?!\s*['\"]\w+['\"]\s*[,)])"
+        r"|getattr\s*\([^,()]+,\s*['\"](system|popen|Popen|exec|eval)['\"]"), 3),
     ("giải mã chuỗi ẩn", re.compile(r"b64decode|b85decode|b32decode|marshal\.loads|zlib\.decompress|codecs\.decode\([^)]*rot"), 2),
-    ("chạy lệnh hệ thống", re.compile(r"subprocess\.(Popen|run|call|check_output|check_call)|os\.(system|popen|exec[lv]p?e?)\b"), 2),
-    ("kết nối mạng", re.compile(r"requests\.(get|post)|urlopen|urlretrieve|http\.client|socket\.(socket|create_connection)"), 1),
+    ("giải mã hex hoặc nạp pickle", re.compile(r"bytes\.fromhex|unhexlify|(?<![\w.])c?[pP]ickle\.loads?\s*\("), 1),
+    ("chạy lệnh hệ thống", re.compile(
+        r"subprocess\.(Popen|run|call|check_output|check_call|getoutput|getstatusoutput)|os\.(system|popen|exec[lv]p?e?)\b"
+        r"|\bpty\.spawn|create_subprocess_(?:exec|shell)"
+        r"|from\s+subprocess\s+import|import\s+subprocess\s+as\b|from\s+os\s+import\s.*\b(?:system|popen)\b"), 2),
+    ("kết nối mạng", re.compile(
+        r"requests\.(get|post|put|patch|request|[Ss]ession)\b|urlopen|urlretrieve|http\.client"
+        r"|socket\.(socket|create_connection|gethostbyname|getaddrinfo)|\b(httpx|aiohttp|urllib3|smtplib|ftplib)\."
+        r"|from\s+(requests|httpx|aiohttp|urllib3|smtplib|ftplib)\b[\w.]*\s+import|import\s+(requests|httpx|aiohttp|urllib3)\s+as\b"), 1),
     ("webhook/kênh exfil", re.compile(r"discord(app)?\.com/api/webhooks|api\.telegram\.org/bot|hooks\.slack\.com|pastebin\.com"), 3),
     ("đọc credential/trình duyệt", re.compile(r"Login Data|Local State|cookies\.sqlite|\.ssh/id_|\.aws/credentials|wallet|browser_cookie3|win32crypt"), 3),
     ("thu thập thông tin máy", re.compile(r"getpass\.getuser|platform\.node|socket\.gethostname|os\.environ\b|os\.getenv"), 1),
     ("ghi/thực thi file tải về", re.compile(r"chmod\s*\(|\.exe['\"]|startfile|/tmp/|%TEMP%|APPDATA"), 1),
+    ("gọi API hệ điều hành cấp thấp", re.compile(r"ctypes\.(windll|WinDLL|cdll|CDLL)|VirtualAlloc|CreateRemoteThread|WriteProcessMemory"), 2),
 ]
 
 # Tool theo mức nghi ngờ. Mức cao hơn gồm luôn tool của mức thấp hơn.
 TOOLS_BY_LEVEL = {
-    "low": ["hash_lookup", "check_typosquat"],
-    "medium": ["semgrep_scan", "guarddog_scan", "read_file", "decode_string"],
+    "low": ["hash_lookup", "check_typosquat", "read_file"],   # Semgrep do code tự chạy ở mức này (react_loop)
+    "medium": ["semgrep_scan", "guarddog_scan", "decode_string"],
     "high": ["fuzzy_similarity"],  # YARA chạy riêng sau báo cáo (agent/yara_post.py)
 }
 STEPS_BY_LEVEL = {"low": 4, "medium": 8, "high": 12}
@@ -69,7 +85,7 @@ def scan_code(root: Path) -> list[dict]:
                              "weight": 2 if size > MAX_FILE_BYTES else 1})
             if size > MAX_FILE_BYTES:
                 continue
-            lines = f.read_text(encoding="utf-8", errors="replace").splitlines()
+            lines = code_lines(f.read_text(encoding="utf-8", errors="replace"), f.suffix.lower())
         except OSError:
             continue
         for i, line in enumerate(lines, 1):
@@ -117,6 +133,7 @@ def triage(meta: dict, root: Path) -> dict:
         "package": meta.get("name") or "",
         "level": level,
         "score": score,
+        "combo": combo,
         "signals": signals[:MAX_HITS],
         "hot_files": hot[:5],
         "allowed_tools": allowed_tools(level),
@@ -137,6 +154,19 @@ STRONG_GUARDDOG = {
 }
 # File tự chạy khi pip install hoặc import gói.
 AUTORUN_FILES = {"setup.py", "__init__.py"}
+# Mã trong các thư mục này không tự chạy khi cài hay import gói: cảnh báo ở đây vẫn là bằng chứng cho mô hình xem,
+# nhưng không đủ để dừng sớm (rollbar, sentry_sdk là gói sạch bị dừng nhầm vì file trong tests/).
+TEST_DIRS = {"test", "tests", "testing"}
+
+
+def _in_tests(file: object) -> bool:
+    return bool(TEST_DIRS & {p.lower() for p in str(file or "").replace("\\", "/").split("/")[:-1]})
+
+
+def _only_in_tests(rule: dict) -> bool:
+    """Mọi phát hiện của rule đều nằm trong thư mục test. Không biết file nào thì coi như không phải."""
+    files = [f.get("file") for f in rule.get("findings") or [] if isinstance(f, dict)]
+    return bool(files) and all(_in_tests(f) for f in files)
 
 
 def _pep503(name: object) -> str:
@@ -192,6 +222,7 @@ def decisive(tr: dict, tool: str, output: object) -> str | None:
     còn lại. None = chưa đủ. Đủ khi OSV có mã MAL- cho đúng gói, hoặc triage high VÀ scanner xác nhận:
     - Semgrep: rule ERROR kèm loại hành vi, nằm trong file tự chạy (setup.py, __init__.py);
     - GuardDog: rule thuộc STRONG_GUARDDOG.
+    Cảnh báo chỉ nằm trong thư mục test thì không tính.
     Riêng OSV: vòng ReAct còn đòi thêm bằng chứng trong mã rồi mới dừng (react_loop, `lookup_why`).
     Dừng sớm nhầm thì gói sạch bị kết luận độc, nên thà để agent chạy thêm một tool còn hơn."""
     if not isinstance(output, dict):
@@ -206,10 +237,12 @@ def decisive(tr: dict, tool: str, output: object) -> str | None:
                 continue
             for f in r.get("findings") or []:
                 file = str(f.get("file", "")) if isinstance(f, dict) else ""
-                if file.replace("\\", "/").rsplit("/", 1)[-1] in AUTORUN_FILES:
+                if file.replace("\\", "/").rsplit("/", 1)[-1] in AUTORUN_FILES and not _in_tests(file):
                     return f"triage high + rule Semgrep ERROR {r.get('rule')} ({r['behavior']})"   # không kèm tên file: do mẫu đặt
     if tool == "guarddog_scan":
-        hits = [t for t in _guarddog_threats(output) if t in STRONG_GUARDDOG]
+        hits = _guarddog_threats({"triggered_rules": [r for r in output.get("triggered_rules") or []
+                                                      if isinstance(r, dict) and not _only_in_tests(r)]})
+        hits = [t for t in hits if t in STRONG_GUARDDOG]
         if hits:
             return f"triage high + rule GuardDog {', '.join(hits[:3])}"
     return None

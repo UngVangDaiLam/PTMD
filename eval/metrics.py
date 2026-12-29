@@ -109,7 +109,10 @@ def normalize_ioc(value: object) -> str:
     if not v:
         return ""
     if "://" in v:
-        p = urlsplit(v)
+        try:
+            p = urlsplit(v)
+        except ValueError:      # URL méo ("http://[") do mẫu hoặc mô hình viết: so nguyên văn
+            return v
         rest = v.split(p.netloc, 1)[1] if p.netloc else ""
         return f"{p.scheme.lower()}://{p.netloc.lower()}{rest}".rstrip("/")
     if _DOMAIN.fullmatch(v):
@@ -120,7 +123,10 @@ def normalize_ioc(value: object) -> str:
 def _host(key: str) -> str:
     """Host của một IOC đã chuẩn hoá (URL -> host, domain -> chính nó, khác -> '')."""
     if "://" in key:
-        return urlsplit(key).hostname or ""
+        try:
+            return urlsplit(key).hostname or ""
+        except ValueError:
+            return ""
     return key if _DOMAIN.fullmatch(key) else ""
 
 

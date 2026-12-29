@@ -32,13 +32,12 @@ from difflib import SequenceMatcher
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from urllib.parse import urlparse
 
 from agent import prompts, verify
 from agent.attack import TECHNIQUES, attack_hints, check_attack
 from agent.llm import LLM, LLMReply
 from agent.memory import PeakMemory, llm_memory
-from tools.common import COMMON_DOMAINS, is_internal_ip_host
+from tools.common import COMMON_DOMAINS, is_internal_ip_host, url_parts
 from agent.evidence import Ledger
 from agent.triage import decisive as triage_decisive
 from agent.yara_post import run_post_yara
@@ -266,7 +265,7 @@ def repair_ioc(value: str, seen: set[str]) -> tuple[str, bool]:
 
 
 def _ioc_host(v: str) -> str:
-    return (urlparse(v).hostname or "") if "://" in v else v.split("/")[0].lower()
+    return url_parts(v)[0] if "://" in v else v.split("/")[0].lower()
 
 
 def _pep503(name: str) -> str:
@@ -355,7 +354,7 @@ def ioc_problem(ioc_type: object, value: object) -> str | None:
     if _bare_common_host(v):
         return "chỉ là tên miền phổ biến (github.com, pypi.org...) không kèm đường dẫn, không dùng làm IOC được"
     if t in ("url", "webhook", "ip", "domain", ""):
-        host = urlparse(v if "://" in v else "//" + v).hostname or ""
+        host = url_parts(v if "://" in v else "//" + v)[0]
         if is_internal_ip_host(host):
             return "IP nội bộ/không định tuyến ra Internet (vd. 10.x, 127.x, 192.168.x), không phải IOC"
     if t in ("url", "webhook"):
@@ -606,10 +605,14 @@ class ReactAgent:
         yara_runs: list[dict] = []
         final: dict | None = None
 
+        auto_out: dict[str, object] = {}    # output thô của tool do code tự chạy, để code nâng mức triage
+
         def auto_run(tool: str, at_step: int, thought: str, notice_for=lambda: "") -> str:
             """Code tự chạy một tool (không tốn lượt LLM), ghi vào sổ bằng chứng và log. Trả phần cho mô hình đọc."""
             res = reg.call(tool, {"path": "."})
             attempted.add(tool)
+            if res.ok:
+                auto_out[tool] = res.output
             stats["tool_calls"] += 1
             text = compact(res.output, self.cfg.observation_max_chars, self.cfg.observation_max_lines)
             if res.ok:
@@ -664,6 +667,17 @@ class ReactAgent:
                 called_ok.add("read_metadata")
                 attempted.add("read_metadata")
                 cache[json.dumps(["read_metadata", {"path": "."}], sort_keys=True)] = "đã chạy ở bước triage"
+            if tri["level"] == "low" and "semgrep_scan" in reg.names():
+                # Regex triage không phủ hết mọi cách viết, nên gói ít dấu hiệu vẫn phải qua Semgrep một lần (không tốn
+                # lượt LLM). Có phát hiện thì nâng mức và mở thêm tool như khi mô hình tự gọi.
+                extra = auto_run("semgrep_scan", 0, "mức low: code tự quét Semgrep trước khi kết luận (không dùng LLM)")
+                if new_level := triage_escalate(tri, "semgrep_scan", auto_out.get("semgrep_scan")):
+                    stats["triage_escalations"] += 1
+                    stats["triage_level"] = new_level
+                    extra += f"\n[triage] Semgrep có phát hiện: nâng mức lên {new_level}."
+                messages[0]["content"] = prompts.triage_system_prompt(
+                    prompts.filter_tools(reg.describe(), tri["allowed_tools"]), unavailable)
+                messages[-1]["content"] += "\nsemgrep_scan (hệ thống tự chạy):\n" + extra
             max_steps = min(max_steps, tri["max_steps"])
         step = 0
 

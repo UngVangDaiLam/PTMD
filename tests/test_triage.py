@@ -7,6 +7,8 @@ import tarfile
 from dataclasses import replace
 from pathlib import Path
 
+import pytest
+
 from agent.react_loop import ReactAgent
 from agent.triage import allowed_tools, escalate, scan_code, triage
 from tests.test_react_loop import ScriptedLLM, cfg, fake_registry, make_sdist, read_log  # noqa: F401
@@ -52,7 +54,7 @@ def test_benign_is_low(tmp_path):
     root = _pkg(tmp_path / "hello", BENIGN)
     t = triage(metadata.run({"path": str(root)}), root)
     assert t["level"] == "low" and t["signals"] == []
-    assert t["allowed_tools"] == ["hash_lookup", "check_typosquat"] and t["max_steps"] == 4
+    assert t["allowed_tools"] == ["hash_lookup", "check_typosquat", "read_file"] and t["max_steps"] == 4
 
 
 def test_exec_decode_network_is_high(tmp_path):
@@ -249,3 +251,91 @@ def test_big_code_file_is_scanned_not_skipped(tmp_path):
 def test_process_memory_rules_do_not_stop_agent():
     from agent.triage import decisive
     assert decisive({"level": "high"}, "guarddog_scan", gd("threat-process-memory", "threat-process-injection-dll")) is None
+
+
+# ---- 29/12: bớt bỏ sót và bắt nhầm ở bước quét nhanh ----
+
+def _signals(tmp_path, code, name="x/mod.py"):
+    return {h["signal"] for h in scan_code(_pkg(tmp_path, {name: code}))}
+
+
+@pytest.mark.parametrize("code", [
+    "import requests\nrequests.put(u, json=d)\n", "import requests\ns = requests.Session()\n", "import httpx\nhttpx.post(u)\n",
+    "import aiohttp\naiohttp.ClientSession()\n", "from requests import post\npost(u)\n", "import requests as r\nr.post(u)\n",
+    "import smtplib\nsmtplib.SMTP(h)\n", "import socket\nsocket.gethostbyname(h)\n", "from subprocess import run\nrun(c)\n",
+    "import os\ngetattr(os, 'sys' + 'tem')(c)\n", "import os\ngetattr(os, 'system')(c)\n", "x = bytes.fromhex(h)\n",
+    "import pickle\npickle.loads(b)\n", "import pty\npty.spawn(c)\n", "import ctypes\nctypes.windll.kernel32\n",
+    "import builtins\nbuiltins.exec(c)\n", "exec(c)\n"])
+def test_scan_code_catches_variants(tmp_path, code):
+    assert _signals(tmp_path, code)
+
+
+@pytest.mark.parametrize("code", [
+    "# never use eval() here\nx = 1\n", "x = 1  # eval(c)\n", "model.eval()\n", "def eval(self):\n    pass\n",
+    "cur.exec(q)\n", "import os\nf = getattr(os, 'O_BINARY', 0)\n"])
+def test_scan_code_ignores_comment_and_same_name_methods(tmp_path, code):
+    assert not _signals(tmp_path, code)
+
+
+def test_comment_stripping_keeps_strings_and_broken_files(tmp_path):
+    from tools.common import code_lines
+    assert code_lines("u = 'http://a.test/#x'  # http://b.test\n")[0].rstrip() == "u = 'http://a.test/#x'"
+    assert code_lines("def (:\n# exec(a)\nexec(b)\n")[1:3] == ["", "exec(b)"]        # lỗi cú pháp: vẫn quét được
+    assert _signals(tmp_path, "def (:\nexec(b)\n") == {"exec/eval động"}
+
+
+def test_ioc_in_comment_is_not_ioc(tmp_path):
+    root = _pkg(tmp_path, {"x/a.py": "# xem http://doc.example-a.test/h\nU = 'http://c2.example-b.test/c'\n"})
+    got = {(i["value"], i["line"]) for i in metadata.code_iocs(root)}
+    assert ("http://c2.example-b.test/c", 2) in got and not any("example-a" in v for v, _ in got)
+
+
+def test_setup_py_alias_is_resolved():
+    r = metadata.analyze_setup_py("from subprocess import run as r\nimport requests as q\nr('x')\nq.post('u')\n")
+    assert r["suspicious_calls"] == {"requests.post": [4], "subprocess.run": [3]}
+
+
+def test_tests_dir_does_not_stop_early():
+    from agent.triage import decisive
+    hi, rule = {"level": "high"}, "threat-network-exfil-sysinfo"
+    out = lambda *files: {"triggered_rules": [{"rule": rule, "findings": [{"file": f, "line": 1} for f in files]}]}
+    assert decisive(hi, "guarddog_scan", out("rollbar/test/test_a.py")) is None
+    assert decisive(hi, "guarddog_scan", out("tests/a.py", "x/__init__.py")) and decisive(hi, "guarddog_scan", out("latest/a.py"))
+    sg = {"rules": [{"rule": "r", "severity": "ERROR", "behavior": "stealer", "findings": [{"file": "tests/__init__.py"}]}]}
+    assert decisive(hi, "semgrep_scan", sg) is None
+
+
+def _low_run(tmp_path, cfg, sg_out):
+    from tools.registry import TOOLS, Registry, ToolSpec
+    llm = ScriptedLLM([{"thought": "kết luận", "action": "final_answer",
+                        "action_input": {"verdict": {"label": "benign", "confidence": "high"}}}] * 3)
+    fac = lambda **kw: Registry(tools={**TOOLS, "semgrep_scan": ToolSpec("semgrep_scan", "giả", {}, lambda i: sg_out)}, **kw)
+    res = ReactAgent(llm, replace(cfg, triage=True), registry_factory=fac).analyze(_sdist(tmp_path, "hello-1.0", BENIGN))
+    return res, llm
+
+
+def test_low_level_always_runs_semgrep(tmp_path, cfg):
+    res, llm = _low_run(tmp_path, cfg, {"total_findings": 0, "rules": []})
+    st = res.report["stats"]
+    assert [r["action"] for r in read_log(res.log_path)][:2] == ["read_metadata", "semgrep_scan"]
+    assert st["triage_level"] == "low" and st["steps"] == 1 and "semgrep_scan" in llm.seen[0][1]["content"]
+    assert "- read_file:" in llm.seen[0][0]["content"] and "- guarddog_scan:" not in llm.seen[0][0]["content"]
+
+
+def test_low_level_escalates_when_semgrep_finds_something(tmp_path, cfg):
+    f = [{"file": "hello/__init__.py", "line": 1, "code": "x"}]
+    res, llm = _low_run(tmp_path, cfg, {"total_findings": 1, "rules": [
+        {"rule": "cmp198-x", "severity": "ERROR", "behavior": "stealer", "message": "m", "findings": f}]})
+    assert res.report["stats"]["triage_level"] == "high" and "- guarddog_scan:" in llm.seen[0][0]["content"]
+    assert res.report["stats"]["verify"] == "before_final"       # có dấu hiệu mạnh thì phải xem mã rồi mới kết luận lành
+
+
+def test_malformed_url_does_not_break_metadata(tmp_path):
+    """Một chuỗi "http://[" từng làm read_metadata lỗi, mất luôn tên gói và IOC."""
+    from agent.react_loop import _ioc_host
+    from eval.metrics import _host
+    root = _pkg(tmp_path, {"setup.py": "from setuptools import setup\nsetup(name='x', version='1')\n",
+                           "x/a.py": "B = 'http://[bad'\nU = 'http://c2.example-b.test/c'\n"})
+    out = metadata.run({"path": str(root)})
+    assert out["name"] == "x" and "http://c2.example-b.test/c" in {i["value"] for i in out["iocs_in_code"]}
+    assert _ioc_host("http://[bad") == "" and _host("http://[bad") == ""

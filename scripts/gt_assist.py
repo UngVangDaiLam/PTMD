@@ -9,6 +9,12 @@
     python -m scripts.gt_assist eval
     python -m scripts.gt_assist eval --write
 
+    # 1c) Tạo nháp đáp án cho 75 mẫu độc bộ mở rộng vào data/gt_draft/ (KHÔNG ghi thẳng vào data/ground_truth, vì
+    #     eval.metrics chấm mọi file trong đó). Kiểm xong mẫu nào thì xoá cờ "draft" và chuyển file sang data/ground_truth.
+    python -m scripts.gt_assist mo-rong --write
+    # xem tiến độ và lỗi của đáp án đủ 100 mẫu (25 cũ + 75 mới); chạy được ngoài VM vì không mở mẫu
+    python -m scripts.gt_assist check
+
     # 2) Liệt kê mẫu độc mà Semgrep chưa bắt ở mức ERROR (đọc scan.jsonl mới nhất của scan_samples)
     python -m scripts.gt_assist gaps
     # kèm vài dòng mã quanh chỗ GuardDog báo, để biết cần viết rule Semgrep cho mẫu mã nào
@@ -81,6 +87,9 @@ RULE_ATTACK: dict[str, list[tuple[str, str]]] = {
     "exfiltrate-sensitive-data": [("T1041", "Exfiltration Over C2 Channel")],
     "silent-process-execution": [("T1059", "Command and Scripting Interpreter")],
 }
+
+
+BEHAVIOR_TYPES = ("stealer", "downloader_dropper", "reverse_shell", "cryptominer", "dependency_confusion_beacon", "other")
 
 
 def suggest_attack(rule_names: list[str]) -> list[dict]:
@@ -244,6 +253,83 @@ def cmd_eval(a, cfg: dict) -> int:
     return 0
 
 
+def skeleton_gt(row: dict) -> dict:
+    """Khung đáp án từ một dòng của mo_rong_malicious_list.csv. Loại hành vi mới chỉ suy từ mô tả OSV."""
+    return {"package": {"name": row["package"], "version": row["version"], "sha256": ""},
+            "verdict": {"label": "malicious"},
+            "family": {"name": row["family"], "behavior_type": row["behavior_type"]},
+            "behaviors": [], "iocs": [], "attack": [],
+            "notes": f"[{row.get('osv', '')}] {row.get('mo_ta', '')}", "unknowns": [], "draft": True}
+
+
+def cmd_mo_rong(a, cfg: dict) -> int:
+    """Nháp đáp án cho bộ mở rộng. Mẫu đã có trong thư mục đáp án thật hoặc đã có nháp thì không ghi đè."""
+    pw = a.password.encode() if a.password else None
+    tool_cfg = tool_config_from(cfg)
+    rows = [r for r in read_list(Path(a.list)) if not a.samples or r["sample_id"] in a.samples]
+    out = Path(a.gt)
+    for n, r in enumerate(rows, 1):
+        sid = r["sample_id"]
+        path = out / f"{sid}.json"
+        if (Path(a.final) / f"{sid}.json").is_file() or (path.is_file() and not a.force):
+            print(f"[{n}/{len(rows)}] {sid}: đã có đáp án hoặc nháp, bỏ qua")
+            continue
+        if a.write and find_zip(sid, [Path(s) for s in a.src]):
+            out.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(skeleton_gt(r), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        _assist_one(f"[{n}/{len(rows)}]", sid, path, a, pw, tool_cfg)
+    return 0
+
+
+def read_list(list_csv: Path) -> list[dict]:
+    with open(list_csv, encoding="utf-8-sig", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def gt_problems(gt: dict) -> list[str]:
+    """Những chỗ đáp án chưa xong. Chỉ kiểm hình thức, không biết nội dung đúng hay sai."""
+    out: list[str] = []
+    if gt.get("draft"):
+        out.append("còn cờ draft")
+    if (gt.get("family") or {}).get("behavior_type") not in BEHAVIOR_TYPES:
+        out.append("behavior_type không hợp lệ")
+    behaviors = [b for b in gt.get("behaviors") or [] if isinstance(b, dict)]
+    if not behaviors:
+        out.append("chưa có hành vi")
+    if any(not (isinstance(b.get("evidence"), dict) and b["evidence"].get("file")) for b in behaviors):
+        out.append("hành vi thiếu file dẫn chứng")
+    iocs = [i for i in gt.get("iocs") or [] if isinstance(i, dict)]
+    if any(not (isinstance(i.get("evidence"), dict) and i["evidence"].get("file")) for i in iocs):
+        out.append("IOC thiếu file dẫn chứng")
+    if not iocs and not gt.get("unknowns"):
+        out.append("không có IOC mà unknowns không ghi lý do")
+    attack = [t for t in gt.get("attack") or [] if isinstance(t, dict)]
+    if not attack or any(not t.get("evidence") or t["evidence"] == OLD_EVIDENCE for t in attack):
+        out.append("ATT&CK trống hoặc thiếu dẫn chứng")
+    return out
+
+
+def cmd_check(a) -> int:
+    """Tiến độ đáp án 25 mẫu eval + bộ mở rộng. Không mở mẫu nào nên không cần VM."""
+    ids = eval_ids(Path(a.list)) + [r["sample_id"] for r in read_list(Path(a.list_mo_rong))]
+    done = 0
+    for sid in ids:
+        path = Path(a.gt) / f"{sid}.json"
+        if not path.is_file():
+            print(f"- {sid}: " + ("còn ở bản nháp" if (Path(a.draft) / f"{sid}.json").is_file() else "chưa có đáp án"))
+            continue
+        try:
+            problems = gt_problems(json.loads(path.read_text(encoding="utf-8")))
+        except (json.JSONDecodeError, AttributeError) as e:
+            problems = [f"JSON hỏng: {e}"]
+        if problems:
+            print(f"- {sid}: {'; '.join(problems)}")
+        else:
+            done += 1
+    print(f"\nXong {done}/{len(ids)} mẫu")
+    return 0 if done == len(ids) else 1
+
+
 def latest_scan(results_dir: Path) -> Path | None:
     cands = sorted(results_dir.glob("*_scan/scan.jsonl"))
     return cands[-1] if cands else None
@@ -348,6 +434,19 @@ def main(argv: list[str] | None = None) -> int:
     pe.add_argument("--gt", default="data/ground_truth")
     pe.add_argument("--write", action="store_true", help="ghi nháp (gộp) vào <sample_id>.json")
     pe.add_argument("--force", action="store_true", help="ghi cả đáp án đã kiểm xong")
+    pm = sub.add_parser("mo-rong", help="nháp đáp án cho mẫu độc bộ mở rộng, ghi vào data/gt_draft")
+    pm.add_argument("--samples", nargs="*", help="chỉ các sample_id này")
+    pm.add_argument("--list", default="data/mo_rong_malicious_list.csv")
+    pm.add_argument("--src", nargs="+", default=["data/mo-rong/malicious"])
+    pm.add_argument("--gt", default="data/gt_draft", help="thư mục ghi nháp")
+    pm.add_argument("--final", default="data/ground_truth", help="thư mục đáp án đã kiểm xong")
+    pm.add_argument("--write", action="store_true", help="ghi nháp <sample_id>.json")
+    pm.add_argument("--force", action="store_true", help="tạo lại cả nháp đã có")
+    pc = sub.add_parser("check", help="tiến độ và chỗ còn thiếu của đáp án 100 mẫu (không mở mẫu)")
+    pc.add_argument("--list", default="data/malicious_list.csv")
+    pc.add_argument("--list-mo-rong", default="data/mo_rong_malicious_list.csv")
+    pc.add_argument("--gt", default="data/ground_truth")
+    pc.add_argument("--draft", default="data/gt_draft")
     pg = sub.add_parser("gaps", help="mẫu độc Semgrep chưa bắt ở mức ERROR")
     pg.add_argument("--scan", help="file scan.jsonl (mặc định bản mới nhất trong eval/results)")
     pg.add_argument("--list", default="data/malicious_list.csv")
@@ -360,12 +459,14 @@ def main(argv: list[str] | None = None) -> int:
     ps.add_argument("--start", type=int, default=1)
     ps.add_argument("--count", type=int, default=80)
     ps.add_argument("--src", nargs="+",
-                    default=["data/train/malicious", "data/reserve/malicious", "data/malicious"])
-    for p in (pi, pe, pg, ps):
+                    default=["data/train/malicious", "data/reserve/malicious", "data/malicious", "data/mo-rong/malicious"])
+    for p in (pi, pe, pm, pg, ps):
         p.add_argument("--password", default="infected")
         p.add_argument("--config", default=str(PROJECT_ROOT / "config.yaml"))
     a = ap.parse_args(argv)
 
+    if a.cmd == "check":
+        return cmd_check(a)
     if os.environ.get("CMP198_SANDBOX") != "1":
         print("Từ chối chạy: chưa đặt CMP198_SANDBOX=1. Chỉ đọc mẫu độc trong VM cô lập.", file=sys.stderr)
         return 3
@@ -375,7 +476,7 @@ def main(argv: list[str] | None = None) -> int:
         cfg = yaml.safe_load(Path(a.config).read_text(encoding="utf-8")) or {}
     if a.cmd == "show":
         return cmd_show(a)
-    return {"inj": cmd_inj, "eval": cmd_eval, "gaps": cmd_gaps}[a.cmd](a, cfg)
+    return {"inj": cmd_inj, "eval": cmd_eval, "mo-rong": cmd_mo_rong, "gaps": cmd_gaps}[a.cmd](a, cfg)
 
 
 if __name__ == "__main__":

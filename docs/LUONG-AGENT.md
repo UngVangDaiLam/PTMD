@@ -12,8 +12,8 @@ flowchart TD
     B --> C["read_metadata<br/>AST setup.py, PKG-INFO, danh sách file"]
     C --> D["Triage: regex tìm lời gọi nhạy cảm<br/>cho điểm + chỉ ra file:dòng đáng xem"]
     D --> E{"Mức nghi ngờ?"}
-    E -->|"low: tối đa 4 bước"| F1["Mở: hash_lookup, check_typosquat"]
-    E -->|"medium: tối đa 8 bước"| F2["Mở thêm: semgrep_scan, guarddog_scan,<br/>read_file, decode_string"]
+    E -->|"low: tối đa 4 bước"| F1["Code tự chạy semgrep_scan, có phát hiện thì nâng mức<br/>Mở: hash_lookup, check_typosquat, read_file"]
+    E -->|"medium: tối đa 8 bước"| F2["Mở thêm: semgrep_scan, guarddog_scan,<br/>decode_string"]
     E -->|"high: tối đa 12 bước"| F3["Mở thêm: fuzzy_similarity"]
     F1 --> G["SLM chọn MỘT tool trả lời câu hỏi còn mở<br/>hoặc trả final_answer"]
     F2 --> G

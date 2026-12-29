@@ -12,7 +12,7 @@ python -m scripts.triage_stats --password infected --out reports/triage-stats.md
 
 Xem hai chỗ trước khi đi tiếp:
 
-- Mẫu độc nào bị xếp **low**: mức này không mở Semgrep/GuardDog nên dễ lọt. Có thì phải thêm pattern vào `agent/triage.py`.
+- Mẫu độc nào bị xếp **low**: mức này chỉ có Semgrep do code tự chạy, không có GuardDog, nên vẫn dễ lọt. Có thì phải thêm pattern vào `agent/triage.py`.
 - Gói sạch nào bị **dừng sớm**: mục tiêu là 0. Với GuardDog 3.2.0: 0/54 trên gói cũ (23/12), nhưng **5/58** trên gói mới (24/12, `reports/triage-goi-sach-moi.md`).
 
 ## Bước 2. Chạy 3 mẫu đã báo cáo với thầy

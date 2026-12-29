@@ -32,3 +32,12 @@ def test_refuses_malware_outside_vm(monkeypatch, capsys):
     monkeypatch.delenv("CMP198_SANDBOX", raising=False)
     assert ts.main(["--sets", "malicious"]) == 3
     assert "Từ chối" in capsys.readouterr().err
+
+
+def test_calibration_tables(tmp_path):
+    bad = ts.measure(_sdist(tmp_path, "x-1", SUSPICIOUS), "x-1", "malicious", {}, None, scan=False)
+    good = ts.measure(_sdist(tmp_path, "hello-1.0", BENIGN), "hello-1.0", "benign", {}, None, scan=False)
+    assert bad["combo"] and "exec/eval động" in bad["labels"] and good["labels"] == []
+    md = ts.render([bad, good], scan=False)
+    assert "| exec/eval động | 1 | 0 |" in md and "| xếp low khi dưới 2 điểm | 0 | 1 |" in md
+    assert "| xếp high khi từ 12 điểm | 1 | 0 |" in md      # tổ hợp giữ mức high dù đổi mốc

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from tools.common import extract_iocs, is_binary, trunc
+from tools.common import code_lines, extract_iocs, is_binary, trunc
 
 NAME = "read_file"
 DESCRIPTION = (
@@ -76,7 +76,9 @@ def run(input: dict) -> dict:
             long_lines += 1
         view.append(f"{i}: {trunc(line, MAX_LINE_CHARS)}")
 
-    iocs = extract_iocs("\n".join(chunk), max_items=15)
+    # Mô hình vẫn thấy comment trong `content`, nhưng địa chỉ chỉ nằm trong comment thì không tính là IOC.
+    code = code_lines("\n".join(lines), p.suffix.lower())[start - 1:start - 1 + n]
+    iocs = extract_iocs("\n".join(code), max_items=15)
     for ioc in iocs:
         ioc["line"] += start - 1
     return {

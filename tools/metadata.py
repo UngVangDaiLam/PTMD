@@ -29,9 +29,9 @@ CODE_SUFFIXES = {".py", ".pyw", ".pth", ".sh", ".ps1", ".bat", ".cmd", ".js", ".
 
 def code_iocs(root: Path) -> list[dict]:
     """IOC (URL, tên miền, IP, webhook, token, đường dẫn) trong các file MÃ của gói, kèm file:dòng.
-    Chỉ đọc text; bỏ URL/tên miền phổ biến (github.com, pypi.org...) và IP nội bộ. Giúp mô hình nhỏ có
+    Chỉ đọc text; bỏ comment, URL/tên miền phổ biến (github.com, pypi.org...) và IP nội bộ. Giúp mô hình nhỏ có
     sẵn GIÁ TRỊ IOC thay vì chỉ thấy tên biến ở chỗ sử dụng."""
-    from tools.common import extract_iocs, iter_files
+    from tools.common import code_lines, extract_iocs, iter_files
     out: list[dict] = []
     seen: set[tuple[str, str]] = set()
     for f in iter_files(root, CODE_SUFFIXES):
@@ -40,7 +40,7 @@ def code_iocs(root: Path) -> list[dict]:
         except OSError:
             continue
         rel = f.relative_to(root).as_posix()
-        for i in extract_iocs(text):
+        for i in extract_iocs("\n".join(code_lines(text, f.suffix.lower()))):
             if i.get("common") or i.get("private") or (i["type"], i["value"]) in seen:
                 continue
             seen.add((i["type"], i["value"]))
@@ -56,7 +56,8 @@ SUSPICIOUS_CALLS = {
     "os.system", "os.popen", "os.execv", "os.execve", "os.spawnl",
     "subprocess.run", "subprocess.call", "subprocess.Popen", "subprocess.check_output", "subprocess.check_call",
     "base64.b64decode", "base64.b85decode", "base64.a85decode", "codecs.decode", "zlib.decompress", "marshal.loads",
-    "requests.get", "requests.post", "urllib.request.urlopen", "urlopen", "socket.socket", "socket.create_connection",
+    "requests.get", "requests.post", "requests.put", "requests.request", "requests.Session", "httpx.get", "httpx.post",
+    "subprocess.getoutput", "pty.spawn", "pickle.loads", "socket.gethostbyname", "urllib.request.urlopen", "urlopen", "socket.socket", "socket.create_connection",
     "os.getenv", "os.environ.get", "getpass.getuser", "platform.node",
 }
 SUSPICIOUS_MODULES = {
@@ -109,6 +110,13 @@ def analyze_setup_py(source: str) -> dict:
     custom_commands: list[dict] = []
     setup_kwargs: dict[str, object] = {}
     environ_access: list[int] = []
+    # `from subprocess import run as r` hay `import requests as q`: đổi tên gọi về tên đầy đủ trước khi so danh sách.
+    alias: dict[str, str] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            alias.update({a.asname: a.name for a in node.names if a.asname})
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            alias.update({a.asname or a.name: f"{node.module}.{a.name}" for a in node.names})
 
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -126,7 +134,11 @@ def analyze_setup_py(source: str) -> dict:
             name = _dotted(node.func)
             if name is None:
                 continue
-            if name in SUSPICIOUS_CALLS or name.split(".")[-1] in {"b64decode", "urlopen", "system", "Popen"}:
+            head, dot, rest = name.partition(".")
+            full = alias.get(head, head) + dot + rest
+            if name not in SUSPICIOUS_CALLS and full in SUSPICIOUS_CALLS:
+                calls.setdefault(full, []).append(node.lineno)
+            elif name in SUSPICIOUS_CALLS or name.split(".")[-1] in {"b64decode", "urlopen", "system", "Popen"}:
                 calls.setdefault(name, []).append(node.lineno)
             if name.split(".")[-1] == "setup" and not setup_kwargs:
                 for kw in node.keywords:

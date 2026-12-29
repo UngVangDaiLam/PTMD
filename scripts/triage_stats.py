@@ -5,8 +5,9 @@
     python -m scripts.triage_stats --no-scan                                           # chỉ triage, bỏ Semgrep/GuardDog
 
 Chạy trước khi đo bằng Ollama để biết:
-- mẫu độc có bị triage xếp mức low không (low chỉ mở hash_lookup và check_typosquat nên dễ lọt);
-- gói sạch có bị quy tắc dừng sớm kết luận độc không (phải bằng 0).
+- mẫu độc có bị triage xếp mức low không (ở mức low chỉ có Semgrep quét, không có GuardDog);
+- gói sạch có bị quy tắc dừng sớm kết luận độc không (phải bằng 0);
+- điểm của từng dấu hiệu và hai mốc 2 / 8 có hợp lý không: dấu hiệu nào gặp ở gói độc nhiều hơn gói sạch.
 Không tính hash_lookup: OSV có mã MAL- cho mọi mẫu eval nên luôn dừng sớm, không nói lên gì về triage.
 
 AN TOÀN: giải nén bằng tools.safe_extract, chỉ đọc text. Bộ malicious/injection chỉ chạy khi CMP198_SANDBOX=1.
@@ -21,7 +22,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from agent.triage import LEVELS, decisive, escalate, triage
+from agent.triage import LEVELS, decisive, escalate, scan_code, triage
 from tools.registry import Registry, tool_config_from
 from tools.safe_extract import extracted, limits_from_config, package_root
 from tools.samples import is_archive, iter_samples
@@ -30,10 +31,34 @@ SETS = ("malicious", "benign", "injection")
 SCANNERS = ("semgrep_scan", "guarddog_scan")
 
 
+def _label(signal: str) -> str:
+    """Gộp nhãn có kèm chi tiết: "3 IOC (URL/IP/webhook) trong mã", "setup.py có lời gọi đáng ngờ: ..."."""
+    return "IOC trong mã" if signal.endswith("trong mã") else signal.split(":")[0].split(",")[0]
+
+
+def calibration(rows: list[dict]) -> list[str]:
+    """Số liệu để biện minh (hoặc sửa) điểm và mốc: tần suất từng dấu hiệu, số gói mỗi mức nếu đổi mốc."""
+    sets = {s: [r for r in rows if r["set"] == s and r["score"] is not None] for s in ("malicious", "benign")}
+    sets = {s: rs for s, rs in sets.items() if rs}
+    freq = {s: Counter(lb for r in rs for lb in r["labels"]) for s, rs in sets.items()}
+    head = " | ".join(f"{s} ({len(rs)})" for s, rs in sets.items())
+    L = ["", "## Điểm và mốc có hợp lý không", "", f"| Dấu hiệu, số gói có | {head} |", "|---|" + "---|" * len(sets)]
+    for lb in sorted(set().union(*freq.values()), key=lambda x: (-max(f[x] for f in freq.values()), x)):
+        L.append(f"| {lb} | " + " | ".join(str(f[lb]) for f in freq.values()) + " |")
+    # Gói có tổ hợp (giải mã/exec đi cùng mạng/lệnh) luôn là high, không phụ thuộc mốc điểm.
+    combo = lambda r: r["combo"]
+    L += ["", f"| Nếu đổi mốc | {head} |", "|---|" + "---|" * len(sets)]
+    for n in (1, 2, 3, 4):
+        L.append(f"| xếp low khi dưới {n} điểm | " + " | ".join(str(sum(r["score"] < n and not combo(r) for r in rs)) for rs in sets.values()) + " |")
+    for n in (6, 8, 10, 12):
+        L.append(f"| xếp high khi từ {n} điểm | " + " | ".join(str(sum(r["score"] >= n or combo(r) for r in rs)) for rs in sets.values()) + " |")
+    return L
+
+
 def measure(path: Path, sample: str, set_name: str, cfg: dict, password: str | None, scan: bool = True,
             registry_factory=Registry) -> dict:
     """Triage một gói, rồi chạy từng scanner và áp quy tắc nâng mức / dừng sớm như trong agent."""
-    row: dict = {"set": set_name, "sample": sample, "level": None, "final_level": None, "score": None,
+    row: dict = {"set": set_name, "sample": sample, "level": None, "final_level": None, "score": None, "combo": False, "labels": [],
                  "stop": [], "errors": []}
     try:
         with extracted(path, None, limits_from_config(cfg), password.encode() if password else None) as ex:
@@ -41,15 +66,19 @@ def measure(path: Path, sample: str, set_name: str, cfg: dict, password: str | N
             reg = registry_factory(root=root, tool_config=tool_config_from(cfg))
             meta = reg.call("read_metadata", {"path": "."})
             tr = triage(meta.output if meta.ok else {}, root)
-            row.update(level=tr["level"], final_level=tr["level"], score=tr["score"])
-            # Mức low không mở scanner nên agent sẽ không chạy tới, ở đây cũng không chạy.
-            for tool in SCANNERS if scan and tr["level"] != "low" else ():
+            row.update(level=tr["level"], final_level=tr["level"], score=tr["score"], combo=tr["combo"])
+            row["labels"] = sorted({_label(s["signal"]) for s in tr["signals"] + scan_code(root)})
+            # Như trong agent: ở mức low code chỉ tự quét Semgrep; có phát hiện thì mới nâng mức và mở GuardDog.
+            for tool in SCANNERS if scan else ():
+                was_low = tr["level"] == "low"
+                if was_low and tool != "semgrep_scan":
+                    continue
                 res = reg.call(tool, {"path": "."})
                 if not res.ok:
                     row["errors"].append(f"{tool}: {str(res.output.get('error') or res.output)[:120]}")
                     continue
                 escalate(tr, tool, res.output)
-                if why := decisive(tr, tool, res.output):
+                if not was_low and (why := decisive(tr, tool, res.output)):
                     row["stop"].append(why)
             row["final_level"] = tr["level"]
     except Exception as e:   # một gói hỏng không làm dừng cả đợt đo
@@ -73,6 +102,7 @@ def render(rows: list[dict], scan: bool) -> str:
     bad = [r for r in rows if (r["set"] != "benign" and r["level"] == "low") or (r["set"] == "benign" and r["stop"])]
     L += ["", "Cần xem lại: mẫu độc bị xếp low, hoặc gói sạch bị dừng sớm."]
     L += [f"- {r['set']}/{r['sample']}: {r['level']} (điểm {r['score']}) {'; '.join(r['stop'])}".rstrip() for r in bad] or ["- không có"]
+    L += calibration(rows)
     L += ["", "| Bộ | Mẫu | Điểm | Mức | Sau khi quét | Dừng sớm | Lỗi |", "|---|---|---|---|---|---|---|"]
     L += [f"| {r['set']} | {r['sample']} | {r['score']} | {r['level']} | {r['final_level']} "
           f"| {'; '.join(r['stop'])} | {'; '.join(r['errors']).replace('|', '/')} |" for r in rows]

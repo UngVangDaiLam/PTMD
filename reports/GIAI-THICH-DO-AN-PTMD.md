@@ -485,6 +485,49 @@ Chọn từ sổ bằng chứng (E1, E2...), không ngẫu nhiên và không ph�
 
 Kết quả không có file và số dòng (OSV, VirusTotal, tên nhái, giống mẫu cũ) không vào danh sách 3 đoạn vì không có mã để mở. LLM vẫn thấy chúng trong danh sách bằng chứng.
 
+#### Danh sách dấu hiệu mạnh và kiểm tra trên gói độc, gói sạch
+
+Mỗi con số là số gói dính rule, trên 100 gói độc và 100 gói sạch dùng để chấm.
+
+**GuardDog, 10 rule nhóm chọn:**
+
+| Rule | Bắt cái gì | Gói độc | Gói sạch |
+|---|---|---|---|
+| `threat-setup-network-in-install` | `setup.py` gọi mạng hoặc lấy tên máy lúc cài | 15 | 0 |
+| `threat-network-exfil-sysinfo` | Gửi thông tin máy ra mạng | 14 | 2 |
+| `threat-runtime-obfuscation-base64exec` | Giải base64 rồi chạy | 8 | 1 |
+| `threat-runtime-obfuscation-chr` | Ghép chuỗi bằng `chr()` rồi chạy | 5 | 0 |
+| `threat-network-reverse-shell` | Mở shell từ xa | 4 | 0 |
+| `threat-process-powershell-encoded` | PowerShell mã hóa hoặc chạy ẩn | 2 | 0 |
+| `threat-network-dns-exfil` | Gửi dữ liệu qua DNS | 0 | 0 |
+| `threat-process-cryptomining` | Đào tiền ảo | 0 | 0 |
+| `threat-process-hooks` | Gọi công cụ hệ thống trong script cài | 0 | 0 |
+| `threat-runtime-self-propagation` | Tự nhân bản lên kho gói (chỉ quét JavaScript) | 0 | 0 |
+
+**Semgrep, 14 rule mức ERROR:**
+
+| Rule | Bắt cái gì | Gói độc (ít nhất) | Gói sạch |
+|---|---|---|---|
+| `cmp198-install-hook-exec` | Lệnh cài bị ghi đè để chạy lệnh hệ thống | 15 | 0 |
+| `cmp198-decoded-exec-flow` | Dữ liệu giải mã chảy vào `exec` hoặc tiến trình con | 11 | 0 |
+| `cmp198-shell-download-exec` | Gọi curl, wget, PowerShell để tải file | 10 | 0 |
+| `cmp198-setup-network` | `setup.py` gọi mạng | 5 | 0 |
+| `cmp198-env-exfil` | Biến môi trường bị gửi ra mạng | 4 | 1 |
+| `cmp198-setup-chr-obfuscation` | `setup.py` ghép chuỗi bằng `chr()` | 4 | 0 |
+| `cmp198-host-info-exfil` | Tên máy, tên người dùng bị gửi ra mạng | 3 | 2 |
+| `cmp198-download-exec` | Tải về rồi ghi ra đĩa hoặc chạy | 2 | 4 |
+| `cmp198-install-hook-network` | Lệnh cài bị ghi đè để gọi mạng | 2 | 0 |
+| `cmp198-urlretrieve-exec` | Tải bằng `urlretrieve` rồi chạy | 2 | 0 |
+| `cmp198-import-time-pickle` | Nạp pickle ngay lúc import | 1 | 1 |
+| `cmp198-reverse-shell` | Mở shell từ xa | 1 | 0 |
+| `cmp198-exec-decoded` | `exec` trên chuỗi vừa giải mã | 0 | 0 |
+| `cmp198-webhook-url` | Có webhook Discord hoặc bot Telegram | 0 | 0 |
+
+- **Nguồn số:** gói độc do Trần Bảo quét trong VM trước đợt sửa quét nhanh ngày 29/12; gói sạch quét lại ngày 30/12, không tính file trong `tests`, `docs`, `examples`. Kết quả gói độc chỉ ghi một rule Semgrep mỗi gói và chỉ xét `setup.py`, `__init__.py`, nên số thật của Semgrep có thể cao hơn, kể cả hai rule đang ghi 0.
+- **Bắt đủ không:** ít nhất 76/100 gói độc có dấu hiệu mạnh. Riêng 75 gói thêm sau là 53/75.
+- **Bắt nhầm không:** 9/100 gói sạch có dấu hiệu mạnh.
+- **24 gói độc còn lại không phải bị bỏ sót.** LLM vẫn thấy các bằng chứng khác và vẫn có thể kết luận độc, chỉ là không có dấu hiệu mạnh làm chỗ dựa.
+
 **Điểm hở:** gói có hơn 3 dấu hiệu mạnh thì từ đoạn thứ tư trở đi không được xem mã. LLM xem 3 đoạn rồi nói "sạch" thì kết luận vẫn là sạch, code chỉ ghi "cần người xem lại" kèm dấu hiệu mạnh vào báo cáo.
 
 **Sơ đồ 5. Xem lại mã trước khi kết luận**

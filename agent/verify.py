@@ -24,7 +24,7 @@ _DEFS = (ast.FunctionDef, ast.AsyncFunctionDef)
 
 def _rank(i: dict, cited: set[str]) -> int | None:
     """Thứ tự nên xem: rule mạnh, bằng chứng mô hình trích, rule khác, tín hiệu nặng. None = không cần xem."""
-    if not i["file"] or i["line"] <= 0 or i["kind"] == "code":
+    if not i["file"] or i["line"] <= 0 or i["kind"] in ("code", "decoded"):
         return None
     if i["strong"]:
         return 0
@@ -44,6 +44,10 @@ def targets(items: list[dict], cited: set[str] = frozenset()) -> list[dict]:
     """Tối đa MAX_TARGETS chỗ cần xem, bỏ các chỗ nằm sát nhau trong cùng file."""
     ranked = sorted(((_aux(i["file"]), r, n, i) for n, i in enumerate(items) if (r := _rank(i, cited)) is not None),
                     key=lambda x: x[:3])
+    if not ranked:
+        # Chỉ có dấu hiệu nhẹ (aet-test: gọi mạng + tên máy): vẫn cho xem mã thay vì để mô hình kết luận theo tên gói.
+        ranked = sorted((_aux(i["file"]), i["kind"] == "ioc", n, i) for n, i in enumerate(items)
+                        if i["file"] and i["line"] > 0 and i["kind"] in ("signal", "ioc", "rule"))
     out: list[dict] = []
     for *_, i in ranked:
         if all(i["file"] != o["file"] or abs(i["line"] - o["line"]) > 12 for o in out):

@@ -19,6 +19,8 @@ agent:
   observation_max_lines: 40
   prompt_injection_guard: true   # bọc dữ liệu mẫu trong <data>...</data>
   native_tool_calling: false     # false = tự parse JSON; true = tool calling gốc của Ollama
+  verdict_floor: true            # có bằng chứng mạnh (rule mạnh, mã giấu, file nhị phân lạ) thì không cho kết luận benign; nhãn gốc giữ ở stats.model_verdict
+  verdict_promote: true          # nghi ngờ mà có rule mạnh hoặc mã giấu thì kết luận malicious
   triage: true                   # true = read_metadata + triage tĩnh trước, chỉ mở tool theo mức nghi ngờ; false = luồng tuần tự cũ (để so sánh)
 
 extract:

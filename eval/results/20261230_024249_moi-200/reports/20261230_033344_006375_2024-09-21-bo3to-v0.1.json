@@ -1,0 +1,120 @@
+{
+  "package": {
+    "name": "bo3to",
+    "version": "0.1",
+    "sha256": "fe3c13dd74e34c086dffa6c9c33b983cc350b06e867dc308527897bc13281c5e",
+    "files_count": 12
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "bondonioanderas_miner",
+    "behavior_type": "downloader_dropper",
+    "confidence": "medium",
+    "sources": [
+      "giống mẫu 2024-09-21-botoceor-v0.1"
+    ]
+  },
+  "behaviors": [
+    {
+      "description": "đoạn mã dòng 9-18",
+      "evidence": {
+        "tool": "read_file",
+        "file": "setup.py",
+        "line": 9,
+        "snippet": "f = ''.join([chr(x) for x in [47, 101, 116, 99, 47, 112, 97, 115, 115, 119, 100]])"
+      },
+      "evidence_ids": [
+        "E5"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: setup.py cmdclass gpl (dòng 5) chạy mã khi cài gói PyPI bo3to==0.1",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1027",
+      "name": "Obfuscated Files or Information",
+      "evidence": "semgrep_scan: rule cmp198-setup-chr-obfuscation tại setup.py:9",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_bondonioanderas_miner\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-30\"\n        hash = \"fe3c13dd74e34c086dffa6c9c33b983cc350b06e867dc308527897bc13281c5e\"\n        package = \"bo3to==0.1\"\n        behavior = \"downloader_dropper\"\n    strings:\n        $code0 = \"f = ''.join([chr(x) for x in [47, 101, 116, 99, 47, 112, 97, 115\" ascii\n        $api0 = \"cmdclass\" ascii\n    condition:\n        filesize < 2MB and ((any of ($code*)) and 1 of ($api*))\n}\n",
+  "yara_test": {
+    "tpr": 0.667,
+    "fpr": 0.0
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 3,
+    "tool_calls": 4,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 7694,
+    "seconds": 82.79,
+    "ram_peak_mb": 383.8,
+    "ram_agent_peak_mb": 85.4,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "attack_added": 2,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 1,
+    "triage_blocked": 0,
+    "early_decision": "triage high + rule Semgrep ERROR cmp198-setup-chr-obfuscation (other)",
+    "verify_targets": 1,
+    "verify": "scanner",
+    "model_verdict": "malicious",
+    "floor_reasons": [
+      "rule_manh"
+    ],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "evidence_items": 8,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 1,
+      "levels": [
+        0
+      ],
+      "level": 0,
+      "tune": {
+        "tpr": 0.333,
+        "fpr": 0.0
+      },
+      "tpr": 0.667,
+      "fpr": 0.0,
+      "tpr_other": 0.5,
+      "other_total": 2,
+      "family_filter": "bondonioanderas_miner",
+      "meets_target": false,
+      "ms": 79
+    },
+    "package_subdir": "tmp/tmp36_kl7zu/bo3to/bo3to-0.1"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_033344_006375_2024-09-21-bo3to-v0.1.jsonl"
+}

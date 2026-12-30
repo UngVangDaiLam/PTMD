@@ -1,0 +1,141 @@
+{
+  "package": {
+    "name": "neverinstallme",
+    "version": "0.1.7",
+    "sha256": "4b863634d80b0ce423a6c6d7cfaca17ac415efc123c39f2e2e7c7c6b08d9b7cb",
+    "files_count": 13
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "genz_translator",
+    "behavior_type": "downloader_dropper",
+    "confidence": "medium",
+    "sources": [
+      "giống mẫu 2024-12-02-genz-translator-v9000.0.1",
+      "giống mẫu 2024-12-02-genz-translator-v9016.0.1"
+    ]
+  },
+  "behaviors": [
+    {
+      "description": "Tải dữ liệu từ URL cố định lạ và lưu vào file cấu hình.",
+      "evidence": {
+        "tool": "semgrep_scan",
+        "file": "setup.py",
+        "line": 16,
+        "snippet": "with urllib.request.urlopen(URL) as response:"
+      },
+      "evidence_ids": [
+        "E5",
+        "E6"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "http://8jssbdarv1d5za8p4emk8gyw8nee2eq3.c.zdc.rest",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "setup.py",
+        "line": 8
+      }
+    },
+    {
+      "type": "domain",
+      "value": "8jssbdarv1d5za8p4emk8gyw8nee2eq3.c.zdc.rest",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "setup.py",
+        "line": 8
+      },
+      "added_by": "agent"
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: setup.py cmdclass BuildPyWithUserConfig (dòng 24) chạy mã khi cài gói PyPI neverinstallme==0.1.7",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_genz_translator\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-30\"\n        hash = \"4b863634d80b0ce423a6c6d7cfaca17ac415efc123c39f2e2e7c7c6b08d9b7cb\"\n        package = \"neverinstallme==0.1.7\"\n        behavior = \"downloader_dropper\"\n    strings:\n        $ioc0 = \"http://8jssbdarv1d5za8p4emk8gyw8nee2eq3.c.zdc.rest\" ascii wide nocase\n        $ioc0_b64 = \"http://8jssbdarv1d5za8p4emk8gyw8nee2eq3.c.zdc.rest\" base64\n        $ioc1 = \"8jssbdarv1d5za8p4emk8gyw8nee2eq3.c.zdc.rest\" ascii wide nocase\n        $ioc1_b64 = \"8jssbdarv1d5za8p4emk8gyw8nee2eq3.c.zdc.rest\" base64\n        $code0 = \"with urllib.request.urlopen(URL) as response:\" ascii\n        $api0 = \"urlopen(\" ascii\n        $api1 = \"cmdclass\" ascii\n    condition:\n        filesize < 2MB and ((any of ($ioc*) or any of ($code*)) and 1 of ($api*))\n}\n",
+  "yara_test": {
+    "tpr": 0.0,
+    "fpr": 0.0
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 3,
+    "tool_calls": 4,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 7065,
+    "seconds": 77.87,
+    "ram_peak_mb": 396.5,
+    "ram_agent_peak_mb": 86.4,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "attack_added": 1,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "early_decision": "triage high + rule Semgrep ERROR cmp198-setup-network (other)",
+    "verify_targets": 1,
+    "verify": "scanner",
+    "model_verdict": "malicious",
+    "floor_reasons": [
+      "rule_manh"
+    ],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "evidence_items": 9,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 1,
+      "levels": [
+        1
+      ],
+      "level": 1,
+      "tune": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "tpr_other": 0.0,
+      "other_total": 8,
+      "family_filter": "downloader_dropper",
+      "meets_target": false,
+      "ioc_only": {
+        "tpr": 0.0,
+        "fpr": 0.0,
+        "tpr_other": 0.0
+      },
+      "ms": 167
+    },
+    "package_subdir": "tmp/tmptm9aj_ar/neverinstallme/neverinstallme-0.1.7"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_052925_007743_2026-04-15-neverinstallme-v0.1.7.jsonl"
+}

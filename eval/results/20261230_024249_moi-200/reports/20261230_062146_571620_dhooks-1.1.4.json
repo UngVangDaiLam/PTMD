@@ -1,0 +1,86 @@
+{
+  "package": {
+    "name": "dhooks",
+    "version": "1.1.4",
+    "sha256": "5e3f599c06e09a7e185a1368d8ce665ad7682e689f01e510682b379d2f8a9d2b",
+    "files_count": 14
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Gửi thông tin về webhook đến Discord API.",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "dhooks/client.py",
+        "line": 32,
+        "snippet": "https://discord.com/api/webhooks/webhooks/{id}/{token}"
+      },
+      "evidence_ids": [
+        "E1",
+        "E8",
+        "E9"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 7,
+    "tool_calls": 5,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 16502,
+    "seconds": 132.25,
+    "ram_peak_mb": 420.8,
+    "ram_agent_peak_mb": 103.9,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 1,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 1,
+    "triage_blocked": 0,
+    "verify_targets": 2,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "check": {
+      "data": "Không gửi dữ liệu cụ thể",
+      "destination": "https://discord.com/api/webhooks/{id}/{token}",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 12,
+    "package_subdir": "dhooks-1.1.4"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_062146_571620_dhooks-1.1.4.jsonl"
+}

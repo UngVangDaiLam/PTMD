@@ -1,0 +1,106 @@
+{
+  "package": {
+    "name": "distro",
+    "version": "1.9.0",
+    "sha256": "2fa77c6fd8940f116ee1d6b94a2f90b13b5ea8d019b98bc8bafdcabcdd9bdbed",
+    "files_count": 186
+  },
+  "verdict": {
+    "label": "suspicious",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "stealer",
+    "confidence": "medium",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Detects filesystem read capabilities",
+      "evidence": {
+        "tool": "guarddog_scan",
+        "file": "src/distro/distro.py",
+        "line": 1326,
+        "snippet": "return self._parse_distro_release_content(fp.readline())"
+      },
+      "evidence_ids": [
+        "E7",
+        "E8"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "http://www.freedesktop.org/software/systemd/man/os-release.html",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "src/distro/distro.py",
+        "line": 442
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "domain",
+      "value": "www.freedesktop.org",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "src/distro/distro.py",
+        "line": 442
+      },
+      "added_by": "agent"
+    }
+  ],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 8,
+    "tool_calls": 4,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 1,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 20970,
+    "seconds": 162.16,
+    "ram_peak_mb": 437.1,
+    "ram_agent_peak_mb": 101.5,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 2,
+    "verify": "before_final",
+    "verdict_before_check": "malicious",
+    "check": {
+      "data": "",
+      "destination": "",
+      "fits_purpose": "False"
+    },
+    "model_verdict": "suspicious",
+    "floor_reasons": [],
+    "evidence_items": 10,
+    "package_subdir": "distro-1.9.0"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_062836_237011_distro-1.9.0.jsonl"
+}

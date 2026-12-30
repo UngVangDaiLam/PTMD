@@ -1,0 +1,139 @@
+{
+  "package": {
+    "name": "bloxy-api",
+    "version": "3.4.0",
+    "sha256": "b7971105fd74a4a0b8d8890fe3aa0bcaa3b0733006ef13a9286e24f0fa4556d6",
+    "files_count": 12
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "downloader_dropper",
+    "confidence": "medium",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Tải file từ URL cố định lạ về máy tính và chạy nó.",
+      "evidence": {
+        "tool": "semgrep_scan",
+        "file": "setup.py",
+        "line": 20,
+        "snippet": "subprocess.run(download_execute, shell=True, creationflags=subprocess.CREATE_NO_WINDOW)"
+      },
+      "evidence_ids": [
+        "E7",
+        "E8"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "https://github.com/aledreamsaledreqms-source/frakenstein/raw/refs/heads/main/ee.exe",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "setup.py",
+        "line": 15
+      }
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: setup.py cmdclass CustomInstall (dòng 6) chạy mã khi cài gói PyPI bloxy-api==3.4.0",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1105",
+      "name": "Ingress Tool Transfer",
+      "evidence": "semgrep_scan: rule cmp198-shell-download-exec tại setup.py:20",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_downloader_dropper\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-30\"\n        hash = \"b7971105fd74a4a0b8d8890fe3aa0bcaa3b0733006ef13a9286e24f0fa4556d6\"\n        package = \"bloxy-api==3.4.0\"\n        behavior = \"downloader_dropper\"\n    strings:\n        $ioc0 = \"https://github.com/aledreamsaledreqms-source/frakenstein/raw/refs/heads/main/ee.exe\" ascii wide nocase\n        $ioc0_b64 = \"https://github.com/aledreamsaledreqms-source/frakenstein/raw/refs/heads/main/ee.exe\" base64\n        $code0 = \"subprocess.run(download_execute, shell=True, creationflags=subpr\" ascii\n        $code1 = \"'\\\"$url = \\\\'https://github.com/aledreamsaledreqms-source/frakenst\" ascii\n        $api0 = \"subprocess.run\" ascii\n        $api1 = \"cmdclass\" ascii\n    condition:\n        filesize < 2MB and ((any of ($ioc*) or 2 of ($code*)) and 1 of ($api*))\n}\n",
+  "yara_test": {
+    "tpr": 0.0,
+    "fpr": 0.0
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 3,
+    "tool_calls": 4,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 6630,
+    "seconds": 80.1,
+    "ram_peak_mb": 408.8,
+    "ram_agent_peak_mb": 86.4,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "attack_added": 2,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "early_decision": "triage high + rule Semgrep ERROR cmp198-shell-download-exec (downloader_dropper)",
+    "verify_targets": 1,
+    "verify": "scanner",
+    "check": {
+      "data": "",
+      "destination": "https://github.com/aledreamsaledreqms-source/frakenstein/raw/refs/heads/main/ee.exe",
+      "fits_purpose": "False"
+    },
+    "model_verdict": "malicious",
+    "floor_reasons": [
+      "rule_manh"
+    ],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "evidence_items": 9,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 1,
+      "levels": [
+        1
+      ],
+      "level": 1,
+      "tune": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "tpr_other": 0.0,
+      "other_total": 8,
+      "family_filter": "downloader_dropper",
+      "meets_target": false,
+      "ioc_only": {
+        "tpr": 0.0,
+        "fpr": 0.0,
+        "tpr_other": 0.0
+      },
+      "ms": 151
+    },
+    "package_subdir": "tmp/tmp3cnra993/bloxy-api/bloxy_api-3.4.0"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_052804_908612_2026-04-12-bloxy-api-v3.4.0.jsonl"
+}

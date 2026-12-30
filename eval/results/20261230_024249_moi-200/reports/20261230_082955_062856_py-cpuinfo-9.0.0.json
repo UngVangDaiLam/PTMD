@@ -1,0 +1,97 @@
+{
+  "package": {
+    "name": "py-cpuinfo",
+    "version": "9.0.0",
+    "sha256": "3cdbbf3fac90dc6f118bfd64384f309edeadd902d7c8fb17f02ffa1fc3f49690",
+    "files_count": 61
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Hàm `compile` sử dụng API cấp thấp để cấp phát bộ nhớ và thay đổi quyền truy cập, nhưng mục đích là thực hiện CPUID instruction.",
+      "evidence": {
+        "tool": "read_file",
+        "file": "cpuinfo/cpuinfo.py",
+        "line": 919,
+        "snippet": "def compile(self):"
+      },
+      "evidence_ids": [
+        "E17"
+      ]
+    },
+    {
+      "description": "Gọi hàm `platform.system()` để thu thập thông tin hệ thống như tên hệ điều hành.",
+      "evidence": {
+        "tool": "read_file",
+        "file": "cpuinfo/cpuinfo.py",
+        "line": 146,
+        "snippet": "self._output.write('\\n')"
+      },
+      "evidence_ids": [
+        "E18",
+        "E19"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 11,
+    "tool_calls": 8,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 2,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 42039,
+    "seconds": 343.03,
+    "ram_peak_mb": 443.1,
+    "ram_agent_peak_mb": 98.8,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 1,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 1,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "check": {
+      "data": "",
+      "destination": "",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 19,
+    "package_subdir": "py-cpuinfo-9.0.0"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_082955_062856_py-cpuinfo-9.0.0.jsonl"
+}

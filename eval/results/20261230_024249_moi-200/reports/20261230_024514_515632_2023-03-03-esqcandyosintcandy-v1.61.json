@@ -1,0 +1,121 @@
+{
+  "package": {
+    "name": "esqcandyosintcandy",
+    "version": "1.61",
+    "sha256": "b41b777bc8345686be264f75121f951c70a2f93348ae990d7d7b1c2051f8fa7d",
+    "files_count": 11
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "downloader_dropper",
+    "confidence": "medium",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Tải mã PowerShell encoded và chạy ẩn",
+      "evidence": {
+        "tool": "guarddog_scan",
+        "file": "setup.py",
+        "line": 9,
+        "snippet": "subprocess.Popen('powershell -WindowStyle Hidden -EncodedCommand SQBuAHYAbwBrAGUALQBXAGUAYgBSAGUAcQB1AGUAcwB0ACAALQBVAHIAaQAgACIAaAB0AHQAcABzADoALwAvA…"
+      },
+      "evidence_ids": [
+        "E4",
+        "E5"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: gói PyPI esqcandyosintcandy==1.61 phát tán mã độc qua kho gói",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1105",
+      "name": "Ingress Tool Transfer",
+      "evidence": "guarddog_scan: rule threat-process-download-exec tại setup.py:9",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_downloader_dropper\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-30\"\n        hash = \"b41b777bc8345686be264f75121f951c70a2f93348ae990d7d7b1c2051f8fa7d\"\n        package = \"esqcandyosintcandy==1.61\"\n        behavior = \"downloader_dropper\"\n    strings:\n        $code0 = \"subprocess.Popen('powershell -WindowStyle Hidden -EncodedCommand\" ascii\n        $api0 = \"subprocess.Popen\" ascii\n    condition:\n        filesize < 2MB and ((any of ($code*)) and 1 of ($api*))\n}\n",
+  "yara_test": {
+    "tpr": 0.0,
+    "fpr": 0.0
+  },
+  "unknowns": [
+    "[không có bằng chứng từ tool] iocs: E9"
+  ],
+  "stats": {
+    "steps": 5,
+    "tool_calls": 5,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 1,
+    "tokens": 12528,
+    "seconds": 94.2,
+    "ram_peak_mb": 411.2,
+    "ram_agent_peak_mb": 83.2,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "attack_added": 2,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 1,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 1,
+    "triage_blocked": 0,
+    "early_decision": "triage high + rule GuardDog threat-process-powershell-encoded",
+    "verify_targets": 1,
+    "verify": "scanner",
+    "model_verdict": "malicious",
+    "floor_reasons": [
+      "rule_manh"
+    ],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "evidence_items": 8,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 1,
+      "levels": [
+        0
+      ],
+      "level": 0,
+      "tune": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "tpr_other": 0.0,
+      "other_total": 8,
+      "family_filter": "downloader_dropper",
+      "meets_target": false,
+      "ms": 117
+    },
+    "package_subdir": "2023-03-03-esqcandyosintcandy-v1.61/esqcandyosintcandy-1.61"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_024514_515632_2023-03-03-esqcandyosintcandy-v1.61.jsonl"
+}

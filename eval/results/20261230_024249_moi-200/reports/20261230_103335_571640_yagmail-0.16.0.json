@@ -1,0 +1,76 @@
+{
+  "package": {
+    "name": "yagmail",
+    "version": "0.16.0",
+    "sha256": "c8c5d38124fa33c6ea00e7a46202180e08a93881f35d782503f08c9de657a84a",
+    "files_count": 28
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Gói yagmail có hành vi đọc file địa phương trong test_dkim.py, nhưng không có bằng chứng cho thấy nó được sử dụng để thực hiện hoạt động độc hại.",
+      "evidence": {
+        "tool": "read_file",
+        "file": "tests/test_dkim.py",
+        "line": 10,
+        "snippet": "dns_data_file = Path(__file__).parent / \"domainkey-dns.txt\""
+      },
+      "evidence_ids": [
+        "E10"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 6,
+    "tool_calls": 5,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 13871,
+    "seconds": 101.22,
+    "ram_peak_mb": 409.9,
+    "ram_agent_peak_mb": 95.9,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 1,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "medium",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 10,
+    "package_subdir": "yagmail-0.16.0"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_103335_571640_yagmail-0.16.0.jsonl"
+}

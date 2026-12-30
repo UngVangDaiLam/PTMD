@@ -1,0 +1,86 @@
+{
+  "package": {
+    "name": "httpie",
+    "version": "3.2.4",
+    "sha256": "302ad436c3dc14fd0d1b19d4572ef8d62b146bcd94b505f3c2521f701e2e7a2a",
+    "files_count": 243
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Chạy lệnh hệ thống từ subprocess.check_output và Popen",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "httpie/internal/daemons.py",
+        "line": 14,
+        "snippet": "from subprocess import Popen, DEVNULL"
+      },
+      "evidence_ids": [
+        "E2",
+        "E3",
+        "E4"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 9,
+    "tool_calls": 7,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 1,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 35538,
+    "seconds": 295.46,
+    "ram_peak_mb": 442.3,
+    "ram_agent_peak_mb": 97.4,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "check": {
+      "data": "",
+      "destination": "",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 32,
+    "package_subdir": "httpie-3.2.4"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_070515_069950_httpie-3.2.4.jsonl"
+}

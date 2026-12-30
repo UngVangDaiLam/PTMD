@@ -1,0 +1,229 @@
+{
+  "package": {
+    "name": "nuest",
+    "version": "99.7",
+    "sha256": "7739fce8be4bc4c76fdf067d9d06fae82b2e647c1bdcc5f26caaf0e31bde73e4",
+    "files_count": 10
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "byted_dast",
+    "behavior_type": "dependency_confusion_beacon",
+    "confidence": "medium",
+    "sources": [
+      "giống mẫu 2024-11-05-nurst-v99.7",
+      "giống mẫu 2024-11-05-nerst-v99.7"
+    ]
+  },
+  "behaviors": [
+    {
+      "description": "Gửi thông tin máy (hostname, user) qua mạng.",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "main.py",
+        "line": 9,
+        "snippet": "hostname = platform.node()"
+      },
+      "evidence_ids": [
+        "E2",
+        "E3"
+      ]
+    },
+    {
+      "description": "Thông tin máy (hostname, user, IP) chảy vào lời gọi mạng - dấu hiệu beacon dependency confusion",
+      "evidence": {
+        "tool": "semgrep_scan",
+        "file": "main.py",
+        "line": 28,
+        "snippet": "with urllib.request.urlopen(full_url) as response:"
+      },
+      "evidence_ids": [
+        "E7"
+      ]
+    },
+    {
+      "description": "Detects system info collection combined with network exfiltration (hostname/user in HTTP requests)",
+      "evidence": {
+        "tool": "guarddog_scan",
+        "file": "main.py",
+        "line": 9,
+        "snippet": "hostname = platform.node()"
+      },
+      "evidence_ids": [
+        "E9"
+      ]
+    },
+    {
+      "description": "Detects system info collection combined with network exfiltration (hostname/user in HTTP requests)",
+      "evidence": {
+        "tool": "guarddog_scan",
+        "file": "main.py",
+        "line": 10,
+        "snippet": "username = getpass.getuser()"
+      },
+      "evidence_ids": [
+        "E10"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "http://dnipqouebm-psl.cn.oast-cn.byted-dast.com001",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "main.py",
+        "line": 14
+      }
+    },
+    {
+      "type": "url",
+      "value": "http://oqvignkp58-psl.i18n.oast-row.byted-dast.com/realtime_p/pypi/001",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "main.py",
+        "line": 15
+      }
+    },
+    {
+      "type": "domain",
+      "value": "oqvignkp58-psl.i18n.oast-row.byted-dast.com",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "main.py",
+        "line": 15
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "url",
+      "value": "http://sbfwstspuutiarcjzptf0rueg2x53eh2c.oast.fun",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "main.py",
+        "line": 16
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "domain",
+      "value": "sbfwstspuutiarcjzptf0rueg2x53eh2c.oast.fun",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "main.py",
+        "line": 16
+      },
+      "added_by": "agent"
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: setup.py cmdclass CrazyInstallStrat (dòng 5) chạy mã khi cài gói PyPI nuest==99.7",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1082",
+      "name": "System Information Discovery",
+      "evidence": "semgrep_scan: rule cmp198-host-info-exfil tại main.py:28",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1041",
+      "name": "Exfiltration Over C2 Channel",
+      "evidence": "semgrep_scan: rule cmp198-host-info-exfil tại main.py:28",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_byted_dast\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-30\"\n        hash = \"7739fce8be4bc4c76fdf067d9d06fae82b2e647c1bdcc5f26caaf0e31bde73e4\"\n        package = \"nuest==99.7\"\n        behavior = \"dependency_confusion_beacon\"\n    strings:\n        $ioc0 = \"http://dnipqouebm-psl.cn.oast-cn.byted-dast.com001\" ascii wide nocase\n        $ioc0_b64 = \"http://dnipqouebm-psl.cn.oast-cn.byted-dast.com001\" base64\n        $ioc1 = \"http://oqvignkp58-psl.i18n.oast-row.byted-dast.com/realtime_p/pypi/001\" ascii wide nocase\n        $ioc1_b64 = \"http://oqvignkp58-psl.i18n.oast-row.byted-dast.com/realtime_p/pypi/001\" base64\n        $ioc2 = \"oqvignkp58-psl.i18n.oast-row.byted-dast.com\" ascii wide nocase\n        $ioc2_b64 = \"oqvignkp58-psl.i18n.oast-row.byted-dast.com\" base64\n        $ioc3 = \"http://sbfwstspuutiarcjzptf0rueg2x53eh2c.oast.fun\" ascii wide nocase\n        $ioc3_b64 = \"http://sbfwstspuutiarcjzptf0rueg2x53eh2c.oast.fun\" base64\n        $code0 = \"hostname = platform.node()\" ascii\n        $code1 = \"with urllib.request.urlopen(full_url) as response:\" ascii\n        $code2 = \"username = getpass.getuser()\" ascii\n        $api0 = \"urlopen(\" ascii\n        $api1 = \"getpass.getuser\" ascii\n        $api2 = \"platform.node\" ascii\n        $api3 = \"cmdclass\" ascii\n    condition:\n        filesize < 2MB and ((any of ($ioc*) or 2 of ($code*)) and 1 of ($api*))\n}\n",
+  "yara_test": {
+    "tpr": 1.0,
+    "fpr": 0.0
+  },
+  "unknowns": [
+    "code nâng suspicious lên malicious vì có bằng chứng mạnh: triage high + rule GuardDog threat-network-exfil-sysinfo",
+    "[IOC không hợp lệ: không phải tên miền] domain: dnipqouebm-psl.cn.oast-cn.byted-dast.com001"
+  ],
+  "stats": {
+    "steps": 6,
+    "tool_calls": 5,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 1,
+    "tokens": 13909,
+    "seconds": 139.86,
+    "ram_peak_mb": 417.9,
+    "ram_agent_peak_mb": 87.3,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "iocs_invalid": 1,
+    "attack_added": 3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 1,
+    "triage_blocked": 0,
+    "verify_targets": 2,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "check": {
+      "data": "Thông tin máy (hostname, username)",
+      "destination": "Các địa chỉ URL cố định và lạ",
+      "fits_purpose": "False"
+    },
+    "model_verdict": "suspicious",
+    "early_decision": "triage high + rule GuardDog threat-network-exfil-sysinfo",
+    "floor_reasons": [
+      "rule_manh"
+    ],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "verdict_promoted": true,
+    "evidence_items": 18,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 1,
+      "levels": [
+        1
+      ],
+      "level": 1,
+      "tune": {
+        "tpr": 1.0,
+        "fpr": 0.0
+      },
+      "tpr": 1.0,
+      "fpr": 0.0,
+      "tpr_other": 1.0,
+      "other_total": 3,
+      "family_filter": "byted_dast",
+      "meets_target": true,
+      "ioc_only": {
+        "tpr": 1.0,
+        "fpr": 0.0,
+        "tpr_other": 1.0
+      },
+      "ms": 226
+    },
+    "package_subdir": "tmp/tmpcbbdnur1/nuest/nuest-99.7"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_035035_269408_2024-11-05-nuest-v99.7.jsonl"
+}

@@ -1,0 +1,85 @@
+{
+  "package": {
+    "name": "python-crontab",
+    "version": "3.4.0",
+    "sha256": "d2b5ad91f7a641d774661b7f3ba52258fd68273862c88713f4cc092ba614e707",
+    "files_count": 54
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "xử lý docstring trong test",
+      "evidence": {
+        "tool": "read_file",
+        "file": "crontabs.py",
+        "line": 4,
+        "snippet": "# This library is free software; you can redistribute it and/or"
+      },
+      "evidence_ids": [
+        "E12",
+        "E13"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 8,
+    "tool_calls": 5,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 22641,
+    "seconds": 182.12,
+    "ram_peak_mb": 443.1,
+    "ram_agent_peak_mb": 102.9,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 2,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "check": {
+      "data": "",
+      "destination": "",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 13,
+    "package_subdir": "python_crontab-3.4.0"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_091528_948267_python_crontab-3.4.0.jsonl"
+}

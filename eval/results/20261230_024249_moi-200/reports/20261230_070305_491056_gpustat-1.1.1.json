@@ -1,0 +1,91 @@
+{
+  "package": {
+    "name": "gpustat",
+    "version": "1.1.1",
+    "sha256": "c18d3ed5518fc16300c42d694debc70aebb3be55cae91f1db64d63b5fa8af9d8",
+    "files_count": 32
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Gói thực hiện các lệnh hệ thống như 'git status --short' để đảm bảo repository sạch trước khi xây dựng và phát hành.",
+      "evidence": {
+        "tool": "guarddog_scan",
+        "file": "setup.py",
+        "line": 64,
+        "snippet": "os.system(\"git status --short\")"
+      },
+      "evidence_ids": [
+        "E10"
+      ]
+    },
+    {
+      "description": "Đọc nội dung README.md từ file local.",
+      "evidence": {
+        "tool": "guarddog_scan",
+        "file": "setup.py",
+        "line": 13,
+        "snippet": "return f.read()"
+      },
+      "evidence_ids": [
+        "E9"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 6,
+    "tool_calls": 3,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 15368,
+    "seconds": 129.58,
+    "ram_peak_mb": 434.9,
+    "ram_agent_peak_mb": 97.4,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 2,
+    "verify": "before_final",
+    "verdict_before_check": "benign",
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 12,
+    "package_subdir": "gpustat-1.1.1"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_070305_491056_gpustat-1.1.1.jsonl"
+}

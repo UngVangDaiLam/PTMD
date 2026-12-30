@@ -1,0 +1,91 @@
+{
+  "package": {
+    "name": "credstash",
+    "version": "1.17.1",
+    "sha256": "6c04e8734ef556ab459018da142dd0b244093ef176b3be5583e582e9a797a120",
+    "files_count": 11
+  },
+  "verdict": {
+    "label": "suspicious",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Có khả năng đọc từ hệ thống tệp thông qua sys.stdin.read()",
+      "evidence": {
+        "tool": "guarddog_scan",
+        "file": "credstash.py",
+        "line": 194,
+        "snippet": "return sys.stdin.read()"
+      },
+      "evidence_ids": [
+        "E6"
+      ]
+    },
+    {
+      "description": "Giải mã chuỗi base64",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "credstash.py",
+        "line": 42,
+        "snippet": "from base64 import b64encode, b64decode"
+      },
+      "evidence_ids": [
+        "E1"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 8,
+    "tool_calls": 6,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 20814,
+    "seconds": 161.81,
+    "ram_peak_mb": 439.1,
+    "ram_agent_peak_mb": 104.0,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 1,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "medium",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 2,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "model_verdict": "suspicious",
+    "floor_reasons": [],
+    "evidence_items": 8,
+    "package_subdir": "credstash-1.17.1"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_061702_487239_credstash-1.17.1.jsonl"
+}

@@ -1,0 +1,82 @@
+{
+  "package": {
+    "name": "install-jdk",
+    "version": "1.1.0",
+    "sha256": "2bfd53caf660e4916df0215a5715519dcb9547fa2a5f07421fd97a8046851eaa",
+    "files_count": 13
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "tải xuống URL từ nguồn công khai",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "jdk/client/adoptium.py",
+        "line": 76,
+        "snippet": "PRODUCTION = \"https://api.adoptium.net\""
+      },
+      "evidence_ids": [
+        "E6",
+        "E7",
+        "E8",
+        "E9"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 7,
+    "tool_calls": 4,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 17890,
+    "seconds": 171.01,
+    "ram_peak_mb": 427.0,
+    "ram_agent_peak_mb": 97.4,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 15,
+    "package_subdir": "install_jdk-1.1.0"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_071419_101041_install_jdk-1.1.0.jsonl"
+}

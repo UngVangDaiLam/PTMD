@@ -1,0 +1,71 @@
+{
+  "package": {
+    "name": "aws-requests-auth",
+    "version": "0.4.3",
+    "sha256": "33593372018b960a31dbbe236f89421678b885c35f0b6a7abfae35bb77e069b2",
+    "files_count": 18
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 8,
+    "tool_calls": 6,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 1,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 28013,
+    "seconds": 209.66,
+    "ram_peak_mb": 422.4,
+    "ram_agent_peak_mb": 104.1,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 1,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "medium",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 1,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "check": {
+      "data": "",
+      "destination": "",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 15,
+    "package_subdir": "aws-requests-auth-0.4.3"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_060008_690917_aws-requests-auth-0.4.3.jsonl"
+}

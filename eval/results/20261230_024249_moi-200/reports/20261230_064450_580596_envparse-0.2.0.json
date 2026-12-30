@@ -1,0 +1,63 @@
+{
+  "package": {
+    "name": "envparse",
+    "version": "0.2.0",
+    "sha256": "4f3b9a27bb55d27f124eb4adf006fec05e4588891c9a054a183a112645056eb7",
+    "files_count": 13
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 7,
+    "tool_calls": 7,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 14885,
+    "seconds": 88.23,
+    "ram_peak_mb": 411.8,
+    "ram_agent_peak_mb": 97.7,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 1,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "medium",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 5,
+    "package_subdir": "envparse-0.2.0"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_064450_580596_envparse-0.2.0.jsonl"
+}

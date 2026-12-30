@@ -1,0 +1,88 @@
+{
+  "package": {
+    "name": "pooch",
+    "version": "1.9.0",
+    "sha256": "de46729579b9857ffd3e741987a2f6d5e0e03219892c167c6578c0091fb511ed",
+    "files_count": 50
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Thu thập thông tin máy qua biến môi trường",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "pooch/core.py",
+        "line": 409,
+        "snippet": ">>> os.environ[\"MYPROJECT_DATA_DIR\"] = os.path.join(\"myproject\", \"env\")"
+      },
+      "evidence_ids": [
+        "E1",
+        "E3",
+        "E6"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [
+    "mô hình kết luận benign dù có dấu hiệu mạnh, cần người xem lại: cmp198-download-exec ERROR pooch/downloaders.py:252"
+  ],
+  "stats": {
+    "steps": 6,
+    "tool_calls": 4,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 1,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 18616,
+    "seconds": 182.99,
+    "ram_peak_mb": 429.6,
+    "ram_agent_peak_mb": 91.4,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "malicious",
+    "check": {
+      "data": "",
+      "destination": "",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 25,
+    "package_subdir": "pooch-1.9.0"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_080953_779866_pooch-1.9.0.jsonl"
+}

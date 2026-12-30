@@ -1,0 +1,84 @@
+{
+  "package": {
+    "name": "mysqlclient",
+    "version": "2.3.2",
+    "sha256": "d8921cc2e8aa0e7f7c1c0b69b17e3a6f370dae235c7e7716938959dac84de4eb",
+    "files_count": 45
+  },
+  "verdict": {
+    "label": "suspicious",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Hành vi chạy lệnh hệ thống có thể được sử dụng để thực thi mã độc hại.",
+      "evidence": {
+        "tool": "guarddog_scan",
+        "file": "setup.py",
+        "line": 22,
+        "snippet": "subprocess.check_call(cmd, shell=True)"
+      },
+      "evidence_ids": [
+        "E9"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 6,
+    "tool_calls": 3,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 15013,
+    "seconds": 133.93,
+    "ram_peak_mb": 420.2,
+    "ram_agent_peak_mb": 100.8,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 2,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "check": {
+      "data": "",
+      "destination": "",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "suspicious",
+    "floor_reasons": [],
+    "evidence_items": 11,
+    "package_subdir": "mysqlclient-2.3.2"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_074313_338041_mysqlclient-2.3.2.jsonl"
+}

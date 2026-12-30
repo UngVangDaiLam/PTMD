@@ -1,0 +1,84 @@
+{
+  "package": {
+    "name": "pystlete",
+    "version": "2.9",
+    "sha256": "feede09532d3bbc847f7b4ba1f6df85572052a1523cbe635397675929cc74b29",
+    "files_count": 14
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Lời gọi exec có thể hợp lý cho cấu hình hoặc khởi tạo.",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "setup.py",
+        "line": 0,
+        "snippet": ""
+      },
+      "evidence_ids": [
+        "E1"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 7,
+    "tool_calls": 4,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 15844,
+    "seconds": 127.1,
+    "ram_peak_mb": 408.1,
+    "ram_agent_peak_mb": 83.5,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 1,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "check": {
+      "data": "",
+      "destination": "",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 5,
+    "package_subdir": "2024-07-09-pystlete-v2.9/pystlete-2.9"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_031746_452360_2024-07-09-pystlete-v2.9.jsonl"
+}

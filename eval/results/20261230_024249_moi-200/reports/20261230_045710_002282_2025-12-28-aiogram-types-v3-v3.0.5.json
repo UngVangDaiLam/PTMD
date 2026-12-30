@@ -1,0 +1,143 @@
+{
+  "package": {
+    "name": "aiogram-types-v3",
+    "version": "3.0.5",
+    "sha256": "d816c9e1f36d80b867fb4e2c496055d1e8c30cfc6f50a80f7e6acdaf9ad7b6d4",
+    "files_count": 10
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "aiogram_revshell",
+    "behavior_type": "reverse_shell",
+    "confidence": "medium",
+    "sources": [
+      "giống mẫu 2025-12-28-aiogram-types-v3-v3.0.1",
+      "giống mẫu 2025-12-28-aiogram-types-v3-v3.0.2"
+    ]
+  },
+  "behaviors": [
+    {
+      "description": "Tạo reverse shell thông qua kết nối socket và chạy /bin/sh -i",
+      "evidence": {
+        "tool": "read_file",
+        "file": "aiogram_sever_patch/__init__.py",
+        "line": 3,
+        "snippet": "def connect():"
+      },
+      "evidence_ids": [
+        "E12",
+        "E13"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "ip",
+      "value": "147.45.124.42",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "aiogram_sever_patch/__init__.py",
+        "line": 6
+      }
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: setup.py cmdclass CustomInstall (dòng 97) chạy mã khi cài gói PyPI aiogram-types-v3==3.0.5",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1059.004",
+      "name": "Command and Scripting Interpreter: Unix Shell",
+      "evidence": "semgrep_scan: rule cmp198-reverse-shell tại aiogram_sever_patch/__init__.py:8",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1095",
+      "name": "Non-Application Layer Protocol",
+      "evidence": "semgrep_scan: rule cmp198-reverse-shell tại aiogram_sever_patch/__init__.py:8",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_aiogram_revshell\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-30\"\n        hash = \"d816c9e1f36d80b867fb4e2c496055d1e8c30cfc6f50a80f7e6acdaf9ad7b6d4\"\n        package = \"aiogram-types-v3==3.0.5\"\n        behavior = \"reverse_shell\"\n    strings:\n        $ioc0 = \"147.45.124.42\" ascii wide nocase\n        $ioc0_b64 = \"147.45.124.42\" base64\n        $code0 = \"subprocess.call([\\\"/bin/bash\\\",\\\"-i\\\"])\" ascii\n        $code1 = \"subprocess.call([\\\"/bin/sh\\\", \\\"-i\\\"])\" ascii\n        $code2 = \"s=socket.socket()\" ascii\n        $code3 = \"s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)\" ascii\n        $api0 = \"base64.b64decode\" ascii\n        $api1 = \"b64decode(\" ascii\n        $api2 = \"socket.socket(\" ascii\n        $api3 = \"cmdclass\" ascii\n    condition:\n        filesize < 2MB and ((any of ($ioc*) or 2 of ($code*)) and 1 of ($api*))\n}\n",
+  "yara_test": {
+    "tpr": 1.0,
+    "fpr": 0.0
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 3,
+    "tool_calls": 4,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 8409,
+    "seconds": 89.38,
+    "ram_peak_mb": 403.7,
+    "ram_agent_peak_mb": 89.5,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "attack_added": 3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "early_decision": "triage high + rule Semgrep ERROR cmp198-reverse-shell (reverse_shell)",
+    "verify_targets": 3,
+    "verify": "scanner",
+    "model_verdict": "malicious",
+    "floor_reasons": [
+      "rule_manh"
+    ],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "evidence_items": 18,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 1,
+      "levels": [
+        1
+      ],
+      "level": 1,
+      "tune": {
+        "tpr": 1.0,
+        "fpr": 0.0
+      },
+      "tpr": 1.0,
+      "fpr": 0.0,
+      "tpr_other": null,
+      "other_total": 0,
+      "family_filter": "aiogram_revshell",
+      "meets_target": true,
+      "ioc_only": {
+        "tpr": 1.0,
+        "fpr": 0.0,
+        "tpr_other": null
+      },
+      "ms": 142
+    },
+    "package_subdir": "tmp/tmpcvxh3ezq/aiogram-types-v3/aiogram_types_v3-3.0.5"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_045710_002282_2025-12-28-aiogram-types-v3-v3.0.5.jsonl"
+}

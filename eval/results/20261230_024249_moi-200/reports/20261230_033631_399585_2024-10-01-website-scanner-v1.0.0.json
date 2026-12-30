@@ -1,0 +1,181 @@
+{
+  "package": {
+    "name": "website-scanner",
+    "version": "1.0.0",
+    "sha256": "556fd0102a28ddcf9d0d635dd31c0dffbff100d786e73b9e6190e2585a7f09ad",
+    "files_count": 13
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Có lời gọi subprocess để chạy lệnh hệ thống và kết nối mạng với URL từ người dùng.",
+      "evidence": {
+        "tool": "read_file",
+        "file": "website_scanner/scanner.py",
+        "line": 45,
+        "snippet": "async def scan_website(url):"
+      },
+      "evidence_ids": [
+        "E14",
+        "E13"
+      ]
+    },
+    {
+      "description": "giải mã reverse+base64+zlib x50 lớp",
+      "evidence": {
+        "tool": "decode_string",
+        "file": "setup.py",
+        "line": 1,
+        "snippet": "import subprocess import platform import os import datetime import time def idm(command): try: output = subprocess.check_output(command, stderr=subpro…"
+      },
+      "evidence_ids": [
+        "E8"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "webhook",
+      "value": "https://api.telegram.org/botDA_CHE_TOKEN_TELEGRAM_5",
+      "evidence": {
+        "tool": "decode_string",
+        "file": "",
+        "line": 0
+      }
+    },
+    {
+      "type": "url",
+      "value": "https://api.ipgeolocation.io/ipgeo?apiKey={geoLocApiKey",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "website_scanner/scanner.py",
+        "line": 75
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "domain",
+      "value": "api.ipgeolocation.io",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "website_scanner/scanner.py",
+        "line": 75
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "token",
+      "value": "DA_CHE_TOKEN_TELEGRAM_5",
+      "evidence": {
+        "tool": "decode_string",
+        "file": "",
+        "line": 0
+      },
+      "added_by": "agent"
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: gói PyPI website-scanner==1.0.0 phát tán mã độc qua kho gói",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1027",
+      "name": "Obfuscated Files or Information",
+      "evidence": "decode_string: giải reverse+base64+zlib ra IOC https://api.ipify.org?format=json",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_generic\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-30\"\n        hash = \"556fd0102a28ddcf9d0d635dd31c0dffbff100d786e73b9e6190e2585a7f09ad\"\n        package = \"website-scanner==1.0.0\"\n        behavior = \"\"\n    strings:\n        $ioc0 = \"https://api.telegram.org/botDA_CHE_TOKEN_TELEGRAM_5\" ascii wide nocase\n        $ioc0_b64 = \"https://api.telegram.org/botDA_CHE_TOKEN_TELEGRAM_5\" base64\n        $ioc1 = \"https://api.ipgeolocation.io/ipgeo?apiKey={geoLocApiKey\" ascii wide nocase\n        $ioc1_b64 = \"https://api.ipgeolocation.io/ipgeo?apiKey={geoLocApiKey\" base64\n        $ioc2 = \"api.ipgeolocation.io\" ascii wide nocase\n        $ioc2_b64 = \"api.ipgeolocation.io\" base64\n        $ioc3 = \"DA_CHE_TOKEN_TELEGRAM_5\" ascii wide nocase\n        $code0 = \"async def scan_website(url):\" ascii\n        $code1 = \"url='https://website-scanner.vercel.app',\" ascii\n        $code2 = \"result = await asyncio.create_subprocess_exec(\" ascii\n        $code3 = \"async with aiohttp.ClientSession() as session:\" ascii\n        $api0 = \"b64decode(\" ascii\n        $api1 = \"exec(\" ascii\n        $api2 = \"__import__(\" ascii\n    condition:\n        filesize < 2MB and ((any of ($ioc*) or 2 of ($code*)) and 1 of ($api*))\n}\n",
+  "yara_test": {
+    "tpr": 0.0,
+    "fpr": 0.0
+  },
+  "unknowns": [
+    "code nâng suspicious lên malicious vì có bằng chứng mạnh: gói giải mã chuỗi ẩn rồi chạy ở setup.py:1"
+  ],
+  "stats": {
+    "steps": 7,
+    "tool_calls": 6,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 1,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 20803,
+    "seconds": 218.65,
+    "ram_peak_mb": 399.6,
+    "ram_agent_peak_mb": 85.4,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "attack_added": 2,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "auto_decoded": 1,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "model_verdict": "suspicious",
+    "floor_reasons": [
+      "ma_giau"
+    ],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "verdict_promoted": true,
+    "evidence_items": 17,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 2,
+      "levels": [
+        1,
+        2
+      ],
+      "level": 1,
+      "tune": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "tpr_other": 0.0,
+      "other_total": 25,
+      "family_filter": null,
+      "meets_target": false,
+      "ioc_only": {
+        "tpr": 0.0,
+        "fpr": 0.0,
+        "tpr_other": 0.0
+      },
+      "ms": 423
+    },
+    "package_subdir": "tmp/tmpsmgq3b_6/website-scanner/website_scanner-1.0.0"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_033631_399585_2024-10-01-website-scanner-v1.0.0.jsonl"
+}

@@ -21,6 +21,7 @@ from urllib.parse import urlparse
 
 from agent.triage import STRONG_GUARDDOG, _osv_malicious
 from agent.verify import as_bool
+from tools.common import is_payload_url
 
 MAX_TEXT = 150                  # độ dài đoạn mã / mô tả trong một dòng bằng chứng
 MAX_PER_TOOL = 10
@@ -32,6 +33,7 @@ VT_STRONG = 3                   # từ chừng này engine VT báo độc mới 
 BEHAVIOR_TYPES = ("stealer", "downloader_dropper", "reverse_shell", "cryptominer",
                   "dependency_confusion_beacon", "other")
 _ID_RE = re.compile(r"\bE\d+\b")
+_IP_RE = re.compile(r"(?:\d{1,3}\.){3}\d{1,3}")
 _CJK_RE = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]")
 
 
@@ -56,6 +58,41 @@ def _host(v: str) -> str:
         return (urlparse(v if "://" in v else "//" + v).hostname or "").lower()
     except ValueError:
         return ""
+
+
+# Dịch vụ công khai mà cả gói sạch lẫn mã độc đều dùng: tự nó không phải địa chỉ của kẻ tấn công nên không đưa vào IOC.
+_PUBLIC_HOSTS = ("ipify.org", "ip-api.com", "ipinfo.io", "ifconfig.me", "icanhazip.com", "ipapi.co", "ident.me",
+                 "geolocation-db.com", "checkip.amazonaws.com", "w3.org", "schemas.microsoft.com", "learn.microsoft.com",
+                 "docs.microsoft.com", "stackoverflow.com", "wikipedia.org", "example.com", "example.org", "example.net",
+                 "invalid", "example", "test", "localhost")
+# Trang lớn hay bị mã đánh cắp nhắm tới: địa chỉ trần của chúng là mục tiêu, không phải nơi nhận dữ liệu. Chỉ bỏ khi
+# đúng tên miền chính (drive.google.com, docs.google.com vẫn giữ vì có thể chứa file độc hoặc biểu mẫu nhận dữ liệu).
+_TARGET_SITES = {"coinbase.com", "binance.com", "paypal.com", "roblox.com", "netflix.com", "instagram.com", "tiktok.com",
+                 "twitter.com", "x.com", "facebook.com", "spotify.com", "amazon.com", "ebay.com", "steamcommunity.com",
+                 "google.com", "youtube.com", "microsoft.com", "discord.gg"}
+# Nhiều người dùng chung một tên miền: URL đầy đủ là IOC, tên miền trần thì không.
+_SHARED_HOSTS = {"github.com", "raw.githubusercontent.com", "gist.github.com", "gist.githubusercontent.com",
+                 "objects.githubusercontent.com", "gitlab.com", "bitbucket.org", "webhook.site", "discord.com",
+                 "discordapp.com", "canary.discord.com", "cdn.discordapp.com", "media.discordapp.net", "api.telegram.org",
+                 "pastebin.com", "hooks.slack.com", "transfer.sh", "drive.google.com", "docs.google.com", "dropbox.com",
+                 "www.dropbox.com", "files.pythonhosted.org", "pypi.org", "bit.ly", "tinyurl.com", "t.me"}
+
+
+def is_public_service(ioc_type: object, value: object) -> bool:
+    """Địa chỉ công khai, không chỉ ra kẻ tấn công. Webhook và link tải file không bao giờ bị bỏ."""
+    v = str(value or "")
+    if _is_channel(ioc_type, v) or ioc_type not in ("url", "domain"):
+        return False
+    host = _host(v)
+    if any(host == h or host.endswith("." + h) for h in _PUBLIC_HOSTS):
+        return True
+    if is_payload_url(v):
+        return False
+    if host.removeprefix("www.") in _TARGET_SITES:
+        return True
+    if host in ("discord.com", "discordapp.com", "canary.discord.com"):
+        return "/api/webhooks/" not in v
+    return host in ("cdn.discordapp.com", "media.discordapp.net") and "/attachments/" not in v
 
 
 def _is_channel(ioc_type: object, value: object) -> bool:
@@ -116,7 +153,7 @@ class Ledger:
         if key in self._seen:
             return self._seen[key]
         it = {"id": f"E{len(self.items) + 1}", "tool": tool, "kind": kind, "label": _one(label), "file": f, "line": n,
-              "text": _one(self.code_line(f, n) or text), "strong": strong, **extra}
+              "text": _one(text if kind == "decoded" else self.code_line(f, n) or text), "strong": strong, **extra}
         self.items.append(it)
         self._seen[key] = it
         return it
@@ -193,7 +230,11 @@ class Ledger:
         elif tool == "decode_string":
             if out.get("applied"):
                 res = out.get("result") if isinstance(out.get("result"), dict) else {}
-                got.append(self._add(tool, "decoded", "giải mã " + "+".join(map(str, out["applied"])), text=res.get("text", "")))
+                file, _, line = str(out.get("source") or "").rpartition(":")
+                label = "giải mã " + "+".join(map(str, out["applied"])) + (f" x{out['layers']} lớp" if out.get("layers") else "")
+                # hidden: chuỗi nằm sẵn trong file của gói và giải ra mã, tức là gói cố giấu mã.
+                got.append(self._add(tool, "decoded", label, file, line, res.get("text", ""),
+                                     hidden=bool(file and out.get("looks_like_code"))))
             got += self._add_iocs(tool, [{**i, "line": 0} for i in _dicts(out.get("iocs"))])
         return got[:MAX_PER_TOOL]
 
@@ -290,12 +331,16 @@ class Ledger:
         known = {str(i["value"]).rstrip("/").lower(): i for i in self.items if i["kind"] == "ioc"}
 
         def add(i: dict, by_agent: bool = False) -> None:
-            if i["value"] in used or len(rows) >= MAX_IOCS:
+            if i["value"] in used or len(used) >= MAX_IOCS or is_public_service(i["ioc_type"], i["value"]):
                 return
             used.add(i["value"])
             row = {"type": i["ioc_type"], "value": i["value"],
                    "evidence": {k: i[k] for k in ("tool", "file", "line")}}
             rows.append({**row, "added_by": "agent"} if by_agent else row)
+            # Tên miền/IP trong URL là một IOC riêng (chặn ở DNS, tường lửa); bỏ qua dịch vụ nhiều người dùng chung.
+            host = _host(str(i["value"])) if i["ioc_type"] == "url" else ""
+            if flagged and host and "." in host and host not in _SHARED_HOSTS and not any(r["value"] == host for r in rows):
+                rows.append({**row, "type": "ip" if _IP_RE.fullmatch(host) else "domain", "value": host, "added_by": "agent"})
 
         for c in claimed if isinstance(claimed, list) else []:
             hits = [i for i in self._by_id(c) if i["kind"] == "ioc"]
@@ -313,6 +358,33 @@ class Ledger:
                 if i["kind"] == "ioc" and i["ioc_type"] != "path" and (i["file"] in hot or not i["file"]):
                     add(i, by_agent=True)
         return rows
+
+    def floor(self, final: dict, why: list[dict]) -> dict:
+        """Báo cáo benign bị chốt chặn (agent/guard.py) -> suspicious. Hành vi lấy từ chính bằng chứng mạnh; mô tả "lành"
+        của mô hình chuyển sang unknowns để người xem lại thấy cả hai phía."""
+        idx = {i["id"]: i for i in self.items}
+        behaviors = [{"description": idx[e].get("message") or idx[e]["label"], "evidence": [e]}
+                     for w in why for e in w["ids"] if e in idx]
+        said = [str(b.get("description") or "") for b in _dicts(final.get("behaviors"))]
+        unknowns = [str(u) for u in final["unknowns"]] if isinstance(final.get("unknowns"), list) else []
+        unknowns.append("mô hình kết luận benign; code nâng lên suspicious, cần người xem lại: " + "; ".join(w["text"] for w in why))
+        unknowns += [f"mô hình giải thích là lành: {_one(d)}" for d in said[:3] if d]
+        return {**final, "verdict": {"label": "suspicious", "confidence": "medium"}, "behavior_type": "",
+                "behaviors": behaviors, "iocs": [], "unknowns": unknowns}
+
+    def promote(self, report: dict, why: list[dict]) -> dict:
+        """Báo cáo (đã qua `expand`) đang suspicious nhưng có bằng chứng mạnh (guard.PROVEN) -> malicious. Thêm bằng chứng đó vào
+        behaviors nếu mô hình chưa nêu."""
+        idx = {i["id"]: i for i in self.items}
+        behaviors = list(report["behaviors"])
+        have = {e for b in behaviors for e in b.get("evidence_ids") or []}
+        for e in dict.fromkeys(e for w in why for e in w["ids"]):
+            if e in idx and e not in have:
+                behaviors.append({"description": idx[e].get("message") or idx[e]["label"],
+                                  "evidence": self._evidence(idx[e]), "evidence_ids": [e]})
+        return {**report, "verdict": {"label": "malicious", "confidence": "medium"}, "behaviors": behaviors,
+                "unknowns": report["unknowns"] + ["code nâng suspicious lên malicious vì có bằng chứng mạnh: "
+                                                  + "; ".join(w["text"] for w in why)]}
 
     def expand(self, final: object, label: str | None) -> dict | None:
         """Báo cáo ngắn (behaviors kèm mã E) -> báo cáo đủ schema cho `finalize`. Không sửa `final`.
@@ -364,7 +436,8 @@ class Ledger:
                             + "; ".join(f"{i['label']} {i['file']}:{i['line']}" if i["file"] else i["label"] for i in strong[:3]))
 
         hot = {i["file"] for i in cited + strong if i["file"]}
-        f["iocs"] = self._ioc_rows(f.get("iocs"), hot, flagged=label in ("malicious", "suspicious"))
+        # Gói đã kết luận sạch thì không có IOC: mô hình hay liệt kê trang chủ, link tài liệu.
+        f["iocs"] = [] if label == "benign" else self._ioc_rows(f.get("iocs"), hot, flagged=label in ("malicious", "suspicious"))
 
         fam = f["family"] if isinstance(f.get("family"), dict) else {}
         btype = str(fam.get("behavior_type") or f.get("behavior_type") or "").strip().lower()

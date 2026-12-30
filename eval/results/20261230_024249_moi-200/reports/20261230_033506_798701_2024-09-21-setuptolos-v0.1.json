@@ -1,0 +1,112 @@
+{
+  "package": {
+    "name": "setuptolos",
+    "version": "0.1",
+    "sha256": "5bc0b70cf2cdcbecf8ca82fbee6905eb70f8cb9213b032abe1a755cc1d118d3a",
+    "files_count": 12
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "bondonioanderas_miner",
+    "behavior_type": "stealer",
+    "confidence": "medium",
+    "sources": [
+      "giống mẫu 2024-09-21-botoceor-v0.1"
+    ]
+  },
+  "behaviors": [
+    {
+      "description": "Gói cố gắng truy xuất và viết vào file hệ thống.",
+      "evidence": {
+        "tool": "read_file",
+        "file": "setup.py",
+        "line": 6,
+        "snippet": "def run(self):"
+      },
+      "evidence_ids": [
+        "E6"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: setup.py cmdclass gpl (dòng 5) chạy mã khi cài gói PyPI setuptolos==0.1",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1027",
+      "name": "Obfuscated Files or Information",
+      "evidence": "guarddog_scan: rule threat-runtime-obfuscation-chr tại setup.py:9",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1059.006",
+      "name": "Command and Scripting Interpreter: Python",
+      "evidence": "guarddog_scan: rule threat-runtime-obfuscation-chr tại setup.py:9",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 3,
+    "tool_calls": 5,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 7904,
+    "seconds": 84.6,
+    "ram_peak_mb": 401.6,
+    "ram_agent_peak_mb": 85.4,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "attack_added": 3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 1,
+    "triage_blocked": 0,
+    "early_decision": "triage high + rule GuardDog threat-runtime-obfuscation-chr",
+    "verify_targets": 1,
+    "verify": "scanner",
+    "model_verdict": "malicious",
+    "floor_reasons": [
+      "rule_manh"
+    ],
+    "post_tools": [
+      "semgrep_scan",
+      "fuzzy_similarity"
+    ],
+    "evidence_items": 11,
+    "yara_post": {
+      "status": "skipped",
+      "reason": "không có IOC/mã/API đủ đặc trưng để làm chuỗi YARA",
+      "ms": 0
+    },
+    "package_subdir": "tmp/tmpmz_cye0b/setuptolos/setuptolos-0.1"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_033506_798701_2024-09-21-setuptolos-v0.1.jsonl"
+}

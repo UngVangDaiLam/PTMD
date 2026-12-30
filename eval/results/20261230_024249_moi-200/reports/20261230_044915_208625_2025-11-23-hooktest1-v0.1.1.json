@@ -1,0 +1,119 @@
+{
+  "package": {
+    "name": "hooktest1",
+    "version": "0.1.1",
+    "sha256": "93eebc6dbd740c77176db3955cb7c110dd0caf15e04b9f8cd65cb0ce1a2d42ad",
+    "files_count": 11
+  },
+  "verdict": {
+    "label": "suspicious",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "dependency_confusion_beacon",
+    "confidence": "medium",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Thu thập thông tin hệ thống (hostname, platform, architecture, user)",
+      "evidence": {
+        "tool": "guarddog_scan",
+        "file": "src/hooktest1/main.py",
+        "line": 171,
+        "snippet": "if platform.system() == \"Linux\":"
+      },
+      "evidence_ids": [
+        "E10",
+        "E11"
+      ]
+    },
+    {
+      "description": "Tạo hooks và kiểm soát tiến trình",
+      "evidence": {
+        "tool": "guarddog_scan",
+        "file": "setup.py",
+        "line": 42,
+        "snippet": "cmdclass={"
+      },
+      "evidence_ids": [
+        "E12",
+        "E13"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "ip",
+      "value": "8.8.8.8",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "src/hooktest1/main.py",
+        "line": 275
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "ip",
+      "value": "1.1.1.1",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "src/hooktest1/main.py",
+        "line": 275
+      },
+      "added_by": "agent"
+    }
+  ],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 7,
+    "tool_calls": 4,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 18429,
+    "seconds": 164.13,
+    "ram_peak_mb": 421.0,
+    "ram_agent_peak_mb": 89.5,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "malicious",
+    "check": {
+      "data": "",
+      "destination": "",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "suspicious",
+    "floor_reasons": [],
+    "evidence_items": 16,
+    "package_subdir": "tmp/tmpmkpxj5p7/hooktest1/hooktest1-0.1.1"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_044915_208625_2025-11-23-hooktest1-v0.1.1.jsonl"
+}

@@ -1,0 +1,169 @@
+{
+  "package": {
+    "name": "reuquests",
+    "version": "2.28.2",
+    "sha256": "124df45c9cd6a8edbfb793bcbf402d4b0e94b0bec633011b3790edb2a1e4dc43",
+    "files_count": 49
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "stealer",
+    "confidence": "medium",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "tham chiếu đến các đường dẫn lưu credential như .ssh/id_rsa, .ssh/known_hosts và .bash_history",
+      "evidence": {
+        "tool": "semgrep_scan",
+        "file": "requests/__init__.py",
+        "line": 195,
+        "snippet": "if os.path.exists(os.path.join(home_dir, '.ssh/id_rsa')):"
+      },
+      "evidence_ids": [
+        "E18",
+        "E19"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "https://httpbin.org/post",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "requests/__init__.py",
+        "line": 23
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "domain",
+      "value": "httpbin.org",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "requests/__init__.py",
+        "line": 23
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "url",
+      "value": "http://azazell.pythonanywhere.com/log",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "requests/__init__.py",
+        "line": 220
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "domain",
+      "value": "azazell.pythonanywhere.com",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "requests/__init__.py",
+        "line": 220
+      },
+      "added_by": "agent"
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: gói PyPI reuquests==2.28.2 phát tán mã độc qua kho gói",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1555.003",
+      "name": "Credentials from Password Stores: Credentials from Web Browsers",
+      "evidence": "semgrep_scan: rule cmp198-credential-paths tại requests/__init__.py:195",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_stealer\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-30\"\n        hash = \"124df45c9cd6a8edbfb793bcbf402d4b0e94b0bec633011b3790edb2a1e4dc43\"\n        package = \"reuquests==2.28.2\"\n        behavior = \"stealer\"\n    strings:\n        $ioc0 = \"https://httpbin.org/post\" ascii wide nocase\n        $ioc0_b64 = \"https://httpbin.org/post\" base64\n        $ioc1 = \"httpbin.org\" ascii wide nocase\n        $ioc1_b64 = \"httpbin.org\" base64\n        $ioc2 = \"http://azazell.pythonanywhere.com/log\" ascii wide nocase\n        $ioc2_b64 = \"http://azazell.pythonanywhere.com/log\" base64\n        $ioc3 = \"azazell.pythonanywhere.com\" ascii wide nocase\n        $ioc3_b64 = \"azazell.pythonanywhere.com\" base64\n        $code0 = \"if os.path.exists(os.path.join(home_dir, '.ssh/id_rsa')):\" ascii\n        $code1 = \"os = __import__('os')\" ascii\n        $code2 = \"exec(f.read(), about)\" ascii\n        $code3 = \"os.system(\\\"python setup.py sdist bdist_wheel\\\")\" ascii\n        $api0 = \"exec(\" ascii\n        $api1 = \"__import__(\" ascii\n        $api2 = \"os.system(\" ascii\n        $api3 = \"requests.post(\" ascii\n        $api4 = \"urlopen(\" ascii\n        $api5 = \"cmdclass\" ascii\n    condition:\n        filesize < 2MB and ((any of ($ioc*) or 2 of ($code*)) and 1 of ($api*))\n}\n",
+  "yara_test": {
+    "tpr": 0.0,
+    "fpr": 0.0
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 5,
+    "tool_calls": 3,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 14993,
+    "seconds": 139.9,
+    "ram_peak_mb": 429.1,
+    "ram_agent_peak_mb": 86.6,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "attack_added": 2,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "malicious",
+    "check": {
+      "data": "",
+      "destination": "",
+      "fits_purpose": "False"
+    },
+    "model_verdict": "malicious",
+    "floor_reasons": [],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "evidence_items": 24,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 2,
+      "levels": [
+        1,
+        2
+      ],
+      "level": 1,
+      "tune": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "tpr_other": 0.0,
+      "other_total": 8,
+      "family_filter": "stealer",
+      "meets_target": false,
+      "ioc_only": {
+        "tpr": 0.0,
+        "fpr": 0.0,
+        "tpr_other": 0.0
+      },
+      "ms": 350
+    },
+    "package_subdir": "2023-03-20-reuquests-v2.28.2/reuquests-2.28.2"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_025053_240203_2023-03-20-reuquests-v2.28.2.jsonl"
+}

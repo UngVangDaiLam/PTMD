@@ -1,0 +1,121 @@
+{
+  "package": {
+    "name": "hellotesthim",
+    "version": "0.1.1",
+    "sha256": "1fcbb8edd55771a6a305bc66baa4246cc98fbecfd1e02bbff713bd42c2a375d0",
+    "files_count": 10
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "stealer",
+    "confidence": "medium",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Gói cài đặt chạy mã được giải mã từ chuỗi base64, có thể tải và thực thi code độc hại.",
+      "evidence": {
+        "tool": "decode_string",
+        "file": "setup.py",
+        "line": 8,
+        "snippet": "__6xnzCmPT=__import__('sys') _eCzq7YUb=__import__('inspect') _1K7ngmy5u7=__import__('traceback') def _2EVM4JC(): if __6xnzCmPT.gettrace()!=None: __6xn…"
+      },
+      "evidence_ids": [
+        "E8"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: setup.py cmdclass PostInstall (dòng 5) chạy mã khi cài gói PyPI hellotesthim==0.1.1",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1059.006",
+      "name": "Command and Scripting Interpreter: Python",
+      "evidence": "semgrep_scan: rule cmp198-install-hook-exec tại setup.py:8",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_stealer\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-30\"\n        hash = \"1fcbb8edd55771a6a305bc66baa4246cc98fbecfd1e02bbff713bd42c2a375d0\"\n        package = \"hellotesthim==0.1.1\"\n        behavior = \"stealer\"\n    strings:\n        $code0 = \"exec((_)(b'WsNTx//3vf//Se6uRnj3cNyfxq8BCtaGSe0zheG0fsKViEwHS+Qj3\" ascii\n        $code1 = \"_ = lambda __ : __import__('zlib').decompress(__import__('base64\" ascii\n        $api0 = \"b64decode(\" ascii\n        $api1 = \"exec(\" ascii\n        $api2 = \"__import__(\" ascii\n        $api3 = \"cmdclass\" ascii\n    condition:\n        filesize < 2MB and ((2 of ($code*)) and 1 of ($api*))\n}\n",
+  "yara_test": {
+    "tpr": 0.0,
+    "fpr": 0.0
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 3,
+    "tool_calls": 4,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 8866,
+    "seconds": 93.38,
+    "ram_peak_mb": 417.3,
+    "ram_agent_peak_mb": 89.4,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "attack_added": 2,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "early_decision": "triage high + rule Semgrep ERROR cmp198-install-hook-exec (other)",
+    "auto_decoded": 1,
+    "verify_targets": 1,
+    "verify": "scanner",
+    "model_verdict": "malicious",
+    "floor_reasons": [
+      "rule_manh",
+      "ma_giau"
+    ],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "evidence_items": 9,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 2,
+      "levels": [
+        1,
+        0
+      ],
+      "level": 0,
+      "tune": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "tpr_other": 0.0,
+      "other_total": 8,
+      "family_filter": "stealer",
+      "meets_target": false,
+      "ms": 170
+    },
+    "package_subdir": "tmp/tmpbcukp9w1/hellotesthim/hellotesthim-0.1.1"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_043301_439832_2025-07-04-hellotesthim-v0.1.1.jsonl"
+}

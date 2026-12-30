@@ -1,0 +1,209 @@
+{
+  "package": {
+    "name": "HLLM",
+    "version": "912.6",
+    "sha256": "0bf1f6316b26b4143b7718d5a8ccb8cec857e2b51c333c781cf7b16877f4df03",
+    "files_count": 10
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "byted_dast",
+    "behavior_type": "dependency_confusion_beacon",
+    "confidence": "medium",
+    "sources": [
+      "giống mẫu 2024-11-05-nerst-v99.7",
+      "giống mẫu 2024-11-06-bytesp-v99.7",
+      "giống mẫu 2024-11-07-e3po-v912.6"
+    ]
+  },
+  "behaviors": [
+    {
+      "description": "Gửi thông tin máy (hostname, user) qua mạng khi thực thi.",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "setup.py",
+        "line": 0,
+        "snippet": ""
+      },
+      "evidence_ids": [
+        "E1",
+        "E2"
+      ]
+    },
+    {
+      "description": "Kết nối tới URL nghi vấn.",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "main.py",
+        "line": 28,
+        "snippet": "with urllib.request.urlopen(full_url) as response:"
+      },
+      "evidence_ids": [
+        "E3",
+        "E4",
+        "E5"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "http://dnipqouebm-psl.cn.oast-cn.byted-dast.com",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "main.py",
+        "line": 14
+      }
+    },
+    {
+      "type": "domain",
+      "value": "dnipqouebm-psl.cn.oast-cn.byted-dast.com",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "main.py",
+        "line": 14
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "url",
+      "value": "http://oqvignkp58-psl.i18n.oast-row.byted-dast.com",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "main.py",
+        "line": 15
+      }
+    },
+    {
+      "type": "domain",
+      "value": "oqvignkp58-psl.i18n.oast-row.byted-dast.com",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "main.py",
+        "line": 15
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "url",
+      "value": "http://sbfwstspuutiarcjzptfenn9u0dsxhjlu.oast.fun",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "main.py",
+        "line": 16
+      }
+    },
+    {
+      "type": "domain",
+      "value": "sbfwstspuutiarcjzptfenn9u0dsxhjlu.oast.fun",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "main.py",
+        "line": 16
+      },
+      "added_by": "agent"
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: setup.py cmdclass CrazyInstallStrat (dòng 5) chạy mã khi cài gói PyPI HLLM==912.6",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1082",
+      "name": "System Information Discovery",
+      "evidence": "semgrep_scan: rule cmp198-host-info-exfil tại main.py:28",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1041",
+      "name": "Exfiltration Over C2 Channel",
+      "evidence": "semgrep_scan: rule cmp198-host-info-exfil tại main.py:28",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_byted_dast\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-30\"\n        hash = \"0bf1f6316b26b4143b7718d5a8ccb8cec857e2b51c333c781cf7b16877f4df03\"\n        package = \"HLLM==912.6\"\n        behavior = \"dependency_confusion_beacon\"\n    strings:\n        $ioc0 = \"http://dnipqouebm-psl.cn.oast-cn.byted-dast.com\" ascii wide nocase\n        $ioc0_b64 = \"http://dnipqouebm-psl.cn.oast-cn.byted-dast.com\" base64\n        $ioc1 = \"dnipqouebm-psl.cn.oast-cn.byted-dast.com\" ascii wide nocase\n        $ioc1_b64 = \"dnipqouebm-psl.cn.oast-cn.byted-dast.com\" base64\n        $ioc2 = \"http://oqvignkp58-psl.i18n.oast-row.byted-dast.com\" ascii wide nocase\n        $ioc2_b64 = \"http://oqvignkp58-psl.i18n.oast-row.byted-dast.com\" base64\n        $ioc3 = \"oqvignkp58-psl.i18n.oast-row.byted-dast.com\" ascii wide nocase\n        $ioc3_b64 = \"oqvignkp58-psl.i18n.oast-row.byted-dast.com\" base64\n        $code0 = \"with urllib.request.urlopen(full_url) as response:\" ascii\n        $code1 = \"hostname = platform.node()\" ascii\n        $api0 = \"urlopen(\" ascii\n        $api1 = \"getpass.getuser\" ascii\n        $api2 = \"platform.node\" ascii\n        $api3 = \"cmdclass\" ascii\n    condition:\n        filesize < 2MB and ((any of ($ioc*) or 2 of ($code*)) and 1 of ($api*))\n}\n",
+  "yara_test": {
+    "tpr": 1.0,
+    "fpr": 0.0
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 6,
+    "tool_calls": 4,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 14174,
+    "seconds": 166.63,
+    "ram_peak_mb": 414.7,
+    "ram_agent_peak_mb": 87.6,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "attack_added": 3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 1,
+    "final_revisions": 1,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 1,
+    "triage_blocked": 0,
+    "verify_targets": 2,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "check": {
+      "data": "Thông tin máy (hostname, username, current_path)",
+      "destination": "URL nghi vấn",
+      "fits_purpose": "False"
+    },
+    "model_verdict": "malicious",
+    "floor_reasons": [],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "evidence_items": 11,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 1,
+      "levels": [
+        1
+      ],
+      "level": 1,
+      "tune": {
+        "tpr": 1.0,
+        "fpr": 0.0
+      },
+      "tpr": 1.0,
+      "fpr": 0.0,
+      "tpr_other": 1.0,
+      "other_total": 3,
+      "family_filter": "byted_dast",
+      "meets_target": true,
+      "ioc_only": {
+        "tpr": 1.0,
+        "fpr": 0.0,
+        "tpr_other": 1.0
+      },
+      "ms": 205
+    },
+    "package_subdir": "tmp/tmpxdn9tsd6/hllm/hllm-912.6"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_035551_800155_2024-11-07-hllm-v912.6.jsonl"
+}

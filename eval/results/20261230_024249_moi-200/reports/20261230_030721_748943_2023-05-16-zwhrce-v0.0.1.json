@@ -1,0 +1,146 @@
+{
+  "package": {
+    "name": "zwhrce",
+    "version": "0.0.1",
+    "sha256": "27637acd9ae8b9ac7a14fb8a4403ee619cc2db55cb325baed35ac4cdf84b8f91",
+    "files_count": 8
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "reverse_shell",
+    "confidence": "medium",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "setup.py chạy lệnh hệ thống để thực hiện reverse shell",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "setup.py",
+        "line": 0,
+        "snippet": ""
+      },
+      "evidence_ids": [
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E6",
+        "E7"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "ip",
+      "value": "81.68.90.93",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "setup.py",
+        "line": 10
+      }
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: setup.py cmdclass CustomInstall (dòng 7) chạy mã khi cài gói PyPI zwhrce==0.0.1",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1027",
+      "name": "Obfuscated Files or Information",
+      "evidence": "semgrep_scan: rule cmp198-decoded-exec-flow tại setup.py:15",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1059.006",
+      "name": "Command and Scripting Interpreter: Python",
+      "evidence": "semgrep_scan: rule cmp198-decoded-exec-flow tại setup.py:15",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_reverse_shell\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-30\"\n        hash = \"27637acd9ae8b9ac7a14fb8a4403ee619cc2db55cb325baed35ac4cdf84b8f91\"\n        package = \"zwhrce==0.0.1\"\n        behavior = \"reverse_shell\"\n    strings:\n        $ioc0 = \"81.68.90.93\" ascii wide nocase\n        $ioc0_b64 = \"81.68.90.93\" base64\n        $api0 = \"os.system(\" ascii\n        $api1 = \"socket.socket(\" ascii\n        $api2 = \"cmdclass\" ascii\n    condition:\n        filesize < 2MB and (3 of ($api*) or any of ($ioc*))\n}\n",
+  "yara_test": {
+    "tpr": 0.0,
+    "fpr": 0.0
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 3,
+    "tool_calls": 4,
+    "tool_errors": 1,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 6891,
+    "seconds": 69.52,
+    "ram_peak_mb": 400.6,
+    "ram_agent_peak_mb": 86.6,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "attack_added": 3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "early_decision": "triage high + rule Semgrep ERROR cmp198-decoded-exec-flow (other)",
+    "verify_targets": 1,
+    "verify": "scanner",
+    "model_verdict": "malicious",
+    "floor_reasons": [
+      "rule_manh",
+      "ma_giau"
+    ],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "evidence_items": 9,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 2,
+      "levels": [
+        1,
+        2
+      ],
+      "level": 2,
+      "tune": {
+        "tpr": 0.4,
+        "fpr": 0.0
+      },
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "tpr_other": 0.0,
+      "other_total": 1,
+      "family_filter": "reverse_shell",
+      "meets_target": false,
+      "ioc_only": {
+        "tpr": 0.0,
+        "fpr": 0.0,
+        "tpr_other": 0.0
+      },
+      "ms": 209
+    },
+    "package_subdir": "2023-05-16-zwhrce-v0.0.1/zwhrce-0.0.1"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_030721_748943_2023-05-16-zwhrce-v0.0.1.jsonl"
+}

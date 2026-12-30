@@ -1,0 +1,97 @@
+{
+  "package": {
+    "name": "pynput",
+    "version": "1.8.2",
+    "sha256": "f493c87157cd3861b4468f7f896857051762f44ed26f1b641e7cc5840a457087",
+    "files_count": 35
+  },
+  "verdict": {
+    "label": "suspicious",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "stealer",
+    "confidence": "medium",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Gói có khả năng keylogging thông qua hàm SetWindowsHookEx trong file win32.py.",
+      "evidence": {
+        "tool": "guarddog_scan",
+        "file": "lib/pynput/_util/win32.py",
+        "line": 244,
+        "snippet": "_SetWindowsHookEx = windll.user32.SetWindowsHookExW"
+      },
+      "evidence_ids": [
+        "E9",
+        "E10"
+      ]
+    },
+    {
+      "description": "Gói thực thi eval, có thể được sử dụng để chạy mã độc hại từ chuỗi.",
+      "evidence": {
+        "tool": "read_file",
+        "file": "lib/pynput/_util/win32.py",
+        "line": 222,
+        "snippet": "def post(self, msg, wparam, lparam):"
+      },
+      "evidence_ids": [
+        "E17"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 12,
+    "tool_calls": 7,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 1,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 41090,
+    "seconds": 308.93,
+    "ram_peak_mb": 443.8,
+    "ram_agent_peak_mb": 102.7,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 1,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 1,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 2,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "check": {
+      "data": "",
+      "destination": "",
+      "fits_purpose": "False"
+    },
+    "model_verdict": "suspicious",
+    "floor_reasons": [],
+    "evidence_items": 18,
+    "package_subdir": "pynput-1.8.2"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_085131_709729_pynput-1.8.2.jsonl"
+}

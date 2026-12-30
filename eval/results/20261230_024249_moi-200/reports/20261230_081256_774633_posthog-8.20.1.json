@@ -1,0 +1,66 @@
+{
+  "package": {
+    "name": "posthog",
+    "version": "8.20.1",
+    "sha256": "51ce0a671af16a80f0b99f03f86069df9b819adc5bb19dc56300162a4ff8dd37",
+    "files_count": 166
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 7,
+    "tool_calls": 5,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 1,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 23343,
+    "seconds": 194.61,
+    "ram_peak_mb": 471.3,
+    "ram_agent_peak_mb": 91.4,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "benign",
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 29,
+    "package_subdir": "posthog-8.20.1"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_081256_774633_posthog-8.20.1.jsonl"
+}

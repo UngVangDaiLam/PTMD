@@ -1,0 +1,158 @@
+{
+  "package": {
+    "name": "pyshorteners",
+    "version": "1.0.1",
+    "sha256": "22045c997c4283124768c165623a267cf9ba2a7d416101e2e5fccfc244d34544",
+    "files_count": 30
+  },
+  "verdict": {
+    "label": "suspicious",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "downloader_dropper",
+    "confidence": "medium",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Gói tải và sử dụng URL shorteners, có thể để truy xuất hoặc gửi dữ liệu.",
+      "evidence": {
+        "tool": "guarddog_scan",
+        "file": "pyshorteners/shorteners/osdb.py",
+        "line": 41,
+        "snippet": "api_url = \"https://osdb.link/\""
+      },
+      "evidence_ids": [
+        "E11",
+        "E12",
+        "E13"
+      ]
+    },
+    {
+      "description": "Gói thực hiện yêu cầu mạng để lấy dữ liệu từ các API.",
+      "evidence": {
+        "tool": "guarddog_scan",
+        "file": "pyshorteners/base.py",
+        "line": 63,
+        "snippet": "response = requests.get("
+      },
+      "evidence_ids": [
+        "E15",
+        "E16"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "http://the/link/for/the/api",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "pyshorteners/base.py",
+        "line": 26
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "url",
+      "value": "http://requests.kennethreitz.org/en/master/user/quickstart/#custom-headers",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "pyshorteners/base.py",
+        "line": 55
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "domain",
+      "value": "requests.kennethreitz.org",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "pyshorteners/base.py",
+        "line": 55
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "url",
+      "value": "http://requests.kennethreitz.org/en/master/user/quickstart/#passing-parameters-in-urls",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "pyshorteners/base.py",
+        "line": 56
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "url",
+      "value": "http://requests.kennethreitz.org/en/master/user/quickstart/#more-complicated-post-requests",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "pyshorteners/base.py",
+        "line": 88
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "url",
+      "value": "http://{url",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "pyshorteners/base.py",
+        "line": 149
+      },
+      "added_by": "agent"
+    }
+  ],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [
+    "[không có bằng chứng từ tool] iocs: https://osdb.link/",
+    "[không có bằng chứng từ tool] iocs: https://api-ssl.bit.ly/v4"
+  ],
+  "stats": {
+    "steps": 7,
+    "tool_calls": 5,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 2,
+    "tokens": 19635,
+    "seconds": 191.21,
+    "ram_peak_mb": 433.0,
+    "ram_agent_peak_mb": 103.0,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 1,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 1,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "model_verdict": "suspicious",
+    "floor_reasons": [],
+    "evidence_items": 19,
+    "package_subdir": "pyshorteners-1.0.1"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_090951_549544_pyshorteners-1.0.1.jsonl"
+}

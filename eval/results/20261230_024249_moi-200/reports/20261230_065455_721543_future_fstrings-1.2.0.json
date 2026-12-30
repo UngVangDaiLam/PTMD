@@ -1,0 +1,85 @@
+{
+  "package": {
+    "name": "future_fstrings",
+    "version": "1.2.0",
+    "sha256": "6cf41cbe97c398ab5a81168ce0dbb8ad95862d3caf23c21e4430627b90844089",
+    "files_count": 12
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Gói future_fstrings có khả năng đọc file hệ thống và ghi đè cmdclass trong quá trình cài đặt, nhưng hành vi này phù hợp với chức năng của gói.",
+      "evidence": {
+        "tool": "guarddog_scan",
+        "file": "future_fstrings.py",
+        "line": 241,
+        "snippet": "text, _ = decode(self._stream.read())"
+      },
+      "evidence_ids": [
+        "E4",
+        "E5"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 7,
+    "tool_calls": 5,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 15642,
+    "seconds": 122.44,
+    "ram_peak_mb": 426.3,
+    "ram_agent_peak_mb": 97.7,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 1,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "check": {
+      "data": "",
+      "destination": "",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 9,
+    "package_subdir": "future_fstrings-1.2.0"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_065455_721543_future_fstrings-1.2.0.jsonl"
+}

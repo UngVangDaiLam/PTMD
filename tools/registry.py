@@ -291,6 +291,8 @@ class Registry:
                 args["path"] = str(hit)
                 resolved_note = hit.relative_to(self.root.resolve()).as_posix()
         args.update(self.runtime)
+        if name == "decode_string":
+            args["_root"] = str(self.root.resolve())     # để lấy chuỗi đầy đủ trong gói khi mô hình chỉ thấy bản cắt ngắn
         args.update(self.tool_config.get(name, {}))
         try:
             out = spec.run(args)

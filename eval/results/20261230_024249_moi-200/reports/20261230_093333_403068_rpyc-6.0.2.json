@@ -1,0 +1,108 @@
+{
+  "package": {
+    "name": "rpyc",
+    "version": "6.0.2",
+    "sha256": "8e780a6a71b842128a80a337c64adfb6f919014e069951832161c9efc630c93b",
+    "files_count": 34
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Hàm _load_float đọc 8 byte từ stream và giải mã",
+      "evidence": {
+        "tool": "read_file",
+        "file": "rpyc/core/brine.py",
+        "line": 233,
+        "snippet": "def _load_float(stream):"
+      },
+      "evidence_ids": [
+        "E17"
+      ]
+    },
+    {
+      "description": "Hàm _connect thực hiện ghi địa chỉ IP từ host vào socket",
+      "evidence": {
+        "tool": "read_file",
+        "file": "rpyc/core/stream.py",
+        "line": 122,
+        "snippet": "def _connect(cls, host, port, family=socket.AF_INET, socktype=socket.SOCK_STREAM,"
+      },
+      "evidence_ids": [
+        "E18"
+      ]
+    },
+    {
+      "description": "Hàm serve_threaded tạo các thread mới để phục vụ yêu cầu",
+      "evidence": {
+        "tool": "read_file",
+        "file": "rpyc/core/protocol.py",
+        "line": 689,
+        "snippet": "def serve_threaded(self, thread_count=10): # serving"
+      },
+      "evidence_ids": [
+        "E19"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 8,
+    "tool_calls": 6,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 1,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 27817,
+    "seconds": 227.49,
+    "ram_peak_mb": 449.3,
+    "ram_agent_peak_mb": 102.9,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 1,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "benign",
+    "check": {
+      "data": "",
+      "destination": "",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 19,
+    "package_subdir": "rpyc-6.0.2"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_093333_403068_rpyc-6.0.2.jsonl"
+}

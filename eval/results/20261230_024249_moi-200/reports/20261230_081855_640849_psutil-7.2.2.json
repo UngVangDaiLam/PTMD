@@ -1,0 +1,129 @@
+{
+  "package": {
+    "name": "psutil",
+    "version": "7.2.2",
+    "sha256": "0746f5f8d406af344fd547f1c8daa5f5c33dbc293bb8d6a16d80b4bb88f59372",
+    "files_count": 209
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "downloader_dropper",
+    "confidence": "medium",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Tải mã/file về rồi chạy từ mạng.",
+      "evidence": {
+        "tool": "semgrep_scan",
+        "file": "scripts/internal/download_wheels.py",
+        "line": 66,
+        "snippet": "f.write(chunk)"
+      },
+      "evidence_ids": [
+        "E17",
+        "E18"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: gói PyPI psutil==7.2.2 phát tán mã độc qua kho gói",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1105",
+      "name": "Ingress Tool Transfer",
+      "evidence": "semgrep_scan: rule cmp198-download-exec tại scripts/internal/download_wheels.py:66",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1059.006",
+      "name": "Command and Scripting Interpreter: Python",
+      "evidence": "semgrep_scan: rule cmp198-download-exec tại scripts/internal/download_wheels.py:66",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_downloader_dropper\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-30\"\n        hash = \"0746f5f8d406af344fd547f1c8daa5f5c33dbc293bb8d6a16d80b4bb88f59372\"\n        package = \"psutil==7.2.2\"\n        behavior = \"downloader_dropper\"\n    strings:\n        $code0 = \"f.write(chunk)\" ascii\n        $code1 = \"'https://media.readthedocs.org/css/sphinx_rtd_theme.css',\" ascii\n        $code2 = \"tcp4_addr = eval(wait_for_file(testfile, delete=True))\" ascii\n        $code3 = \"\\\"\\\"\\\"Same as subprocess.Popen, but in addition it provides all\" ascii\n        $api0 = \"eval(\" ascii\n        $api1 = \"subprocess.Popen\" ascii\n        $api2 = \"os.system(\" ascii\n        $api3 = \"socket.socket(\" ascii\n        $api4 = \"urlopen(\" ascii\n        $api5 = \"os.environ\" ascii\n    condition:\n        filesize < 2MB and ((2 of ($code*)) and 1 of ($api*))\n}\n",
+  "yara_test": {
+    "tpr": 0.0,
+    "fpr": 0.0
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 4,
+    "tool_calls": 3,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 11538,
+    "seconds": 110.59,
+    "ram_peak_mb": 451.1,
+    "ram_agent_peak_mb": 98.4,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "attack_added": 3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 1,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "malicious",
+    "check": {
+      "data": "Tải mã từ URL và ghi vào file",
+      "destination": "URL do người dùng cung cấp qua hàm urlopen",
+      "fits_purpose": "False"
+    },
+    "model_verdict": "malicious",
+    "floor_reasons": [],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "evidence_items": 22,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 2,
+      "levels": [
+        1,
+        0
+      ],
+      "level": 0,
+      "tune": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "tpr_other": 0.0,
+      "other_total": 8,
+      "family_filter": "downloader_dropper",
+      "meets_target": false,
+      "ms": 413
+    },
+    "package_subdir": "psutil-7.2.2"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_081855_640849_psutil-7.2.2.jsonl"
+}

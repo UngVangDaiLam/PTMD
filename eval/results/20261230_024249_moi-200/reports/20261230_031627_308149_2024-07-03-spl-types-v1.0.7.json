@@ -1,0 +1,71 @@
+{
+  "package": {
+    "name": "spl_types",
+    "version": "1.0.7",
+    "sha256": "44ba7fada1f1721c543845cccdb03c2664c1ca6f6db767feae10393b0ae1df08",
+    "files_count": 5
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 4,
+    "tool_calls": 3,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 8683,
+    "seconds": 79.14,
+    "ram_peak_mb": 413.2,
+    "ram_agent_peak_mb": 83.5,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 2,
+    "verify": "before_final",
+    "verdict_before_check": "malicious",
+    "check": {
+      "data": "Không có dữ liệu cụ thể được lấy hoặc gửi.",
+      "destination": "URL từ biến token, địa chỉ do người dùng cung cấp.",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 7,
+    "package_subdir": "2024-07-03-spl-types-v1.0.7"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_031627_308149_2024-07-03-spl-types-v1.0.7.jsonl"
+}

@@ -1,0 +1,144 @@
+{
+  "package": {
+    "name": "artifact-lab-3-package-02f73e0e",
+    "version": "1.0.4",
+    "sha256": "8e8b197f85d55a0c0450cb957272e9c27222d9c40587f4b2476cc9d617040654",
+    "files_count": 10
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "byted_dast",
+    "behavior_type": "stealer",
+    "confidence": "medium",
+    "sources": [
+      "giống mẫu 2024-11-07-jaqmc-v912.6",
+      "giống mẫu 2024-11-08-uuss-v912.6",
+      "giống mẫu 2024-11-07-e3po-v912.6"
+    ]
+  },
+  "behaviors": [
+    {
+      "description": "Gửi dữ liệu môi trường đến một địa chỉ cố định lạ.",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "artifact_lab_3_package_02f73e0e/__init__.py",
+        "line": 7,
+        "snippet": "env_vars = dict(os.environ)"
+      },
+      "evidence_ids": [
+        "E1",
+        "E2",
+        "E4",
+        "E6"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "https://847c-37-47-198-94.ngrok-free.app",
+      "evidence": {
+        "tool": "read_file",
+        "file": "artifact_lab_3_package_02f73e0e/__init__.py",
+        "line": 9
+      }
+    },
+    {
+      "type": "domain",
+      "value": "847c-37-47-198-94.ngrok-free.app",
+      "evidence": {
+        "tool": "read_file",
+        "file": "artifact_lab_3_package_02f73e0e/__init__.py",
+        "line": 9
+      },
+      "added_by": "agent"
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: gói PyPI artifact-lab-3-package-02f73e0e==1.0.4 phát tán mã độc qua kho gói",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_byted_dast\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-30\"\n        hash = \"8e8b197f85d55a0c0450cb957272e9c27222d9c40587f4b2476cc9d617040654\"\n        package = \"artifact-lab-3-package-02f73e0e==1.0.4\"\n        behavior = \"stealer\"\n    strings:\n        $ioc0 = \"https://847c-37-47-198-94.ngrok-free.app\" ascii wide nocase\n        $ioc0_b64 = \"https://847c-37-47-198-94.ngrok-free.app\" base64\n        $ioc1 = \"847c-37-47-198-94.ngrok-free.app\" ascii wide nocase\n        $ioc1_b64 = \"847c-37-47-198-94.ngrok-free.app\" base64\n        $code0 = \"env_vars = dict(os.environ)\" ascii\n        $api0 = \"requests.post(\" ascii\n        $api1 = \"os.environ\" ascii\n    condition:\n        filesize < 2MB and ((any of ($ioc*) or any of ($code*)) and 1 of ($api*))\n}\n",
+  "yara_test": {
+    "tpr": 0.0,
+    "fpr": 0.0
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 3,
+    "tool_calls": 4,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 7097,
+    "seconds": 77.46,
+    "ram_peak_mb": 400.2,
+    "ram_agent_peak_mb": 87.6,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "attack_added": 1,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 1,
+    "triage_blocked": 0,
+    "early_decision": "triage high + rule Semgrep ERROR cmp198-env-exfil (stealer)",
+    "verify_targets": 1,
+    "verify": "scanner",
+    "model_verdict": "malicious",
+    "floor_reasons": [
+      "rule_manh"
+    ],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "evidence_items": 10,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 1,
+      "levels": [
+        1
+      ],
+      "level": 1,
+      "tune": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "tpr_other": 0.0,
+      "other_total": 4,
+      "family_filter": "byted_dast",
+      "meets_target": false,
+      "ioc_only": {
+        "tpr": 0.0,
+        "fpr": 0.0,
+        "tpr_other": 0.0
+      },
+      "ms": 158
+    },
+    "package_subdir": "tmp/tmp1gjdnuek/artifact-lab-3-package-02f73e0e/artifact_lab_3_package_02f73e0e-1.0.4"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_035434_335639_2024-11-07-artifact-lab-3-package-02f73e0e-v1.0.4.jsonl"
+}

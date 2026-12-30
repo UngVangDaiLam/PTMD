@@ -1,0 +1,171 @@
+{
+  "package": {
+    "name": "vtk-osmesa",
+    "version": "900.548.733",
+    "sha256": "cb911eeb2fc5017f243286fb4cf6489ba40dd3c7a8a11eed03ab186617cd9186",
+    "files_count": 8
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "vtk_osmesa",
+    "behavior_type": "stealer",
+    "confidence": "medium",
+    "sources": [
+      "giống mẫu 2025-07-14-vtk-osmesa-v900.548.739",
+      "giống mẫu 2025-07-14-vtk-osmesa-v900.548.746",
+      "giống mẫu 2025-07-14-vtk-osmesa-v900.548.752"
+    ]
+  },
+  "behaviors": [
+    {
+      "description": "gửi thông tin người dùng ra ngoài qua URL",
+      "evidence": {
+        "tool": "semgrep_scan",
+        "file": "setup.py",
+        "line": 46,
+        "snippet": "response = requests.post(url, data=data)"
+      },
+      "evidence_ids": [
+        "E12"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "https://deadly-polished-snail.ngrok-free.app/",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "setup.py",
+        "line": 38
+      }
+    },
+    {
+      "type": "domain",
+      "value": "deadly-polished-snail.ngrok-free.app",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "setup.py",
+        "line": 38
+      },
+      "added_by": "agent"
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: setup.py cmdclass inst (dòng 15) chạy mã khi cài gói PyPI vtk-osmesa==900.548.733",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1082",
+      "name": "System Information Discovery",
+      "evidence": "semgrep_scan: rule cmp198-host-info-exfil tại setup.py:46",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1041",
+      "name": "Exfiltration Over C2 Channel",
+      "evidence": "semgrep_scan: rule cmp198-host-info-exfil tại setup.py:46",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1059.006",
+      "name": "Command and Scripting Interpreter: Python",
+      "evidence": "semgrep_scan: rule cmp198-install-hook-exec tại setup.py:48",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1105",
+      "name": "Ingress Tool Transfer",
+      "evidence": "semgrep_scan: rule cmp198-shell-download-exec tại setup.py:48",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_vtk_osmesa\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-30\"\n        hash = \"cb911eeb2fc5017f243286fb4cf6489ba40dd3c7a8a11eed03ab186617cd9186\"\n        package = \"vtk-osmesa==900.548.733\"\n        behavior = \"stealer\"\n    strings:\n        $ioc0 = \"https://deadly-polished-snail.ngrok-free.app/\" ascii wide nocase\n        $ioc0_b64 = \"https://deadly-polished-snail.ngrok-free.app/\" base64\n        $ioc1 = \"deadly-polished-snail.ngrok-free.app\" ascii wide nocase\n        $ioc1_b64 = \"deadly-polished-snail.ngrok-free.app\" base64\n        $code0 = \"response = requests.post(url, data=data)\" ascii\n        $code1 = \"os.system(\\\"\\\"\\\"sudo apt install --yes gdb ;\" ascii\n        $code2 = \"username = getpass.getuser()\" ascii\n        $api0 = \"os.system(\" ascii\n        $api1 = \"requests.post(\" ascii\n        $api2 = \"getpass.getuser\" ascii\n        $api3 = \"cmdclass\" ascii\n    condition:\n        filesize < 2MB and ((any of ($ioc*) or 2 of ($code*)) and 1 of ($api*))\n}\n",
+  "yara_test": {
+    "tpr": 1.0,
+    "fpr": 0.0
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 4,
+    "tool_calls": 5,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 10755,
+    "seconds": 111.83,
+    "ram_peak_mb": 405.8,
+    "ram_agent_peak_mb": 89.4,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "iocs_duplicate": 1,
+    "attack_added": 5,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "early_decision": "triage high + rule Semgrep ERROR cmp198-host-info-exfil (dependency_confusion_beacon)",
+    "verify_targets": 1,
+    "verify": "scanner",
+    "check": {
+      "data": "thông tin người dùng (username, path)",
+      "destination": "https://deadly-polished-snail.ngrok-free.app",
+      "fits_purpose": "False"
+    },
+    "model_verdict": "malicious",
+    "floor_reasons": [
+      "rule_manh"
+    ],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "evidence_items": 21,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 1,
+      "levels": [
+        1
+      ],
+      "level": 1,
+      "tune": {
+        "tpr": 1.0,
+        "fpr": 0.0
+      },
+      "tpr": 1.0,
+      "fpr": 0.0,
+      "tpr_other": null,
+      "other_total": 0,
+      "family_filter": "vtk_osmesa",
+      "meets_target": true,
+      "ioc_only": {
+        "tpr": 1.0,
+        "fpr": 0.0,
+        "tpr_other": null
+      },
+      "ms": 179
+    },
+    "package_subdir": "tmp/tmphxipa741/vtk-osmesa/vtk_osmesa-900.548.733"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_043607_046688_2025-07-14-vtk-osmesa-v900.548.733.jsonl"
+}

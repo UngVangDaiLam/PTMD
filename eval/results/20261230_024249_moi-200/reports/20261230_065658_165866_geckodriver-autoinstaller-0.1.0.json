@@ -1,0 +1,99 @@
+{
+  "package": {
+    "name": "geckodriver-autoinstaller",
+    "version": "0.1.0",
+    "sha256": "08953404903750a7e0905913d86eab13849c75ed61eb281c45697d9f5b5e2eb2",
+    "files_count": 11
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Có các hàm os.system được sử dụng để chạy lệnh hệ thống.",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "setup.py",
+        "line": 0,
+        "snippet": ""
+      },
+      "evidence_ids": [
+        "E1",
+        "E3",
+        "E9",
+        "E10"
+      ]
+    },
+    {
+      "description": "Tải mã geckodriver từ GitHub công khai.",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "geckodriver_autoinstaller/utils.py",
+        "line": 120,
+        "snippet": "url = urllib.request.urlopen('https://github.com/mozilla/geckodriver/releases/latest').geturl()"
+      },
+      "evidence_ids": [
+        "E7"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 5,
+    "tool_calls": 3,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 12576,
+    "seconds": 128.41,
+    "ram_peak_mb": 425.0,
+    "ram_agent_peak_mb": 97.7,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 2,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "check": {
+      "data": "",
+      "destination": "https://github.com/mozilla/geckodriver/releases/latest",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 17,
+    "package_subdir": "geckodriver-autoinstaller-0.1.0"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_065658_165866_geckodriver-autoinstaller-0.1.0.jsonl"
+}

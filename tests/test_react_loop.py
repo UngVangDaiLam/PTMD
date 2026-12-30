@@ -292,10 +292,11 @@ def test_react_recovers_from_errors(tmp_path, cfg):
     assert s["format_errors"] == 1
     assert s["tool_calls"] == 3 and s["tool_errors"] == 2
     assert res.report["verdict"] == {"label": "suspicious", "confidence": "low"}  # nhãn lạ -> chuẩn hoá
-    # bước cuối (6/6) không còn chỗ nhắc lại -> nhận luôn nhưng đánh dấu thiếu verdict
-    assert s["verdict_missing"] is True and s["final_retries"] == 0
+    # bước cuối (6/6) vẫn được nhắc lại đúng một lần; vẫn không có nhãn thì đánh dấu thiếu verdict
+    assert s["verdict_missing"] is True and s["final_retries"] == 1
     actions = [x["action"] for x in read_log(res.log_path)]
-    assert actions == ["parse_error", "run_shell", "read_metadata", "read_metadata", "read_metadata", "final_answer"]
+    assert actions == ["parse_error", "run_shell", "read_metadata", "read_metadata", "read_metadata",
+                       "final_answer_invalid", "final_answer"]
     assert read_log(res.log_path)[0]["raw"] == "đây không phải JSON"
 
 

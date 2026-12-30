@@ -1,0 +1,194 @@
+{
+  "package": {
+    "name": "license-utils-kit",
+    "version": "0.1rc3",
+    "sha256": "e419c64a37737dd0ce3014c1584869a1fb5e8db71077b6ebed325f77e371a3f5",
+    "files_count": 105
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "stealer",
+    "confidence": "medium",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Nhắm vào thông tin cá nhân như login data và wallet information.",
+      "evidence": {
+        "tool": "decode_string",
+        "file": "",
+        "line": 0,
+        "snippet": "IOC path"
+      },
+      "evidence_ids": [
+        "E12",
+        "E13",
+        "E14",
+        "E15",
+        "E16",
+        "E17",
+        "E18",
+        "E19",
+        "E20"
+      ]
+    },
+    {
+      "description": "Gửi thông tin mạng ra ngoài qua API ip-api.com và api.telegram.org.",
+      "evidence": {
+        "tool": "decode_string",
+        "file": "",
+        "line": 0,
+        "snippet": "IOC url"
+      },
+      "evidence_ids": [
+        "E17",
+        "E18",
+        "E19",
+        "E20"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "http://{self.ip",
+      "evidence": {
+        "tool": "decode_string",
+        "file": "",
+        "line": 0
+      }
+    },
+    {
+      "type": "url",
+      "value": "http://{UPSERVER_IP",
+      "evidence": {
+        "tool": "decode_string",
+        "file": "",
+        "line": 0
+      }
+    },
+    {
+      "type": "url",
+      "value": "https://api.telegram.org/bot{tok",
+      "evidence": {
+        "tool": "decode_string",
+        "file": "",
+        "line": 0
+      }
+    },
+    {
+      "type": "url",
+      "value": "http://{decoded_host",
+      "evidence": {
+        "tool": "decode_string",
+        "file": "",
+        "line": 0
+      },
+      "added_by": "agent"
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: gói PyPI license-utils-kit==0.1rc3 phát tán mã độc qua kho gói",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1027",
+      "name": "Obfuscated Files or Information",
+      "evidence": "decode_string: giải reverse+base64+zlib ra IOC .electrum",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_stealer\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-30\"\n        hash = \"e419c64a37737dd0ce3014c1584869a1fb5e8db71077b6ebed325f77e371a3f5\"\n        package = \"license-utils-kit==0.1rc3\"\n        behavior = \"stealer\"\n    strings:\n        $ioc0 = \"http://{self.ip\" ascii wide nocase\n        $ioc0_b64 = \"http://{self.ip\" base64\n        $ioc1 = \"http://{UPSERVER_IP\" ascii wide nocase\n        $ioc1_b64 = \"http://{UPSERVER_IP\" base64\n        $ioc2 = \"https://api.telegram.org/bot{tok\" ascii wide nocase\n        $ioc2_b64 = \"https://api.telegram.org/bot{tok\" base64\n        $ioc3 = \"http://{decoded_host\" ascii wide nocase\n        $ioc3_b64 = \"http://{decoded_host\" base64\n        $code0 = \"IOC path\" ascii\n        $code1 = \"exec((_)(b'==QtTch0//9733vWnaQOR0Oeam89w/i8nanRJtkHSEuy9410dATQ1\" ascii\n        $code2 = \"exec((_)(b'=ICPnExH73v//vIV/fAWzqmEwyp9RuYXO7ifs1+3otuEZz8FFhwnh\" ascii\n        $code3 = \"exec((_)(b'L5u/n9z973//knq7077dXig/ZV8AhmFj5ljZQQ0A2LJhSAA+vXmNV\" ascii\n        $api0 = \"b64decode(\" ascii\n        $api1 = \"exec(\" ascii\n        $api2 = \"__import__(\" ascii\n        $api3 = \"subprocess.Popen\" ascii\n        $api4 = \"urlopen(\" ascii\n    condition:\n        filesize < 2MB and ((any of ($ioc*) or 2 of ($code*)) and 1 of ($api*))\n}\n",
+  "yara_test": {
+    "tpr": 0.0,
+    "fpr": 0.0
+  },
+  "unknowns": [
+    "[IOC không hợp lệ: không phải tên miền] domain: {self.ip"
+  ],
+  "stats": {
+    "steps": 8,
+    "tool_calls": 6,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 1,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 1,
+    "tokens": 32221,
+    "seconds": 351.97,
+    "ram_peak_mb": 427.5,
+    "ram_agent_peak_mb": 92.7,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "iocs_invalid": 1,
+    "attack_added": 2,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "auto_decoded": 3,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "malicious",
+    "check": {
+      "data": "login data, wallet information from the client machine",
+      "destination": "http://ip-api.com/json, http://{self.ip, http://{UPSERVER_IP, https://api.telegram.org/bot{tok",
+      "fits_purpose": "False"
+    },
+    "model_verdict": "malicious",
+    "floor_reasons": [
+      "ma_giau"
+    ],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "evidence_items": 34,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 2,
+      "levels": [
+        1,
+        2
+      ],
+      "level": 1,
+      "tune": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "tpr_other": 0.0,
+      "other_total": 8,
+      "family_filter": "stealer",
+      "meets_target": false,
+      "ioc_only": {
+        "tpr": 0.0,
+        "fpr": 0.0,
+        "tpr_other": 0.0
+      },
+      "ms": 344
+    },
+    "package_subdir": "tmp/tmp5g7yk_ba"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_050343_615121_2026-03-23-license-utils-kit-v0.1rc3.jsonl"
+}

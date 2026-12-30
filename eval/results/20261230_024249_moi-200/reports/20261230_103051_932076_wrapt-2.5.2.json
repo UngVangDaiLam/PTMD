@@ -1,0 +1,98 @@
+{
+  "package": {
+    "name": "wrapt",
+    "version": "2.5.2",
+    "sha256": "551cb49e88b3722faad780303833bc4fa70685fb1773270fb98b40d39d9fddbf",
+    "files_count": 175
+  },
+  "verdict": {
+    "label": "suspicious",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Có nhiều đoạn mã sử dụng exec/eval động, nhưng chưa rõ hành vi cụ thể và không có bằng chứng cho thấy chúng thực hiện hoạt động độc hại.",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "src/wrapt/decorators.py",
+        "line": 211,
+        "snippet": "exec(f\"def adapter{adapter}: pass\", ns, ns)"
+      },
+      "evidence_ids": [
+        "E2",
+        "E3",
+        "E4",
+        "E5",
+        "E6",
+        "E7",
+        "E8"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [
+    {
+      "id": "T1555.003",
+      "name": "Credentials from Password Stores: Credentials from Web Browsers",
+      "evidence": "semgrep_scan: rule cmp198-credential-paths tại src/wrapt/patches.py:209",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 7,
+    "tool_calls": 6,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 19871,
+    "seconds": 163.64,
+    "ram_peak_mb": 442.5,
+    "ram_agent_peak_mb": 95.9,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "attack_added": 1,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 1,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "check": {
+      "data": "",
+      "destination": "",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "suspicious",
+    "floor_reasons": [],
+    "evidence_items": 16,
+    "package_subdir": "wrapt-2.5.2"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_103051_932076_wrapt-2.5.2.jsonl"
+}

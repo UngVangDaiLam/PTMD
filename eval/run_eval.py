@@ -381,6 +381,8 @@ def main(argv: list[str] | None = None) -> int:
                 "pypi": bool((cfg.get("tools", {}).get("hash_lookup") or {}).get("pypi", True)),
                 "osv": bool((cfg.get("tools", {}).get("hash_lookup") or {}).get("osv", True)),
                 "triage": acfg.triage and not acfg.native_tool_calling,   # tool calling gốc không dùng triage
+                "verdict_floor": acfg.verdict_floor,      # chốt chặn benign (agent/guard.py)
+                "verdict_promote": acfg.verdict_promote,
                 "max_steps": acfg.max_steps, "sets": a.sets, "data": _rel(data_dir), "in_vm": in_vm, "git_commit": _git_commit()}
     print(f"{len(samples)} mẫu x {runs} lần -> {out_dir}")
     run_eval(samples, runs, out_dir, agent, manifest, resume=bool(a.resume))

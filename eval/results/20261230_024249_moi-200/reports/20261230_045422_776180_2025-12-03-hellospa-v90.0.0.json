@@ -1,0 +1,105 @@
+{
+  "package": {
+    "name": "hellospa",
+    "version": "90.0.0",
+    "sha256": "da17bddd12a154918be95c37eeff9df478de663487ac9aeaec8d81c0fe3b3712",
+    "files_count": 8
+  },
+  "verdict": {
+    "label": "suspicious",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "stealer",
+    "confidence": "medium",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Gửi thông tin môi trường máy ra URL lạ",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "http_query/http_query.py",
+        "line": 10,
+        "snippet": "web_hook = \"https://eoaqkzhr0rddtp6.m.pipedream.net\""
+      },
+      "evidence_ids": [
+        "E3",
+        "E4"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "https://eoaqkzhr0rddtp6.m.pipedream.net",
+      "evidence": {
+        "tool": "read_file",
+        "file": "http_query/http_query.py",
+        "line": 10
+      }
+    },
+    {
+      "type": "domain",
+      "value": "eoaqkzhr0rddtp6.m.pipedream.net",
+      "evidence": {
+        "tool": "read_file",
+        "file": "http_query/http_query.py",
+        "line": 10
+      },
+      "added_by": "agent"
+    }
+  ],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 10,
+    "tool_calls": 8,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 25794,
+    "seconds": 167.22,
+    "ram_peak_mb": 420.9,
+    "ram_agent_peak_mb": 89.5,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 1,
+    "final_revisions": 1,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 1,
+    "triage_blocked": 0,
+    "verify_targets": 1,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "check": {
+      "data": "Thông tin môi trường máy",
+      "destination": "https://eoaqkzhr0rddtp6.m.pipedream.net (URL lạ)",
+      "fits_purpose": "False"
+    },
+    "model_verdict": "suspicious",
+    "floor_reasons": [],
+    "evidence_items": 16,
+    "package_subdir": "tmp/tmpk4y42d6d/hellospa"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_045422_776180_2025-12-03-hellospa-v90.0.0.jsonl"
+}

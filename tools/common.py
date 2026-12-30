@@ -115,7 +115,8 @@ def code_lines(text: str, suffix: str = ".py") -> list[str]:
 _URL = re.compile(r"""\b(?:https?|ftp|wss?)://[^\s'"<>`\\)\]}]{3,300}""", re.I)
 _DISCORD = re.compile(r"(?:discord(?:app)?\.com|canary\.discord\.com)/api/webhooks/\d{5,25}/[\w-]{20,120}", re.I)
 _TELEGRAM = re.compile(r"api\.telegram\.org/bot(\d{6,12}:[\w-]{30,50})", re.I)
-_IPV4 = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")
+# "Chrome/115.0.0.0" trong User-Agent là số phiên bản, không phải IP.
+_IPV4 = re.compile(r"(?<![\d.])(?<![A-Za-z]/)(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")
 _TOKENS = [
     ("aws_access_key", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
     ("github_token", re.compile(r"\bgh[pousr]_[A-Za-z0-9]{36,}\b")),

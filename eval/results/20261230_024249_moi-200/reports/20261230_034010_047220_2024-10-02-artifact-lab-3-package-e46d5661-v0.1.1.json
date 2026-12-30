@@ -1,0 +1,133 @@
+{
+  "package": {
+    "name": "artifact-lab-3-package-e46d5661",
+    "version": "0.1.1",
+    "sha256": "89d304f1759e2c665a4fd4fb6700b47575842c6eda270ce4981b2ef85e116a4c",
+    "files_count": 8
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "lab_artifacts_revshell",
+    "behavior_type": "stealer",
+    "confidence": "medium",
+    "sources": [
+      "giống mẫu 2024-09-21-artifact-lab-3-package-db7d716a-v0.1.1",
+      "giống mẫu 2024-09-05-artifact-lab-3-package-1f7a39bc-v0.1.1",
+      "giống mẫu 2024-08-18-artifact-lab-3-package-34b21b63-v0.1.1"
+    ]
+  },
+  "behaviors": [
+    {
+      "description": "Gửi dữ liệu từ biến môi trường qua mạng đến một URL cố định.",
+      "evidence": {
+        "tool": "semgrep_scan",
+        "file": "setup.py",
+        "line": 14,
+        "snippet": "req = urllib.request.Request(url, data=encoded_data)"
+      },
+      "evidence_ids": [
+        "E6",
+        "E7"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "https://webhook.site/6b28c1c1-4904-4e98-8f3a-86437b1cd763",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "setup.py",
+        "line": 13
+      },
+      "added_by": "agent"
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: setup.py cmdclass AfterDevelop (dòng 17) chạy mã khi cài gói PyPI artifact-lab-3-package-e46d5661==0.1.1",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_lab_artifacts_revshell\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-30\"\n        hash = \"89d304f1759e2c665a4fd4fb6700b47575842c6eda270ce4981b2ef85e116a4c\"\n        package = \"artifact-lab-3-package-e46d5661==0.1.1\"\n        behavior = \"stealer\"\n    strings:\n        $ioc0 = \"https://webhook.site/6b28c1c1-4904-4e98-8f3a-86437b1cd763\" ascii wide nocase\n        $ioc0_b64 = \"https://webhook.site/6b28c1c1-4904-4e98-8f3a-86437b1cd763\" base64\n        $code0 = \"req = urllib.request.Request(url, data=encoded_data)\" ascii\n        $code1 = \"data = dict(os.environ)\" ascii\n        $code2 = \"urllib.request.urlopen(req)\" ascii\n        $api0 = \"urlopen(\" ascii\n        $api1 = \"os.environ\" ascii\n        $api2 = \"cmdclass\" ascii\n    condition:\n        filesize < 2MB and ((any of ($ioc*) or 2 of ($code*)) and 1 of ($api*))\n}\n",
+  "yara_test": {
+    "tpr": 0.75,
+    "fpr": 0.0
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 3,
+    "tool_calls": 4,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 6954,
+    "seconds": 73.42,
+    "ram_peak_mb": 390.7,
+    "ram_agent_peak_mb": 85.4,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "attack_added": 1,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "early_decision": "triage high + rule Semgrep ERROR cmp198-env-exfil (stealer)",
+    "verify_targets": 1,
+    "verify": "scanner",
+    "model_verdict": "malicious",
+    "floor_reasons": [
+      "rule_manh"
+    ],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "evidence_items": 13,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 1,
+      "levels": [
+        1
+      ],
+      "level": 1,
+      "tune": {
+        "tpr": 1.0,
+        "fpr": 0.0
+      },
+      "tpr": 0.75,
+      "fpr": 0.0,
+      "tpr_other": 0.667,
+      "other_total": 3,
+      "family_filter": "lab_artifacts_revshell",
+      "meets_target": false,
+      "ioc_only": {
+        "tpr": 0.25,
+        "fpr": 0.0,
+        "tpr_other": 0.0
+      },
+      "ms": 155
+    },
+    "package_subdir": "tmp/tmp54x9w6f8/artifact-lab-3-package-e46d5661/artifact_lab_3_package_e46d5661-0.1.1"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_034010_047220_2024-10-02-artifact-lab-3-package-e46d5661-v0.1.1.jsonl"
+}

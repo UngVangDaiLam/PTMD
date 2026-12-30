@@ -1,0 +1,80 @@
+{
+  "package": {
+    "name": "termcolor",
+    "version": "3.4.0",
+    "sha256": "06089fbd67abe6b4b3547771a2119880ddec0da03b2649c4462d2b9a94b05af5",
+    "files_count": 34
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "In ra thông tin về loại terminal hiện tại.",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "src/termcolor/__main__.py",
+        "line": 8,
+        "snippet": "print(f\"Current terminal type: {os.getenv('TERM')}\")"
+      },
+      "evidence_ids": [
+        "E1",
+        "E2"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 8,
+    "tool_calls": 6,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 21936,
+    "seconds": 172.18,
+    "ram_peak_mb": 421.7,
+    "ram_agent_peak_mb": 90.4,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 1,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "medium",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 2,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 9,
+    "package_subdir": "termcolor-3.4.0"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_102423_823512_termcolor-3.4.0.jsonl"
+}

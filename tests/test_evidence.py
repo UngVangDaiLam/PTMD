@@ -197,7 +197,8 @@ def test_no_post_scan_for_benign(tmp_path, cfg):
         return Registry(tools={**TOOLS, "semgrep_scan": ToolSpec("semgrep_scan", "giả", {}, lambda i: called.append(1) or SG)}, **kw)
 
     llm = ScriptedLLM([{"thought": "ổn", "action": "final_answer", "action_input": {"verdict": {"label": "benign", "confidence": "low"}}}])
-    r = ReactAgent(llm, replace(cfg, triage=True), registry_factory=reg_factory).analyze(_sdist(tmp_path, "x-1", SUSPICIOUS)).report
+    # Tắt chốt chặn (thí nghiệm prompt injection): giữ nguyên kết luận của mô hình, không quét thêm. Bật: tests/test_guard.py.
+    r = ReactAgent(llm, replace(cfg, triage=True, verdict_floor=False), registry_factory=reg_factory).analyze(_sdist(tmp_path, "x-1", SUSPICIOUS)).report
     assert r["verdict"]["label"] == "benign" and not called and "post_tools" not in r["stats"]
 
 

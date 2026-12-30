@@ -1,0 +1,97 @@
+{
+  "package": {
+    "name": "simplejson",
+    "version": "4.3.0",
+    "sha256": "ffe34ab51a0d37e6d1c661a5672df00d2d5e18804e38eac07abffb83fa5ec3d7",
+    "files_count": 63
+  },
+  "verdict": {
+    "label": "suspicious",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "setup.py chạy lệnh hệ thống bằng subprocess.call([sys.executable,",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "setup.py",
+        "line": 80,
+        "snippet": "subprocess.call([sys.executable,"
+      },
+      "evidence_ids": [
+        "E6"
+      ]
+    },
+    {
+      "description": "test_decode.py và test_unicode.py sử dụng eval()",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "simplejson/tests/test_decode.py",
+        "line": 104,
+        "snippet": "self.assertEqual(json.loads(s), eval(s))"
+      },
+      "evidence_ids": [
+        "E3",
+        "E4"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 6,
+    "tool_calls": 3,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 16093,
+    "seconds": 140.33,
+    "ram_peak_mb": 436.9,
+    "ram_agent_peak_mb": 102.9,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "check": {
+      "data": "",
+      "destination": "",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "suspicious",
+    "floor_reasons": [],
+    "evidence_items": 19,
+    "package_subdir": "simplejson-4.3.0"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_095729_652056_simplejson-4.3.0.jsonl"
+}

@@ -1,0 +1,80 @@
+{
+  "package": {
+    "name": "pyscreenshot",
+    "version": "3.1",
+    "sha256": "8c0e93f0aef66a6bfe55a86abfced6bd396ae4b4f6cc1e36f04a28ad2625594d",
+    "files_count": 87
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Thu thập thông tin máy qua os.environ, nhưng chỉ dùng cho mục đích chính của gói.",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "pyscreenshot/util.py",
+        "line": 28,
+        "snippet": "DISPLAY = os.environ.get(\"DISPLAY\")"
+      },
+      "evidence_ids": [
+        "E3",
+        "E4"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 9,
+    "tool_calls": 7,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 1,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 29703,
+    "seconds": 215.63,
+    "ram_peak_mb": 439.1,
+    "ram_agent_peak_mb": 103.0,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 1,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 1,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 23,
+    "package_subdir": "pyscreenshot-3.1"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_090615_919346_pyscreenshot-3.1.jsonl"
+}

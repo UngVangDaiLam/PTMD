@@ -1,0 +1,80 @@
+{
+  "package": {
+    "name": "telepot",
+    "version": "12.7",
+    "sha256": "ba123e49e72d0bd471543350c5a3aacd5a7ac38aaf7f0abccaf786936b3ba8b0",
+    "files_count": 51
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Xây dựng URL để gửi yêu cầu đến API Telegram",
+      "evidence": {
+        "tool": "read_file",
+        "file": "telepot/api.py",
+        "line": 46,
+        "snippet": "def _methodurl(req, **user_kw):"
+      },
+      "evidence_ids": [
+        "E29",
+        "E30"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 12,
+    "tool_calls": 8,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 1,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 43811,
+    "seconds": 318.42,
+    "ram_peak_mb": 431.6,
+    "ram_agent_peak_mb": 91.6,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 1,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 1,
+    "final_revisions": 1,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 31,
+    "package_subdir": "telepot-12.7"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_101905_400217_telepot-12.7.jsonl"
+}

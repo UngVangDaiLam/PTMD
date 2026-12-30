@@ -1,0 +1,77 @@
+{
+  "package": {
+    "name": "my-package-jiecub3",
+    "version": "1.6.0",
+    "sha256": "3f7467b568712fd981d6cadce7f7c8caa9b294fd35f40c87c57fa540f7c9f270",
+    "files_count": 7
+  },
+  "verdict": {
+    "label": "suspicious",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Lệnh os.system có thể được kích hoạt trong tương lai, mặc dù hiện tại nó bị bình luận.",
+      "evidence": {
+        "tool": "read_file",
+        "file": "my_package/__init__.py",
+        "line": 1,
+        "snippet": "\"\"\""
+      },
+      "evidence_ids": [
+        "E1"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 4,
+    "tool_calls": 5,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 8846,
+    "seconds": 93.48,
+    "ram_peak_mb": 410.4,
+    "ram_agent_peak_mb": 86.4,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "low",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify": "no_target",
+    "model_verdict": "suspicious",
+    "floor_reasons": [],
+    "evidence_items": 2,
+    "package_subdir": "var/folders/rs/52vst_5924nc0zz5ccww9tl80000gp/T/tmpdgxziukj/my-package-jiecub3"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_053228_824280_2026-04-21-my-package-jiecub3-v1.6.0.jsonl"
+}

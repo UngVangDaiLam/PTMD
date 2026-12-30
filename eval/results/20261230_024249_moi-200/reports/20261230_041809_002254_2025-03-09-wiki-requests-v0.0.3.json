@@ -1,0 +1,143 @@
+{
+  "package": {
+    "name": "Wiki_requests",
+    "version": "0.0.3",
+    "sha256": "f25b9431d90799bb028d331e4c6bc4dd4d3b8ee87f079aa6398dda3e29b9dabd",
+    "files_count": 10
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "reverse_shell",
+    "confidence": "medium",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Gói cài đặt yêu cầu pip install requests để tải mã từ internet và gửi thông tin máy ra ngoài.",
+      "evidence": {
+        "tool": "semgrep_scan",
+        "file": "setup.py",
+        "line": 37,
+        "snippet": "info[\"public_ip\"] = requests.get(\"https://api.ipify.org\", timeout=5).text"
+      },
+      "evidence_ids": [
+        "E14",
+        "E8",
+        "E9",
+        "E10"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "ip",
+      "value": "38.181.219.70",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "setup.py",
+        "line": 17
+      }
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: setup.py cmdclass CustomInstallCommand (dòng 58) chạy mã khi cài gói PyPI Wiki_requests==0.0.3",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1082",
+      "name": "System Information Discovery",
+      "evidence": "semgrep_scan: rule cmp198-host-info-exfil tại setup.py:33",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1041",
+      "name": "Exfiltration Over C2 Channel",
+      "evidence": "semgrep_scan: rule cmp198-host-info-exfil tại setup.py:33",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_reverse_shell\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-30\"\n        hash = \"f25b9431d90799bb028d331e4c6bc4dd4d3b8ee87f079aa6398dda3e29b9dabd\"\n        package = \"Wiki_requests==0.0.3\"\n        behavior = \"reverse_shell\"\n    strings:\n        $ioc0 = \"38.181.219.70\" ascii wide nocase\n        $ioc0_b64 = \"38.181.219.70\" base64\n        $api0 = \"os.system(\" ascii\n        $api1 = \"socket.socket(\" ascii\n        $api2 = \"getpass.getuser\" ascii\n        $api3 = \"cmdclass\" ascii\n    condition:\n        filesize < 2MB and (3 of ($api*) or any of ($ioc*))\n}\n",
+  "yara_test": {
+    "tpr": 0.0,
+    "fpr": 0.0
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 3,
+    "tool_calls": 4,
+    "tool_errors": 1,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 8340,
+    "seconds": 87.61,
+    "ram_peak_mb": 393.8,
+    "ram_agent_peak_mb": 82.0,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "attack_added": 3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "early_decision": "triage high + rule Semgrep ERROR cmp198-setup-network (other)",
+    "verify_targets": 3,
+    "verify": "scanner",
+    "model_verdict": "malicious",
+    "floor_reasons": [
+      "rule_manh"
+    ],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "evidence_items": 14,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 2,
+      "levels": [
+        1,
+        2
+      ],
+      "level": 2,
+      "tune": {
+        "tpr": 0.4,
+        "fpr": 0.0
+      },
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "tpr_other": 0.0,
+      "other_total": 1,
+      "family_filter": "reverse_shell",
+      "meets_target": false,
+      "ioc_only": {
+        "tpr": 0.0,
+        "fpr": 0.0,
+        "tpr_other": 0.0
+      },
+      "ms": 242
+    },
+    "package_subdir": "tmp/tmpvqzcp00a/wiki-requests/wiki_requests-0.0.3"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_041809_002254_2025-03-09-wiki-requests-v0.0.3.jsonl"
+}

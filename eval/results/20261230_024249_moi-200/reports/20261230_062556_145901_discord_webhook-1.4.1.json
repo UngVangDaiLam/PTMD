@@ -1,0 +1,80 @@
+{
+  "package": {
+    "name": "discord-webhook",
+    "version": "1.4.1",
+    "sha256": "2913c3ccb216e7d82911f96296f78b6b28b68a6f33a6fa5a61fc2da697b34a4d",
+    "files_count": 10
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Gói chỉ import các module cần thiết, không có hành vi đáng ngờ.",
+      "evidence": {
+        "tool": "read_file",
+        "file": "discord_webhook/async_webhook.py",
+        "line": 1,
+        "snippet": "import asyncio"
+      },
+      "evidence_ids": [
+        "E6",
+        "E7"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 9,
+    "tool_calls": 7,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 21508,
+    "seconds": 160.09,
+    "ram_peak_mb": 434.2,
+    "ram_agent_peak_mb": 103.3,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 1,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 1,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "medium",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 2,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 8,
+    "package_subdir": "discord_webhook-1.4.1"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_062556_145901_discord_webhook-1.4.1.jsonl"
+}

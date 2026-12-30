@@ -1,0 +1,76 @@
+{
+  "package": {
+    "name": "py-machineid",
+    "version": "1.0.0",
+    "sha256": "8a902a00fae8c6d6433f463697c21dc4ce98c6e55a2e0535c0273319acb0047a",
+    "files_count": 12
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Hàm thực thi lệnh hệ thống có thể được sử dụng cho mục đích hợp pháp, nhưng không có bằng chứng cho thấy nó bị lợi dụng.",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "machineid/__init__.py",
+        "line": 53,
+        "snippet": "return subprocess.run(cmd, shell=True, capture_output=True, check=True, encoding='utf-8') \\"
+      },
+      "evidence_ids": [
+        "E1"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 6,
+    "tool_calls": 6,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 11823,
+    "seconds": 81.88,
+    "ram_peak_mb": 413.6,
+    "ram_agent_peak_mb": 98.8,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 1,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "medium",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 4,
+    "package_subdir": "py-machineid-1.0.0"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_083847_889189_py_machineid-1.0.0.jsonl"
+}

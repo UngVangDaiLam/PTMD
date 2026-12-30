@@ -1,0 +1,97 @@
+{
+  "package": {
+    "name": "ping3",
+    "version": "5.1.6",
+    "sha256": "72588d79400d65dcd39c6c88a8f54b10ec46a9a0ff0a3e167d967e7e9c4fbe02",
+    "files_count": 20
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Đọc file hệ thống để lấy default route.",
+      "evidence": {
+        "tool": "read_file",
+        "file": "ping3/__init__.py",
+        "line": 190,
+        "snippet": "ICMP Payload: time (double), data"
+      },
+      "evidence_ids": [
+        "E30"
+      ]
+    },
+    {
+      "description": "Tạo tiến trình bằng cách giải mã tên miền thành địa chỉ IP.",
+      "evidence": {
+        "tool": "guarddog_scan",
+        "file": "ping3/__init__.py",
+        "line": 210,
+        "snippet": "dest_addr = socket.gethostbyname(dest_addr) # Domain name will translated into IP address, and IP address leaves unchanged."
+      },
+      "evidence_ids": [
+        "E28",
+        "E29"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 12,
+    "tool_calls": 7,
+    "tool_errors": 0,
+    "format_errors": 1,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 1,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 41943,
+    "seconds": 299.05,
+    "ram_peak_mb": 424.2,
+    "ram_agent_peak_mb": 100.3,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 1,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "check": {
+      "data": "",
+      "destination": "",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 32,
+    "package_subdir": "ping3-5.1.6"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_075732_816566_ping3-5.1.6.jsonl"
+}

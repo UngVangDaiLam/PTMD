@@ -38,11 +38,13 @@ from agent.attack import TECHNIQUES, attack_hints, check_attack
 from agent.llm import LLM, LLMReply
 from agent.memory import PeakMemory, llm_memory
 from tools.common import COMMON_DOMAINS, is_internal_ip_host, url_parts
+from agent import guard as guard_benign
 from agent.evidence import Ledger
 from agent.triage import decisive as triage_decisive
 from agent.yara_post import run_post_yara
 from agent.triage import escalate as triage_escalate
 from agent.triage import triage as run_triage
+from tools.decode_string import decode_near
 from tools.registry import FINAL_ANSWER_TOOL, TOOLS, Registry
 from tools.safe_extract import ExtractionError, Limits, extracted, package_root
 
@@ -51,6 +53,7 @@ VERDICTS = {"malicious", "suspicious", "benign"}
 CONFIDENCES = {"high", "medium", "low"}
 KEEP_FULL_OBSERVATIONS = 3     # khi phải rút gọn: giữ nguyên 3 Observation mới nhất
 OLD_OBSERVATION_CHARS = 400
+DECODED_CHARS = 900            # phần chuỗi đã giải mã đưa cho mô hình ở bước kiểm chứng
 CHARS_PER_TOKEN = 2.5          # ước lượng thận trọng (tiếng Việt + JSON tốn token hơn tiếng Anh)
 CTX_FILL = 0.75                # chỉ dùng 75% num_ctx cho lịch sử, phần còn lại cho câu trả lời
 TRIMMED_MARK = "\n... (Observation cũ đã rút gọn)"
@@ -451,6 +454,8 @@ class AgentConfig:
     observation_max_lines: int = 40
     prompt_injection_guard: bool = True
     native_tool_calling: bool = False
+    verdict_floor: bool = True      # có bằng chứng mạnh thì không cho kết luận benign (agent/guard.py); chỉ dùng khi bật triage
+    verdict_promote: bool = True    # suspicious + bằng chứng mạnh (guard.PROVEN) thì kết luận malicious; chỉ dùng khi bật triage
     triage: bool = False            # True: chạy read_metadata + triage trước, chỉ mở tool theo mức nghi ngờ
     logs_dir: Path = Path("logs")
     reports_dir: Path = Path("reports")
@@ -475,6 +480,8 @@ class AgentConfig:
             prompt_injection_guard=bool(a.get("prompt_injection_guard", True)),
             native_tool_calling=bool(a.get("native_tool_calling", False)),
             triage=bool(a.get("triage", False)),
+            verdict_floor=bool(a.get("verdict_floor", True)),
+            verdict_promote=bool(a.get("verdict_promote", True)),
             logs_dir=Path(paths.get("logs", "logs")),
             reports_dir=Path(paths.get("reports", "reports")),
             temp_root=Path(tr) if tr else None,
@@ -645,6 +652,16 @@ class ReactAgent:
                 read_files.add(_norm_rel(it["file"]))
                 parts.append(f"{got['id']} {it['file']} dòng {a}-{b}, xem vì {it['id']} [{it['label']}]\n"
                              f"khi nào chạy: {when}\n{text}")
+                # Chuỗi mã hoá trong đoạn này: code giải luôn (chỉ đọc), mô hình chỉ thấy bản cắt ngắn nên không tự giải được.
+                for dec in (decode_near("\n".join(lines), a, b) if "decode_string" in reg.names() and it["file"].endswith((".py", ".pth")) else []):
+                    dec["source"] = f"{it['file']}:{dec.pop('line')}"
+                    iocs_in(dec, seen_iocs)
+                    hints.extend(attack_hints("decode_string", dec))
+                    rows = ledger.add_output("decode_string", dec)
+                    called_ok.add("decode_string")
+                    stats["auto_decoded"] = stats.get("auto_decoded", 0) + 1
+                    parts[-1] += (f"\nchuỗi mã hoá ở dòng {dec['source'].rpartition(':')[2]} giải ra (chỉ đọc, không chạy):\n"
+                                  f"{ledger.render(rows)}\n{str(dec['result'].get('text', ''))[:DECODED_CHARS]}")
             if not parts:
                 return ""
             called_ok.add("read_file")
@@ -754,7 +771,10 @@ class ReactAgent:
                 label, _ = normalize_verdict(report.get("verdict"))
                 ms = int((time.perf_counter() - t0) * 1000)
                 # final_answer thiếu verdict hợp lệ: nhắc mô hình trả lại MỘT lần (nếu còn bước).
-                if label is None and stats["final_retries"] == 0 and step < max_steps:
+                # Hết bước vẫn được nhắc: distro 29/12 chép nguyên mẫu ở đúng bước cuối nên mất kết luận.
+                # Đã có báo cáo nháp từ trước bước kiểm chứng thì dùng nháp, khỏi tốn thêm lượt.
+                if label is None and stats["final_retries"] == 0 and (draft is None or step < max_steps):
+                    max_steps = max(max_steps, step + 1)
                     stats["final_retries"] += 1
                     reason = ("action_input rỗng, không có báo cáo" if found == "missing"
                               else "thiếu verdict.label hợp lệ (malicious|suspicious|benign)")
@@ -782,7 +802,8 @@ class ReactAgent:
                 # Chưa ai xem đoạn mã bị cảnh báo mà đã kết luận: cho xem rồi hỏi lại MỘT lần. Áp dụng cả hai chiều
                 # (nói độc, hoặc nói sạch trong khi có dấu hiệu mạnh), để bước này không nghiêng về nhãn nào.
                 if ledger is not None and label is not None and "verify" not in stats and (
-                        label != "benign" or tri["level"] == "high" or any(i["strong"] for i in ledger.items)):
+                        label != "benign" or tri["level"] == "high" or any(i["strong"] for i in ledger.items)
+                        or (tri["level"] == "medium" and "read_file" not in called_ok)):
                     msg = verify_step("Trước khi chốt kết luận, xem lại đoạn mã", step, ledger.cited_ids(report))
                     stats["verify"] = "before_final" if msg else "no_target"
                     if msg:
@@ -952,6 +973,10 @@ class ReactAgent:
             if llm_failed:
                 stats["llm_errors"] = stats.get("llm_errors", 0) + 1
             final = self._forced_final(messages, fh, step + 1, stats, short=ledger is not None)
+            if final is not None and draft is None and stats["final_retries"] == 0 and normalize_verdict(final.get("verdict"))[0] is None:
+                stats["final_retries"] += 1         # có báo cáo nhưng thiếu nhãn: hỏi lại đúng một lần
+                messages.append({"role": "user", "content": prompts.final_retry_prompt("thiếu verdict.label hợp lệ")})
+                final = self._forced_final(messages, fh, step + 2, stats, short=ledger is not None) or final
 
         if draft is not None and normalize_verdict((final or {}).get("verdict"))[0] is None:
             final = draft                       # lượt kiểm chứng hỏng: giữ báo cáo trước đó, không bỏ trắng
@@ -961,7 +986,32 @@ class ReactAgent:
             label, _ = normalize_verdict(final.get("verdict"))
             if isinstance(final.get("check"), dict):
                 stats["check"] = {k: str(final["check"].get(k, ""))[:200] for k in ("data", "destination", "fits_purpose")}
-            if label == "malicious" or (label == "suspicious" and osv_ids):
+            stats["model_verdict"] = label
+            proven: list[dict] = []
+            if label is not None:
+                if tri["level"] != "low" and {"benign": self.cfg.verdict_floor, "suspicious": self.cfg.verdict_promote}.get(label):
+                    # Mô hình kết luận mà chưa quét đủ (aet-test: không gọi GuardDog): code chạy nốt, không tốn lượt LLM.
+                    for tool in SCANNERS:
+                        if tool in attempted or tool in unavailable or tool not in reg.names():
+                            continue
+                        auto_run(tool, step + 1, "mô hình kết luận khi chưa quét đủ (không dùng LLM)")
+                        triage_escalate(tri, tool, auto_out.get(tool))
+                        if found := triage_decisive(tri, tool, auto_out.get(tool)):
+                            stats.setdefault("early_decision", found)
+                    if "decode_string" in reg.names() and (dec := guard_benign.hidden_code(root)):
+                        iocs_in(dec, seen_iocs)
+                        hints.extend(attack_hints("decode_string", dec))
+                        ledger.add_output("decode_string", dec)
+                        called_ok.add("decode_string")
+                why = guard_benign.reasons(ledger.items, pre_meta, root, tri["level"], stats.get("early_decision", ""),
+                                           "read_file" in called_ok)
+                stats["floor_reasons"] = [w["why"] for w in why]
+                if why and label == "benign" and self.cfg.verdict_floor:
+                    label, final = "suspicious", ledger.floor(final, why)
+                    stats["verdict_floor"] = True
+                if label != "benign" and self.cfg.verdict_promote:
+                    proven = [w for w in why if w["why"] in guard_benign.PROVEN]
+            if label == "malicious" or proven or (label == "suspicious" and osv_ids):
                 stats["post_tools"] = []
                 for tool in POST_TOOLS:
                     if tool in attempted or tool in unavailable or tool not in reg.names():
@@ -975,6 +1025,9 @@ class ReactAgent:
                 stats["verdict_contradiction"] = True
             if final.pop("lookup_only", False):
                 stats["lookup_only"] = True
+            if proven and normalize_verdict(final.get("verdict"))[0] == "suspicious":
+                final = ledger.promote(final, proven)
+                stats["verdict_promoted"] = True
             stats["evidence_items"] = len(ledger.items)
 
         report = self.finalize(final, called_ok, facts, yara_runs, seen_iocs, read_files, osv_ids, hints,

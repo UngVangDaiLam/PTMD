@@ -1,0 +1,84 @@
+{
+  "package": {
+    "name": "plumbum",
+    "version": "2.0.2",
+    "sha256": "233751d7819c9e6743ec1c2405927eb4fa52a284c7b894bd10e28106a9309a92",
+    "files_count": 172
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "đoạn mã dòng 523-528",
+      "evidence": {
+        "tool": "read_file",
+        "file": "plumbum/path/base.py",
+        "line": 523,
+        "snippet": "def absolute(self) -> Self:"
+      },
+      "evidence_ids": [
+        "E29"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 10,
+    "tool_calls": 7,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 2,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 39177,
+    "seconds": 325.29,
+    "ram_peak_mb": 442.6,
+    "ram_agent_peak_mb": 89.6,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 1,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 1,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "check": {
+      "data": "执行外部命令",
+      "destination": "本地文件系统",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 31,
+    "package_subdir": "plumbum-2.0.2"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_080428_485618_plumbum-2.0.2.jsonl"
+}

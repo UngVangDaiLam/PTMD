@@ -1,0 +1,149 @@
+{
+  "package": {
+    "name": "pyngrok",
+    "version": "9.1.5",
+    "sha256": "4919f15bb73630a7d5637c0c50ca0d2a7900912d2116cf7cd5a446a1e42a4a87",
+    "files_count": 29
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "downloader_dropper",
+    "confidence": "medium",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Tải mã từ URL và thực thi",
+      "evidence": {
+        "tool": "semgrep_scan",
+        "file": "pyngrok/installer.py",
+        "line": 388,
+        "snippet": "f.write(buffer)"
+      },
+      "evidence_ids": [
+        "E20"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "https://bin.ngrok.com/c/bNyj1mQVY4c/",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "pyngrok/installer.py",
+        "line": 25
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "domain",
+      "value": "bin.ngrok.com",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "pyngrok/installer.py",
+        "line": 25
+      },
+      "added_by": "agent"
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: gói PyPI pyngrok==9.1.5 phát tán mã độc qua kho gói",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1105",
+      "name": "Ingress Tool Transfer",
+      "evidence": "semgrep_scan: rule cmp198-download-exec tại pyngrok/installer.py:388",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1059.006",
+      "name": "Command and Scripting Interpreter: Python",
+      "evidence": "semgrep_scan: rule cmp198-download-exec tại pyngrok/installer.py:388",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_downloader_dropper\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-30\"\n        hash = \"4919f15bb73630a7d5637c0c50ca0d2a7900912d2116cf7cd5a446a1e42a4a87\"\n        package = \"pyngrok==9.1.5\"\n        behavior = \"downloader_dropper\"\n    strings:\n        $ioc0 = \"https://bin.ngrok.com/c/bNyj1mQVY4c/\" ascii wide nocase\n        $ioc0_b64 = \"https://bin.ngrok.com/c/bNyj1mQVY4c/\" base64\n        $ioc1 = \"bin.ngrok.com\" ascii wide nocase\n        $ioc1_b64 = \"bin.ngrok.com\" base64\n        $code0 = \"f.write(buffer)\" ascii\n        $code1 = \"proc: subprocess.Popen,  # type: ignore\" ascii\n        $code2 = \"@mock.patch(\\\"subprocess.call\\\")\" ascii\n        $code3 = \"@mock.patch(\\\"subprocess.Popen\\\")\" ascii\n        $api0 = \"subprocess.Popen\" ascii\n        $api1 = \"urlopen(\" ascii\n        $api2 = \"os.environ\" ascii\n    condition:\n        filesize < 2MB and ((any of ($ioc*) or 2 of ($code*)) and 1 of ($api*))\n}\n",
+  "yara_test": {
+    "tpr": 0.0,
+    "fpr": 0.04
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 6,
+    "tool_calls": 5,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 19491,
+    "seconds": 155.23,
+    "ram_peak_mb": 442.1,
+    "ram_agent_peak_mb": 102.7,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "attack_added": 3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 1,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 1,
+    "verify": "before_final",
+    "verdict_before_check": "malicious",
+    "model_verdict": "malicious",
+    "floor_reasons": [],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "evidence_items": 21,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 2,
+      "levels": [
+        1,
+        2
+      ],
+      "level": 1,
+      "tune": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "tpr": 0.0,
+      "fpr": 0.04,
+      "tpr_other": 0.0,
+      "other_total": 7,
+      "family_filter": "downloader_dropper",
+      "meets_target": false,
+      "ioc_only": {
+        "tpr": 0.0,
+        "fpr": 0.04,
+        "tpr_other": 0.0
+      },
+      "ms": 281
+    },
+    "package_subdir": "pyngrok-9.1.5"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_084856_479743_pyngrok-9.1.5.jsonl"
+}

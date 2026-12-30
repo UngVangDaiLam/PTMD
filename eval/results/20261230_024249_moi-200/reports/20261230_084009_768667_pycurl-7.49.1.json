@@ -1,0 +1,81 @@
+{
+  "package": {
+    "name": "pycurl",
+    "version": "7.49.1",
+    "sha256": "585a18be40347ac9129efa41dec37e7250fb3f204d88be91cee77284e327a899",
+    "files_count": 290
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Gói pycurl có lời gọi đáng ngờ như chạy lệnh hệ thống nhưng được sử dụng để cấu hình và kiểm tra tính năng của curl.",
+      "evidence": {
+        "tool": "semgrep_scan",
+        "file": "setup.py",
+        "line": 44,
+        "snippet": "p = subprocess.Popen((self.curl_config(), '--features'),"
+      },
+      "evidence_ids": [
+        "E17",
+        "E20",
+        "E21"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 6,
+    "tool_calls": 3,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 18516,
+    "seconds": 171.69,
+    "ram_peak_mb": 437.6,
+    "ram_agent_peak_mb": 98.8,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 27,
+    "package_subdir": "pycurl-7.49.1"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_084009_768667_pycurl-7.49.1.jsonl"
+}

@@ -1,0 +1,79 @@
+{
+  "package": {
+    "name": "requetses",
+    "version": "0.5",
+    "sha256": "b8a4132a87a8dfa74d61048c177157e5fd279b37f5e29d1284ce2a4a5d86e5eb",
+    "files_count": 6
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Đoạn mã chỉ định một token Telegram nhưng không thực hiện hành vi exfiltration.",
+      "evidence": {
+        "tool": "guarddog_scan",
+        "file": "requetses/__init__.py",
+        "line": 6,
+        "snippet": "Token2_Golden = 'DA_CHE_TOKEN_TELEGRAM_6'"
+      },
+      "evidence_ids": [
+        "E4"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 4,
+    "tool_calls": 3,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 7889,
+    "seconds": 78.99,
+    "ram_peak_mb": 416.7,
+    "ram_agent_peak_mb": 87.1,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 1,
+    "triage_blocked": 0,
+    "verify_targets": 1,
+    "verify": "before_final",
+    "verdict_before_check": "malicious",
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 8,
+    "package_subdir": "tmp/tmp05nt_f4x/requetses"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_040835_693380_2024-12-31-requetses-v0.5.jsonl"
+}

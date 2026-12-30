@@ -1,0 +1,107 @@
+{
+  "package": {
+    "name": "suyo",
+    "version": "1.1.1",
+    "sha256": "8a553f1ac31f3cd00e9cc94a2d7bef83ce2e6d33851f4b987421bd2bfb07bb98",
+    "files_count": 8
+  },
+  "verdict": {
+    "label": "suspicious",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "stealer",
+    "confidence": "medium",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Gửi embed thông qua webhook Discord khi hàm init được gọi.",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "suyo/core.py",
+        "line": 45,
+        "snippet": "\"https://discord.com/api/webhooks/DA_CHE_WEBHOOK_DISCORD_5\","
+      },
+      "evidence_ids": [
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E8"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "webhook",
+      "value": "https://discord.com/api/webhooks/DA_CHE_WEBHOOK_DISCORD_5",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "suyo/core.py",
+        "line": 45
+      },
+      "added_by": "agent"
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1567",
+      "name": "Exfiltration Over Web Service",
+      "evidence": "semgrep_scan: rule cmp198-webhook-url tại suyo/core.py:45",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 8,
+    "tool_calls": 6,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 25206,
+    "seconds": 209.05,
+    "ram_peak_mb": 419.7,
+    "ram_agent_peak_mb": 89.4,
+    "ram_source": "psutil",
+    "llm_ram_mb": 5217.1,
+    "llm_vram_mb": 0.0,
+    "attack_added": 1,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 1,
+    "triage_blocked": 0,
+    "verify_targets": 1,
+    "verify": "before_final",
+    "verdict_before_check": "malicious",
+    "check": {
+      "data": "",
+      "destination": "https://discord.com/api/webhooks/DA_CHE_WEBHOOK_DISCORD_5",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "suspicious",
+    "floor_reasons": [],
+    "evidence_items": 13,
+    "package_subdir": "tmp/tmpvwpip1ty/suyo"
+  },
+  "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_044033_619712_2025-09-19-suyo-v1.1.1.jsonl"
+}

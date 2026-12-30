@@ -225,29 +225,33 @@ Trường không đưa cho LLM được code giữ lại: `attack` để tự đ
 **Sơ đồ 1. Toàn bộ đường đi của một gói**
 
 ```mermaid
-%%{init: {"flowchart": {"wrappingWidth": 420}}}%%
+%%{init: {"flowchart": {"wrappingWidth": 420, "rankSpacing": 28, "nodeSpacing": 60}}}%%
 flowchart TD
     A(["Gói PyPI: .tar.gz hoặc .whl"]):::io --> B["CODE: giải nén an toàn"]:::code
     B -->|"giải nén lỗi"| BX(["Nghi ngờ / tin cậy thấp, ghi lý do"]):::io
     B -->|"xong"| C["CÔNG CỤ: read_metadata<br/>đọc tên, file, setup.py"]:::tool
-    C --> D["CODE: quét nhanh, chấm điểm,<br/>xếp mức low / medium / high"]:::code
+    C --> D["CODE: TRIAGE (quét nhanh)<br/>chấm điểm, xếp mức low / medium / high"]:::code
     D --> E["CODE: đánh số bằng chứng E1, E2...<br/>và chỉ mở các công cụ hợp mức"]:::code
-    E --> F["LLM: đọc bằng chứng,<br/>chọn công cụ kế tiếp hoặc kết luận"]:::llm
+    E --> E1{{"CODE: mức low?"}}:::code
+    E1 -->|"low"| E2["CÔNG CỤ: Semgrep, code tự chạy<br/>có phát hiện thì nâng mức"]:::tool
+    E1 -->|"medium / high"| F["LLM: đọc bằng chứng,<br/>chọn công cụ kế tiếp hoặc kết luận"]:::llm
+    E2 --> F
     F -->|"gọi công cụ"| G["CODE: kiểm lời gọi có hợp lệ không"]:::code
-    G -->|"không hợp lệ: nhắc lại"| F
+    G -->|"sai: nhắc"| F
     G -->|"hợp lệ"| H["CÔNG CỤ: Semgrep, GuardDog, read_file...<br/>chạy và trả kết quả"]:::tool
     H --> I["CODE: đánh số bằng chứng mới,<br/>xem có cần nâng mức không"]:::code
-    I --> J{"CODE: đủ dấu hiệu<br/>để dừng chưa?"}:::code
-    J -->|"chưa"| F
+    I --> J{{"CODE: đủ dấu hiệu<br/>để dừng chưa?"}}:::code
+    J -->|"chưa, còn bước"| F
+    J -->|"hết bước: LLM phải chốt"| M
     J -->|"đủ"| K["CODE: lấy tối đa 3 đoạn mã đáng ngờ,<br/>hỏi LLM 3 câu"]:::code
     F -->|"kết luận khi chưa xem mã đáng ngờ"| K
     K --> L["LLM: đọc mã, trả lời 3 câu, kết luận"]:::llm
     F -->|"kết luận, không cần xem lại"| M
-    L --> M["CODE: kiểm bằng chứng, loại chỗ bịa,<br/>điền file, dòng, IOC, ATT&CK, họ"]:::code
-    M --> N{"CODE: kết luận<br/>là độc?"}:::code
+    L --> M["CODE: kiểm bằng chứng, loại chỗ bịa,<br/>điền file, dòng, IOC, ATT&CK, họ<br/>(kết luận độc: chạy bù Semgrep, fuzzy nếu thiếu)"]:::code
+    M --> N{{"CODE: kết luận<br/>là độc?"}}:::code
     N -->|"có"| O["CODE: dựng luật YARA từ gói này"]:::code
     O --> Q["CÔNG CỤ: yara_generate_test thử luật<br/>trên kho tham chiếu (49 độc, 29 sạch)"]:::tool
-    Q --> R{"CODE: bắt được mẫu cùng họ,<br/>không bắt nhầm gói sạch?"}:::code
+    Q --> R{{"CODE: bắt được mẫu cùng họ,<br/>không bắt nhầm gói sạch?"}}:::code
     R -->|"chưa đạt: chỉnh luật, thử tối đa 3 lần"| O
     R -->|"đạt, hoặc hết lượt: giữ luật tốt nhất"| T["CÔNG CỤ: yara_generate_test<br/>chấm 1 lần trên gói chấm"]:::tool
     N -->|"không"| P(["Báo cáo JSON + Markdown<br/>+ nhật ký từng bước .jsonl"]):::io
@@ -263,7 +267,7 @@ flowchart TD
 | Bước | CODE | LLM | CÔNG CỤ | Sơ đồ |
 |---|---|---|---|---|
 | 1. Giải nén | Giải nén, chặn file nguy hiểm | | | 1 |
-| 2. Quét nhanh | Chấm điểm, xếp mức, mở công cụ | | `read_metadata` đọc thông tin gói | 2 |
+| 2. Triage (quét nhanh) | Chấm điểm, xếp mức, mở công cụ | | `read_metadata` đọc thông tin gói. Mức low: thêm Semgrep do code tự chạy | 2 |
 | 3. Chọn công cụ | Kiểm lựa chọn có hợp lệ không | **Chọn công cụ, ghi lý do** | | 3 |
 | 4. Chạy công cụ | Đánh số bằng chứng, nâng mức, xét dừng | Đọc kết quả, chọn tiếp | Quét, đọc, giải mã, tra cứu | 4a, 4b |
 | 5. Xem lại mã | Chọn đoạn mã, đặt câu hỏi | **Trả lời 3 câu** | Thêm tối đa 1 lần đọc hoặc giải mã | 5 |
@@ -274,7 +278,7 @@ flowchart TD
 
 Chặn đường dẫn trỏ ra ngoài và file nén phá máy. Mỗi gói một thư mục tạm, xong thì xóa.
 
-### Bước 2. Đọc thông tin và xếp mức nghi ngờ (code)
+### Bước 2. Triage: đọc thông tin và xếp mức nghi ngờ (code)
 
 Code chạy `read_metadata`, rồi tìm các lời gọi nhạy cảm và cộng điểm:
 
@@ -328,7 +332,7 @@ Nguyên tắc: dấu hiệu càng hiếm ở gói sạch thì điểm càng cao.
 
 **Còn thiếu:** tần suất ở gói độc, phải đo trong VM bằng `python -m scripts.triage_stats`. Có đủ hai phía mới nói được điểm nào tách độc với sạch tốt. Không chỉnh điểm cho đẹp trên chính 200 gói dùng để chấm, vì như vậy là xem trước đáp án. Điểm chỉ quyết định mở công cụ nào, không quyết định độc hay lành.
 
-**Sơ đồ 2. Quét nhanh và xếp mức**
+**Sơ đồ 2. Triage: quét nhanh và xếp mức**
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 420}}}%%
@@ -343,7 +347,8 @@ flowchart TD
     E -->|"có"| M["MEDIUM, tối đa 8 bước<br/>mở thêm semgrep_scan,<br/>guarddog_scan, decode_string"]:::code
     E -->|"không"| L["LOW, tối đa 4 bước<br/>hash_lookup, check_typosquat, read_file"]:::code
     L --> SG["CÔNG CỤ: semgrep_scan<br/>do code tự chạy"]:::tool
-    SG -->|"có phát hiện: nâng mức"| M
+    SG -->|"1 đến 2 phát hiện"| M
+    SG -->|"rule ERROR hoặc từ 3 phát hiện"| H
     H --> X["LLM: bắt đầu chọn công cụ<br/>trong danh sách đang mở"]:::llm
     M --> X
     SG -->|"không có gì"| X
@@ -353,7 +358,7 @@ flowchart TD
     classDef io fill:#f3f4f6,stroke:#4b5563,color:#111827
 ```
 
-Sơ đồ bỏ bớt vài chi tiết nhỏ: file mã trên 512 KB cộng 1 điểm, trên 5 MB cộng 2 điểm; giải mã hex hoặc nạp pickle 1 điểm; gọi API hệ điều hành cấp thấp 2 điểm. Ở mức low, Semgrep thấy dấu hiệu mạnh (rule ERROR hoặc từ 3 phát hiện) thì lên thẳng high.
+Sơ đồ bỏ bớt vài chi tiết nhỏ: file mã trên 512 KB cộng 1 điểm, trên 5 MB cộng 2 điểm; giải mã hex hoặc nạp pickle 1 điểm; gọi API hệ điều hành cấp thấp 2 điểm.
 
 ### Bước 3. LLM chọn công cụ (LLM)
 
@@ -362,6 +367,42 @@ LLM nhận danh sách bằng chứng ban đầu và danh sách công cụ đang 
 ```json
 {"thought": "vì sao chọn", "action": "tên công cụ", "action_input": {"path": "."}}
 ```
+
+#### LLM được chọn công cụ nào ở từng mức
+
+| Công cụ | low | medium | high | Dùng để |
+|---|---|---|---|---|
+| `hash_lookup` | Chọn được | Chọn được | Chọn được | Tra hash và tên gói trên các nguồn bên ngoài |
+| `check_typosquat` | Chọn được | Chọn được | Chọn được | Xem tên gói có nhái gói nổi tiếng không |
+| `read_file` | Chọn được | Chọn được | Chọn được | Đọc một đoạn mã cụ thể |
+| `semgrep_scan` | Code tự chạy | Chọn được | Chọn được | Quét mã bằng luật của nhóm |
+| `guarddog_scan` | Không | Chọn được | Chọn được | Quét mã bằng luật của GuardDog |
+| `decode_string` | Không | Chọn được | Chọn được | Giải mã một chuỗi, không chạy |
+| `fuzzy_similarity` | Không | Không | Chọn được | So với mẫu độc đã biết họ |
+| `final_answer` | Chọn được | Chọn được | Chọn được | Kết thúc và nộp kết luận |
+| **Số công cụ phân tích LLM chọn được** | **3** | **6** | **7** | Không tính `final_answer` |
+| **Số bước tối đa** | **4** | **8** | **12** | |
+
+Hai công cụ LLM không phải chọn ở mức nào:
+
+- `read_metadata`: code luôn chạy đầu tiên cho mọi gói.
+- `yara_generate_test`: code chạy sau khi có kết luận độc (Bước 7).
+
+Hai điều cần nhớ thêm:
+
+- `read_file` chỉ được gọi tối đa 3 lần mỗi gói, ở mọi mức.
+- Gói bị kết luận độc mà chưa chạy `semgrep_scan` hoặc `fuzzy_similarity` thì code tự chạy bù để đủ bằng chứng, kể cả khi mức đó chưa mở.
+
+LLM gọi công cụ chưa mở thì code không chạy, chỉ nhắc lại danh sách được chọn. Lượt đó vẫn tính là một bước.
+
+Mức có thể tăng giữa chừng, không bao giờ giảm. Tăng mức thì mở thêm công cụ và thêm bước:
+
+| Công cụ vừa chạy | Lên medium (nếu đang low) | Lên thẳng high |
+|---|---|---|
+| `semgrep_scan` | Có 1 đến 2 phát hiện, không có rule mức ERROR | Có rule mức ERROR, hoặc từ 3 phát hiện |
+| `guarddog_scan` | Đã ở medium trở lên mới gọi được | Từ 2 rule đe doạ, hoặc 1 rule thuộc nhóm mạnh |
+| `hash_lookup` | Không | OSV xác nhận gói độc |
+| `decode_string` | Đã ở medium trở lên mới gọi được | Chuỗi giải ra có địa chỉ, tên miền hoặc IOC khác |
 
 ### Bước 4. Chạy công cụ và đánh số bằng chứng (code)
 
@@ -415,6 +456,36 @@ Code lấy tối đa 3 đoạn mã đáng ngờ nhất, ghi kèm **khi nào đo�
 Bước này chạy khi máy quét thấy dấu hiệu mạnh, hoặc khi LLM định kết luận mà chưa xem mã. Riêng gói LLM nói "sạch", mức chưa tới high và không có dấu hiệu mạnh thì không cần xem lại.
 
 Nếu chưa rõ, LLM được gọi thêm đúng một lần `read_file` hoặc `decode_string` (khi bước này do máy quét kích hoạt).
+
+#### Chọn 3 đoạn mã như thế nào
+
+Chọn từ sổ bằng chứng (E1, E2...), không ngẫu nhiên và không phải 3 mã đầu tiên. Code xếp theo thứ tự:
+
+| Ưu tiên | Loại bằng chứng |
+|---|---|
+| 1 | Dấu hiệu mạnh: rule Semgrep mức ERROR, rule GuardDog thuộc nhóm mạnh |
+| 2 | Bằng chứng LLM tự trích khi định kết luận |
+| 3 | Rule khác của máy quét |
+| 4 | Dấu hiệu nặng của triage: `exec`/`eval`, giải mã, webhook, đọc mật khẩu |
+| Không lấy | Dấu hiệu chung như "có gọi mạng"; bằng chứng không có số dòng |
+
+- File trong `tests`, `docs`, `examples` luôn xếp sau cùng, dù rule mạnh.
+- Cùng ưu tiên thì lấy mã E nhỏ hơn. Hai chỗ cách nhau từ 12 dòng trở xuống trong cùng file chỉ tính một.
+- **Vì sao chỉ 3:** mô hình chỉ nhớ được 8192 token mỗi gói. Mỗi đoạn tối đa 36 dòng, khoảng 1500 ký tự. Đưa hết thì tràn bộ nhớ và mô hình nhỏ dễ lạc.
+- LLM vẫn nhận danh sách bằng chứng của các công cụ đã chạy (tên rule, file, dòng). Chỉ phần mã đầy đủ là giới hạn 3 đoạn.
+
+**Code biết dấu hiệu nào mạnh bằng cách nào?** Không phải công cụ nào cũng tự ghi mức độ. Nhóm viết sẵn luật quy đổi trong code, theo tên công cụ và tên rule:
+
+| Công cụ | Có tự ghi mức không | Code coi là mạnh khi |
+|---|---|---|
+| `semgrep_scan` | Có, nhóm ghi trong từng rule | Rule mức ERROR |
+| `guarddog_scan` | Code không dựa vào mức nào của GuardDog, chỉ dựa vào tên rule | Tên rule nằm trong danh sách 10 rule nhóm chọn |
+| `hash_lookup` | Không | OSV có mã `MAL-` đúng tên gói, hoặc từ 3 engine VirusTotal báo độc |
+| Triage, `check_typosquat`, `fuzzy_similarity`, `decode_string`, `read_file` | Không | Không bao giờ được tính là mạnh |
+
+Kết quả không có file và số dòng (OSV, VirusTotal, tên nhái, giống mẫu cũ) không vào danh sách 3 đoạn vì không có mã để mở. LLM vẫn thấy chúng trong danh sách bằng chứng.
+
+**Điểm hở:** gói có hơn 3 dấu hiệu mạnh thì từ đoạn thứ tư trở đi không được xem mã. LLM xem 3 đoạn rồi nói "sạch" thì kết luận vẫn là sạch, code chỉ ghi "cần người xem lại" kèm dấu hiệu mạnh vào báo cáo.
 
 **Sơ đồ 5. Xem lại mã trước khi kết luận**
 

@@ -1,0 +1,55 @@
+{
+  "package": {
+    "name": "requestn",
+    "version": "8.0",
+    "sha256": ""
+  },
+  "verdict": {
+    "label": "malicious"
+  },
+  "family": {
+    "name": "requestn",
+    "behavior_type": "stealer"
+  },
+  "behaviors": [
+    {
+      "description": "Khi import, lấy mọi file trong thư mục hiện tại và gửi lên bot Telegram bằng sendDocument",
+      "evidence": {
+        "tool": "manual",
+        "file": "requestn/requestn.py",
+        "line": 31,
+        "snippet": ""
+      }
+    }
+  ],
+  "iocs": [
+    {
+      "type": "token",
+      "value": "DA_CHE_TOKEN_TELEGRAM_3",
+      "evidence": {
+        "tool": "manual",
+        "file": "requestn/requestn.py",
+        "line": 10
+      }
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "gói PyPI độc (chuỗi cung ứng)"
+    },
+    {
+      "id": "T1005",
+      "name": "Data from Local System",
+      "evidence": "requestn/requestn.py:24"
+    },
+    {
+      "id": "T1567",
+      "name": "Exfiltration Over Web Service",
+      "evidence": "requestn/requestn.py:31"
+    }
+  ],
+  "notes": "[MAL-2024-1547] Lấy file hệ điều hành gửi lên kênh Telegram | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); chưa có người đọc lại",
+  "unknowns": []
+}

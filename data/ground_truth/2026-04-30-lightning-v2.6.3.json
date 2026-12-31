@@ -1,0 +1,77 @@
+{
+  "package": {
+    "name": "lightning",
+    "version": "2.6.3",
+    "sha256": ""
+  },
+  "verdict": {
+    "label": "malicious"
+  },
+  "family": {
+    "name": "compr_lightning",
+    "behavior_type": "stealer"
+  },
+  "behaviors": [
+    {
+      "description": "Khi import, chạy nền một tiến trình ẩn output",
+      "evidence": {
+        "tool": "manual",
+        "file": "lightning/__init__.py",
+        "line": 14,
+        "snippet": ""
+      }
+    },
+    {
+      "description": "start.py tải Bun rồi dùng để chạy mã JavaScript bị làm rối router_runtime.js",
+      "evidence": {
+        "tool": "manual",
+        "file": "lightning/_runtime/start.py",
+        "line": 67,
+        "snippet": ""
+      }
+    }
+  ],
+  "iocs": [
+    {
+      "type": "path",
+      "value": "lightning/_runtime/router_runtime.js",
+      "evidence": {
+        "tool": "manual",
+        "file": "lightning/_runtime/router_runtime.js",
+        "line": 0
+      }
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "gói PyPI độc (chuỗi cung ứng)"
+    },
+    {
+      "id": "T1105",
+      "name": "Ingress Tool Transfer",
+      "evidence": "lightning/_runtime/start.py:67"
+    },
+    {
+      "id": "T1059.007",
+      "name": "Command and Scripting Interpreter: JavaScript",
+      "evidence": "lightning/_runtime/start.py:87"
+    },
+    {
+      "id": "T1027",
+      "name": "Obfuscated Files or Information",
+      "evidence": "lightning/_runtime/router_runtime.js:1"
+    },
+    {
+      "id": "T1552.001",
+      "name": "Unsecured Credentials: Credentials In Files",
+      "evidence": "lightning/_runtime/router_runtime.js:1"
+    }
+  ],
+  "notes": "[MAL-2026-3201] Gói thật bị chiếm: import là chạy infostealer JavaScript | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); chưa có người đọc lại",
+  "unknowns": [
+    "router_runtime.js nặng 11 MB bị làm rối bằng biến _0x, không thấy địa chỉ dạng chữ thường nên chưa biết nơi nhận dữ liệu",
+    "Link tải Bun trên github.com/oven-sh là của dự án thật, không tính IOC"
+  ]
+}

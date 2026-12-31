@@ -23,6 +23,7 @@ TECHNIQUES: dict[str, str] = {
     "T1059.001": "Command and Scripting Interpreter: PowerShell",
     "T1059.003": "Command and Scripting Interpreter: Windows Command Shell",
     "T1059.004": "Command and Scripting Interpreter: Unix Shell",
+    "T1059.005": "Command and Scripting Interpreter: Visual Basic",
     "T1059.006": "Command and Scripting Interpreter: Python",
     "T1059.007": "Command and Scripting Interpreter: JavaScript",
     "T1106": "Native API",
@@ -35,8 +36,10 @@ TECHNIQUES: dict[str, str] = {
     "T1053.003": "Scheduled Task/Job: Cron",
     "T1053.005": "Scheduled Task/Job: Scheduled Task",
     "T1543": "Create or Modify System Process",
+    "T1543.001": "Create or Modify System Process: Launch Agent",
     "T1543.002": "Create or Modify System Process: Systemd Service",
     "T1546.004": "Event Triggered Execution: Unix Shell Configuration Modification",
+    "T1546.018": "Event Triggered Execution: Python Startup Hooks",
     "T1546.016": "Event Triggered Execution: Installer Packages",
     "T1547.001": "Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder",
     "T1176": "Browser Extensions",
@@ -50,6 +53,8 @@ TECHNIQUES: dict[str, str] = {
     "T1036.005": "Masquerading: Match Legitimate Name or Location",
     "T1055": "Process Injection",
     "T1070.004": "Indicator Removal: File Deletion",
+    "T1197": "BITS Jobs",
+    "T1622": "Debugger Evasion",
     "T1112": "Modify Registry",
     "T1218": "System Binary Proxy Execution",
     "T1497": "Virtualization/Sandbox Evasion",
@@ -62,6 +67,8 @@ TECHNIQUES: dict[str, str] = {
     "T1539": "Steal Web Session Cookie",
     "T1552": "Unsecured Credentials",
     "T1552.001": "Unsecured Credentials: Credentials In Files",
+    "T1552.003": "Unsecured Credentials: Shell History",
+    "T1552.005": "Unsecured Credentials: Cloud Instance Metadata API",
     "T1552.004": "Unsecured Credentials: Private Keys",
     "T1555": "Credentials from Password Stores",
     "T1555.003": "Credentials from Password Stores: Credentials from Web Browsers",
@@ -99,6 +106,7 @@ TECHNIQUES: dict[str, str] = {
     "T1020": "Automated Exfiltration",
     "T1041": "Exfiltration Over C2 Channel",
     "T1048": "Exfiltration Over Alternative Protocol",
+    "T1048.003": "Exfiltration Over Alternative Protocol: Exfiltration Over Unencrypted Non-C2 Protocol",
     "T1567": "Exfiltration Over Web Service",
     "T1567.002": "Exfiltration Over Web Service: Exfiltration to Cloud Storage",
     "T1567.004": "Exfiltration Over Web Service: Exfiltration Over Webhook",
@@ -226,6 +234,11 @@ def attack_hints(action: str, output: object) -> list[dict]:
                 loc = _loc(r.get("findings"))
                 for tid in GUARDDOG_ATTACK.get(str(r.get("rule", "")), ()):
                     hints.append({"id": tid, "evidence": f"guarddog_scan: rule {r['rule']}" + (f" tại {loc}" if loc else "")})
+    elif action == "static_facts":
+        for t in output.get("techniques") or []:
+            if isinstance(t, dict) and t.get("id"):
+                loc = f" tại {t['file']}:{t.get('line', 0)}" if t.get("file") else ""
+                hints.append({"id": str(t["id"]), "evidence": f"static_facts: rule {t['id']}{loc}"})
     elif action == "decode_string":
         # Chuỗi mã hoá giải ra IOC (log aiogram: base64 -> IP C2) là làm rối thông tin.
         applied = [str(a).lower() for a in output.get("applied") or []]

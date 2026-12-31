@@ -1,0 +1,129 @@
+{
+  "package": {
+    "name": "reuquests",
+    "version": "2.28.2",
+    "sha256": ""
+  },
+  "verdict": {
+    "label": "malicious"
+  },
+  "family": {
+    "name": "albert_xor",
+    "behavior_type": "stealer"
+  },
+  "behaviors": [
+    {
+      "description": "Đọc khoá SSH id_rsa, known_hosts và .bash_history trong thư mục home",
+      "evidence": {
+        "tool": "manual",
+        "file": "requests/__init__.py",
+        "line": 195,
+        "snippet": ""
+      }
+    },
+    {
+      "description": "Gửi dữ liệu gom được tới azazell.pythonanywhere.com",
+      "evidence": {
+        "tool": "manual",
+        "file": "requests/__init__.py",
+        "line": 220,
+        "snippet": ""
+      }
+    },
+    {
+      "description": "Đọc mọi file trong thư mục hiện tại, kèm username và danh sách file ở thư mục home, nén vào res.gz",
+      "evidence": {
+        "tool": "manual",
+        "file": "requests/__init__.py",
+        "line": 213,
+        "snippet": ""
+      }
+    }
+  ],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "http://azazell.pythonanywhere.com/log",
+      "evidence": {
+        "tool": "manual",
+        "file": "requests/__init__.py",
+        "line": 220
+      }
+    },
+    {
+      "type": "domain",
+      "value": "azazell.pythonanywhere.com",
+      "evidence": {
+        "tool": "manual",
+        "file": "requests/__init__.py",
+        "line": 220
+      }
+    },
+    {
+      "type": "path",
+      "value": ".ssh/id_rsa",
+      "evidence": {
+        "tool": "manual",
+        "file": "requests/__init__.py",
+        "line": 195
+      }
+    },
+    {
+      "type": "path",
+      "value": ".ssh/known_hosts",
+      "evidence": {
+        "tool": "manual",
+        "file": "requests/__init__.py",
+        "line": 199
+      }
+    },
+    {
+      "type": "path",
+      "value": ".bash_history",
+      "evidence": {
+        "tool": "manual",
+        "file": "requests/__init__.py",
+        "line": 203
+      }
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "gói PyPI độc (chuỗi cung ứng)"
+    },
+    {
+      "id": "T1552.004",
+      "name": "Unsecured Credentials: Private Keys",
+      "evidence": "requests/__init__.py:195"
+    },
+    {
+      "id": "T1552.003",
+      "name": "Unsecured Credentials: Bash History",
+      "evidence": "requests/__init__.py:203"
+    },
+    {
+      "id": "T1041",
+      "name": "Exfiltration Over C2 Channel",
+      "evidence": "requests/__init__.py:220"
+    },
+    {
+      "id": "T1005",
+      "name": "Data from Local System",
+      "evidence": "requests/__init__.py:213"
+    },
+    {
+      "id": "T1083",
+      "name": "File and Directory Discovery",
+      "evidence": "requests/__init__.py:209"
+    },
+    {
+      "id": "T1033",
+      "name": "System Owner/User Discovery",
+      "evidence": "requests/__init__.py:207"
+    }
+  ],
+  "notes": "[MAL-2026-20955] Giả mạo requests, import là gom khoá SSH, bash_history và file rồi POST ra ngoài | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); chưa có người đọc lại",
+  "unknowns": []
+}

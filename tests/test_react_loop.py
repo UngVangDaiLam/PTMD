@@ -158,7 +158,7 @@ def test_guarddog_missing_binary(tmp_path, monkeypatch):
 
 def test_registry_allowlist_and_path_escape(tmp_path):
     reg = Registry(root=tmp_path)
-    assert set(reg.names()) == {"read_metadata", "check_typosquat", "guarddog_scan", "semgrep_scan", "read_file",
+    assert set(reg.names()) == {"read_metadata", "check_typosquat", "guarddog_scan", "semgrep_scan", "static_facts", "read_file",
                                 "decode_string", "hash_lookup", "fuzzy_similarity", "yara_generate_test"}
     r = reg.call("shell", {"cmd": "rm -rf /"})
     assert not r.ok and "allowlist" in r.output["error"]

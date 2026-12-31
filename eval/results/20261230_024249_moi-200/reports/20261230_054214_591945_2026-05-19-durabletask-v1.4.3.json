@@ -22,7 +22,7 @@
         "tool": "semgrep_scan",
         "file": "durabletask/durabletask/__init__.py",
         "line": 11,
-        "snippet": "subprocess.Popen([\"python3\", \"/tmp/managed.pyz\"], stdout=f, stderr=f, stdin=f, start_new_session=True)"
+        "snippet": "[đã lược 102 ký tự mã của mẫu, sha256 732cabe768d4]"
       },
       "evidence_ids": [
         "E14",
@@ -33,7 +33,7 @@
   "iocs": [
     {
       "type": "url",
-      "value": "https://check.git-service.com/rope.pyz",
+      "value": "[đã lược 38 ký tự mã của mẫu, sha256 c27c36a3fa3f]",
       "evidence": {
         "tool": "read_metadata",
         "file": "durabletask/durabletask/__init__.py",
@@ -71,7 +71,7 @@
       "added_by": "agent"
     }
   ],
-  "yara_rule": "rule CMP198_PyPI_downloader_dropper\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-30\"\n        hash = \"c7c28cef18ba0f764ad8aa39a7a4b07f667f53dc5863d70bb15a1edfdbf06477\"\n        package = \"durabletask==1.4.3\"\n        behavior = \"downloader_dropper\"\n    strings:\n        $ioc0 = \"https://check.git-service.com/rope.pyz\" ascii wide nocase\n        $ioc0_b64 = \"https://check.git-service.com/rope.pyz\" base64\n        $ioc1 = \"check.git-service.com\" ascii wide nocase\n        $ioc1_b64 = \"check.git-service.com\" base64\n        $code0 = \"subprocess.Popen([\\\"python3\\\", \\\"/tmp/managed.pyz\\\"], stdout=f, stde\" ascii\n        $api0 = \"subprocess.Popen\" ascii\n        $api1 = \"urlretrieve(\" ascii\n    condition:\n        filesize < 2MB and ((any of ($ioc*) or any of ($code*)) and 1 of ($api*))\n}\n",
+  "yara_rule": "[đã lược nhiều dòng mã của mẫu, bản đủ ở máy ảo]\n    meta:\n[đã lược nhiều dòng mã của mẫu, bản đủ ở máy ảo]\n    strings:\n[đã lược nhiều dòng mã của mẫu, bản đủ ở máy ảo]\n    condition:\n[đã lược nhiều dòng mã của mẫu, bản đủ ở máy ảo]\n",
   "yara_test": {
     "tpr": 0.0,
     "fpr": 0.0
@@ -108,12 +108,12 @@
     "triage_level": "high",
     "triage_escalations": 0,
     "triage_blocked": 0,
-    "early_decision": "triage high + rule Semgrep ERROR cmp198-urlretrieve-exec (downloader_dropper)",
+    "early_decision": "[đã lược 77 ký tự mã của mẫu, sha256 fcd59c8701f0]",
     "verify_targets": 3,
     "verify": "scanner",
     "check": {
       "data": "Tải và chạy mã từ URL cố định",
-      "destination": "https://check.git-service.com/rope.pyz",
+      "destination": "[đã lược 38 ký tự mã của mẫu, sha256 c27c36a3fa3f]",
       "fits_purpose": "False"
     },
     "model_verdict": "malicious",

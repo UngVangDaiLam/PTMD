@@ -22,7 +22,7 @@
         "tool": "semgrep_scan",
         "file": "setup.py",
         "line": 24,
-        "snippet": "eval(compile(oIoeaTEAcvpae, '<string>', 'exec'))"
+        "snippet": "[đã lược 48 ký tự mã của mẫu, sha256 124a80ab2cee]"
       },
       "evidence_ids": [
         "E4"
@@ -44,14 +44,14 @@
       "added_by": "agent"
     }
   ],
-  "yara_rule": "rule CMP198_PyPI_other\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-30\"\n        hash = \"4449c4d19891878367eebfe234871be1023dfefc9a491c398e9107298c3e77e5\"\n        package = \"pyclack==1.0.0\"\n        behavior = \"other\"\n    strings:\n        $code0 = \"eval(compile(oIoeaTEAcvpae, '<string>', 'exec'))\" ascii\n        $api0 = \"eval(\" ascii\n        $api1 = \"cmdclass\" ascii\n    condition:\n        filesize < 2MB and ((any of ($code*)) and 1 of ($api*))\n}\n",
+  "yara_rule": "rule CMP198_PyPI_other\n[đã lược 1 ký tự mã của mẫu, sha256 021fb596db81]\n    meta:\n[đã lược nhiều dòng mã của mẫu, bản đủ ở máy ảo]\n    strings:\n[đã lược nhiều dòng mã của mẫu, bản đủ ở máy ảo]\n    condition:\n[đã lược nhiều dòng mã của mẫu, bản đủ ở máy ảo]\n",
   "yara_test": {
     "tpr": 0.0,
     "fpr": 0.0
   },
   "unknowns": [
     "E5: 解码后的字符串内容未知",
-    "code nâng suspicious lên malicious vì có bằng chứng mạnh: triage high + rule Semgrep ERROR cmp198-install-hook-exec (other)"
+    "[đã lược 123 ký tự mã của mẫu, sha256 d9935cf69800]"
   ],
   "stats": {
     "steps": 3,
@@ -84,7 +84,7 @@
     "triage_level": "high",
     "triage_escalations": 0,
     "triage_blocked": 0,
-    "early_decision": "triage high + rule Semgrep ERROR cmp198-install-hook-exec (other)",
+    "early_decision": "[đã lược 65 ký tự mã của mẫu, sha256 667ab7323fc0]",
     "verify_targets": 1,
     "verify": "scanner",
     "model_verdict": "suspicious",
@@ -116,7 +116,7 @@
       "meets_target": false,
       "ms": 104
     },
-    "package_subdir": "2023-05-27-pyclack-v1.0.0/pyclack-1.0.0"
+    "package_subdir": "[đã lược 39 ký tự mã của mẫu, sha256 50b68bef1a7b]"
   },
   "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_031117_696093_2023-05-27-pyclack-v1.0.0.jsonl"
 }

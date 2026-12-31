@@ -1,0 +1,94 @@
+{
+  "package": {
+    "name": "mlc-ai-nightly-cu123",
+    "version": "9.9.9",
+    "sha256": ""
+  },
+  "verdict": {
+    "label": "malicious"
+  },
+  "family": {
+    "name": "mlc_ai_nightly",
+    "behavior_type": "stealer"
+  },
+  "behaviors": [
+    {
+      "description": "Thu thập hostname, IP, email git, thư mục và biến môi trường khi cài",
+      "evidence": {
+        "tool": "manual",
+        "file": "src/pipofftheoldblock/run.py",
+        "line": 12,
+        "snippet": ""
+      }
+    },
+    {
+      "description": "Gửi dữ liệu qua truy vấn DNS tới ns.depcon.buzz và POST tới 64.23.141.119:8080",
+      "evidence": {
+        "tool": "manual",
+        "file": "src/pipofftheoldblock/run.py",
+        "line": 55,
+        "snippet": ""
+      }
+    }
+  ],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "http://64.23.141.119:8080/z",
+      "evidence": {
+        "tool": "manual",
+        "file": "src/pipofftheoldblock/run.py",
+        "line": 55
+      }
+    },
+    {
+      "type": "ip",
+      "value": "64.23.141.119",
+      "evidence": {
+        "tool": "manual",
+        "file": "src/pipofftheoldblock/run.py",
+        "line": 55
+      }
+    },
+    {
+      "type": "domain",
+      "value": "ns.depcon.buzz",
+      "evidence": {
+        "tool": "manual",
+        "file": "src/pipofftheoldblock/run.py",
+        "line": 51
+      }
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "gói PyPI độc (chuỗi cung ứng)"
+    },
+    {
+      "id": "T1082",
+      "name": "System Information Discovery",
+      "evidence": "src/pipofftheoldblock/run.py:12"
+    },
+    {
+      "id": "T1552.001",
+      "name": "Unsecured Credentials: Credentials In Files",
+      "evidence": "src/pipofftheoldblock/run.py:24"
+    },
+    {
+      "id": "T1041",
+      "name": "Exfiltration Over C2 Channel",
+      "evidence": "src/pipofftheoldblock/run.py:55"
+    },
+    {
+      "id": "T1048.003",
+      "name": "Exfiltration Over Unencrypted Non-C2 Protocol",
+      "evidence": "src/pipofftheoldblock/run.py:51"
+    }
+  ],
+  "notes": "[MAL-2025-1981] Gửi thông tin máy và biến môi trường khi cài | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); chưa có người đọc lại",
+  "unknowns": [
+    "ip.me là dịch vụ xem IP hợp lệ, không tính IOC"
+  ]
+}

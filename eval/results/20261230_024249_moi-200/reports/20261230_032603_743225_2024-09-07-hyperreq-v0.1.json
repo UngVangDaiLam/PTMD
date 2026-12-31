@@ -22,7 +22,7 @@
         "tool": "semgrep_scan",
         "file": "hyperreq/__init__.py",
         "line": 3,
-        "snippet": "exec(base64.b64decode('aW1wb3J0IG9zDQppbXBvcnQgdGhyZWFkaW5nDQpmcm9tIHN5cyBpbXBvcnQgZXhlY3V0YWJsZQ0KZnJvbSBzcWxpdGUzIGltcG9ydCBjb25uZWN0IGFzIHNxbF9jb25…"
+        "snippet": "[đã lược 151 ký tự mã của mẫu, sha256 41cbd7143680]"
       },
       "evidence_ids": [
         "E3",
@@ -33,7 +33,7 @@
   "iocs": [
     {
       "type": "webhook",
-      "value": "https://discord.com/api/webhooks/DA_CHE_WEBHOOK_DISCORD_2",
+      "value": "[đã lược 57 ký tự mã của mẫu, sha256 15cabe407add]",
       "evidence": {
         "tool": "decode_string",
         "file": "",
@@ -42,7 +42,7 @@
     },
     {
       "type": "url",
-      "value": "https://webhook.lewisakura.moe/api/webhooks/DA_CHE_WEBHOOK_DISCORD_3",
+      "value": "[đã lược 68 ký tự mã của mẫu, sha256 5201e6e3286a]",
       "evidence": {
         "tool": "decode_string",
         "file": "",
@@ -61,7 +61,7 @@
     },
     {
       "type": "url",
-      "value": "https://cdn.discordapp.com/attachments/963114349877162004/992593184251183195/7c8f476123d28d103efe381543274c25.png",
+      "value": "[đã lược 113 ký tự mã của mẫu, sha256 dafa711a69f9]",
       "evidence": {
         "tool": "decode_string",
         "file": "",
@@ -89,13 +89,13 @@
       "added_by": "agent"
     }
   ],
-  "yara_rule": "rule CMP198_PyPI_stealer\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-30\"\n        hash = \"ffdce0c6eff6b6fb0e28362af9bf447d4f270c2bea9903129e902ab978be4cc2\"\n        package = \"hyperreq==0.1\"\n        behavior = \"stealer\"\n    strings:\n        $ioc0 = \"https://discord.com/api/webhooks/DA_CHE_WEBHOOK_DISCORD_2\" ascii wide nocase\n        $ioc0_b64 = \"https://discord.com/api/webhooks/DA_CHE_WEBHOOK_DISCORD_2\" base64\n        $ioc1 = \"https://webhook.lewisakura.moe/api/webhooks/DA_CHE_WEBHOOK_DISCORD_3\" ascii wide nocase\n        $ioc1_b64 = \"https://webhook.lewisakura.moe/api/webhooks/DA_CHE_WEBHOOK_DISCORD_3\" base64\n        $ioc2 = \"webhook.lewisakura.moe\" ascii wide nocase\n        $ioc2_b64 = \"webhook.lewisakura.moe\" base64\n        $ioc3 = \"https://cdn.discordapp.com/attachments/963114349877162004/992593184251183195/7c8f476123d28d103efe381543274c25.png\" ascii wide nocase\n        $ioc3_b64 = \"https://cdn.discordapp.com/attachments/963114349877162004/992593184251183195/7c8f476123d28d103efe381543274c25.png\" base64\n        $code0 = \"exec(base64.b64decode('aW1wb3J0IG9zDQppbXBvcnQgdGhyZWFkaW5nDQpmc\" ascii\n        $api0 = \"base64.b64decode\" ascii\n        $api1 = \"b64decode(\" ascii\n        $api2 = \"exec(\" ascii\n    condition:\n        filesize < 2MB and ((any of ($ioc*) or any of ($code*)) and 1 of ($api*))\n}\n",
+  "yara_rule": "rule CMP198_PyPI_stealer\n[đã lược 1 ký tự mã của mẫu, sha256 021fb596db81]\n    meta:\n[đã lược nhiều dòng mã của mẫu, bản đủ ở máy ảo]\n    strings:\n[đã lược nhiều dòng mã của mẫu, bản đủ ở máy ảo]\n    condition:\n[đã lược nhiều dòng mã của mẫu, bản đủ ở máy ảo]\n",
   "yara_test": {
     "tpr": 0.0,
     "fpr": 0.0
   },
   "unknowns": [
-    "[IOC không hợp lệ: không phải đường dẫn hay tên file] path: Cookies"
+    "[đã lược 67 ký tự mã của mẫu, sha256 846d8f2e5c54]"
   ],
   "stats": {
     "steps": 2,
@@ -129,7 +129,7 @@
     "triage_level": "high",
     "triage_escalations": 1,
     "triage_blocked": 0,
-    "early_decision": "triage high + rule Semgrep ERROR cmp198-decoded-exec-flow (other)",
+    "early_decision": "[đã lược 65 ký tự mã của mẫu, sha256 97449b7088b8]",
     "auto_decoded": 1,
     "verify_targets": 1,
     "verify": "scanner",

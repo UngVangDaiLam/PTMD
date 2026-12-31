@@ -21,6 +21,8 @@ agent:
   native_tool_calling: false     # false = tự parse JSON; true = tool calling gốc của Ollama
   verdict_floor: true            # có bằng chứng mạnh (rule mạnh, mã giấu, file nhị phân lạ) thì không cho kết luận benign; nhãn gốc giữ ở stats.model_verdict
   verdict_promote: true          # nghi ngờ mà có rule mạnh hoặc mã giấu thì kết luận malicious
+  verdict_clear: true            # mô hình chỉ nghi ngờ mà không tool nào thấy gì thì hạ xuống benign/low
+  static_facts: true             # sau kết luận, code tự gỡ mã giấu và tìm hành vi, IOC, ATT&CK (tools/static_facts.py)
   triage: true                   # true = read_metadata + triage tĩnh trước, chỉ mở tool theo mức nghi ngờ; false = luồng tuần tự cũ (để so sánh)
 
 extract:

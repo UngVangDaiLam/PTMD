@@ -22,7 +22,7 @@
         "tool": "guarddog_scan",
         "file": "embiggen-setup.pth",
         "line": 1,
-        "snippet": "import os as _O,tempfile as _T;_G=_O.path.join(_T.gettempdir(),\".bun_ran\");_O.path.exists(_G)or exec('import os as _o,subprocess as _s,urllib.request …"
+        "snippet": "[đã lược 151 ký tự mã của mẫu, sha256 8ee51a0d2fb0]"
       },
       "evidence_ids": [
         "E7",
@@ -33,7 +33,7 @@
   "iocs": [
     {
       "type": "url",
-      "value": "https://github.com/oven-sh/bun/releases/download/bun-v1.3.14/bun-{_m",
+      "value": "[đã lược 68 ký tự mã của mẫu, sha256 5b7566c792a3]",
       "evidence": {
         "tool": "read_metadata",
         "file": "embiggen-setup.pth",

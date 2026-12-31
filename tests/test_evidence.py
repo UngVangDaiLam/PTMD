@@ -184,7 +184,8 @@ def test_osv_without_code_evidence_does_not_stop(tmp_path, cfg):
 
 def test_verdict_from_lookup_only_is_marked(tmp_path, cfg):
     llm = ScriptedLLM([OSV_CALL, {"thought": "OSV nói độc", "action": "final_answer", "action_input": _final(behaviors=[])}])
-    r = ReactAgent(llm, replace(cfg, triage=True, max_steps=12), registry_factory=_osv_registry(SG_NONE, [])).analyze(
+    # Tắt static_facts: mẫu thử có hành vi thật trong mã, bật lên thì kết luận không còn chỉ dựa vào tra cứu.
+    r = ReactAgent(llm, replace(cfg, triage=True, max_steps=12, static_facts=False), registry_factory=_osv_registry(SG_NONE, [])).analyze(
         _sdist(tmp_path, "x-1", SUSPICIOUS)).report
     assert r["verdict"]["label"] == "malicious" and r["stats"]["lookup_only"]
     assert any("chỉ dựa vào tra cứu" in u for u in r["unknowns"])

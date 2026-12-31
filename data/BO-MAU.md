@@ -141,6 +141,7 @@ Thứ tự bắt buộc: **đo phần tĩnh và ghi số lại → (nếu cần)
 
 **75 mẫu độc** (`data/mo_rong_malicious_list.csv`), 56 họ: stealer 30, downloader_dropper 17, dependency_confusion_beacon 13, reverse_shell 9, other 6.
 - 3 mẫu cuối danh sách (pydefender, reuquests, importlib-metadate) chọn thêm sau 72 mẫu đầu để đủ 100. Không lấy từ `reserve`, vì `spellcheckers` đã dùng trong bộ prompt injection và các họ `reserve` khác phần lớn đã có trong `train`.
+- **Đổi mẫu (31/12/2026):** thay `my-package-jiecub3 1.6.0` bằng `Deeprce 0.0.1` và `mecit2 1.0.0` bằng `dependency-confusion123 1.0.4`, cùng loại hành vi. Hai gói cũ không gây hại ở phiên bản này: lệnh reverse shell của jiecub3 đã bị comment, chuỗi lệnh của mecit2 vẫn là chữ giữ chỗ. Chọn gói mới bằng cách xem đặc trưng mã trong VM, chưa chạy agent trên chúng trước khi chọn. Kết quả ngày 30/12 vẫn tính theo hai gói cũ.
 - Thay `raydium 2.1.6` bằng `nt4padyp3 0.0.2`: zip `raydium` của DataDog chỉ có một thư mục rỗng (cả 4 phiên bản đều vậy).
 - Chọn từ DataDog commit `c8768edd`, chỉ dựa vào tên gói và mô tả OSV (repo `ossf/malicious-packages`), không mở mẫu. Loại hành vi là **suy từ mô tả**, chưa xác minh bằng mã.
 - Không trùng tên gói và không trùng chiến dịch với 84 mẫu cũ. Mỗi họ tối đa 3 mẫu. Mọi phiên bản đều có trong báo cáo `MAL-`.

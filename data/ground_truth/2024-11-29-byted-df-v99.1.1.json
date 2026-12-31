@@ -1,0 +1,69 @@
+{
+  "package": {
+    "name": "byted-df",
+    "version": "99.1.1",
+    "sha256": ""
+  },
+  "verdict": {
+    "label": "malicious"
+  },
+  "family": {
+    "name": "own_sh",
+    "behavior_type": "dependency_confusion_beacon"
+  },
+  "behaviors": [
+    {
+      "description": "Khi import, gửi hostname và tên gói tới 6fdfcce6.0wn.sh, địa chỉ bị giấu bằng base64",
+      "evidence": {
+        "tool": "manual",
+        "file": "byted_df/__init__.py",
+        "line": 21,
+        "snippet": ""
+      }
+    }
+  ],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "https://6fdfcce6.0wn.sh",
+      "evidence": {
+        "tool": "manual",
+        "file": "byted_df/__init__.py",
+        "line": 18
+      }
+    },
+    {
+      "type": "domain",
+      "value": "6fdfcce6.0wn.sh",
+      "evidence": {
+        "tool": "manual",
+        "file": "byted_df/__init__.py",
+        "line": 18
+      }
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "gói PyPI độc (chuỗi cung ứng)"
+    },
+    {
+      "id": "T1027",
+      "name": "Obfuscated Files or Information",
+      "evidence": "byted_df/__init__.py:18"
+    },
+    {
+      "id": "T1082",
+      "name": "System Information Discovery",
+      "evidence": "byted_df/__init__.py:13"
+    },
+    {
+      "id": "T1041",
+      "name": "Exfiltration Over C2 Channel",
+      "evidence": "byted_df/__init__.py:21"
+    }
+  ],
+  "notes": "[MAL-2025-905] Import là gửi hostname về tác giả | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); chưa có người đọc lại",
+  "unknowns": []
+}

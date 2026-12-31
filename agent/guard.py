@@ -24,7 +24,7 @@ from tools.decode_string import decode_near
 
 _LOADER = re.compile(r"\b(?:CDLL|WinDLL|OleDLL|PyDLL|LoadLibrary\w*|windll|cdll)\b")
 MAX_FILES = 300
-PROVEN = {"rule_manh", "ma_giau"}      # lý do đủ mạnh để kết luận malicious
+PROVEN = {"rule_manh", "ma_giau", "hanh_vi_tinh"}      # lý do đủ mạnh để kết luận malicious
 # Rule này nói đúng việc "giải mã rồi chạy" nên tính như mã giấu dù không nằm ở file tự chạy (aiolrucache). Không dùng mọi
 # rule ERROR: đo 30/12 trên 200 gói chỉ cứu thêm đúng mẫu này nhưng báo nhầm thêm 3 gói sạch (dnspython, pooch, pySmartDL).
 HIDDEN_RULE = "cmp198-decoded-exec-flow"
@@ -75,12 +75,26 @@ def hidden_code(root: Path) -> dict | None:
     return None
 
 
+def clearable(items: list[dict], facts: object, why: list[dict]) -> bool:
+    """Mô hình chỉ nghi ngờ mà không có gì đỡ: không rule mạnh, không tra cứu nào báo độc, static_facts không thấy hành vi đáng
+    ngờ, mã giấu hay webhook ghi cứng. Khi đó code hạ xuống benign/low. Đo 31/12 trên kết quả cũ: gỡ đúng 13/14 gói sạch bị
+    nghi, không gỡ nhầm gói độc nào trừ gói mà mọi tool đều không thấy gì."""
+    if why or not isinstance(facts, dict) or facts.get("error") or facts.get("note") or not facts.get("files_scanned"):
+        return False
+    if facts.get("signals") or facts.get("layer_count") or any(t.get("id") == "T1027" for t in facts.get("techniques") or []):
+        return False
+    return not any(i["strong"] or i["kind"] in ("known", "family", "decoded") for i in items)
+
+
 def reasons(items: list[dict], meta: dict, root: Path, level: str, early: str = "", viewed: bool = True) -> list[dict]:
     """Lý do không cho kết luận benign: [{why, text, ids}]. Rỗng = giữ nguyên kết luận của mô hình."""
     out: list[dict] = []
     if early:
         ids = [i["id"] for i in items if i["strong"] and not _in_tests(i["file"])]
         out.append({"why": "rule_manh", "text": early, "ids": ids[:3]})
+    if static := [i for i in items if i["kind"] == "static" and not _aux(i["file"])]:
+        out.append({"why": "hanh_vi_tinh", "text": f"{static[0]['message']} ({static[0]['file']}:{static[0]['line']})",
+                    "ids": [i["id"] for i in static[:3]]})
     hidden = [i for i in items if not _aux(i["file"]) and (i["kind"] == "decoded" and i.get("hidden")
                                                            or i["strong"] and i["label"].startswith(HIDDEN_RULE))]
     if hidden:

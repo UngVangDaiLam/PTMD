@@ -424,6 +424,8 @@ def model_label(rec: dict | None) -> str | None:
         return "benign"
     if label is not None and ((rec or {}).get("report") or {}).get("stats", {}).get("verdict_promoted"):
         return "suspicious"
+    if label is not None and ((rec or {}).get("report") or {}).get("stats", {}).get("verdict_cleared"):
+        return "suspicious"
     return label
 
 

@@ -185,7 +185,7 @@ def test_build_rule_from_report(tmp_path):
                                      "snippet": "s = base64.b64decode('cHJpbnQoMSk=')"}}]}
     tri = triage(metadata.run({"path": str(root)}), root)
     g = collect(r, root, tri)
-    assert g["ioc"] == ["http://198.51.100.7/c"] and g["code"] and {"exec(", "requests.post("} <= set(g["api"])
+    assert g["ioc"] == ["198.51.100.7"] and g["code"] and {"exec(", "requests.post("} <= set(g["api"])
     rule = build_rule(r, root, tri, level=1)
     assert rule.startswith("rule CMP198_PyPI_w4sp") and "filesize < 2MB" in rule and "$api" in rule
     assert 'package = "x==1"' in rule

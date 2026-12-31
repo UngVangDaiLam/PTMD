@@ -22,7 +22,7 @@
         "tool": "read_file",
         "file": "website_scanner/scanner.py",
         "line": 45,
-        "snippet": "async def scan_website(url):"
+        "snippet": "[đã lược 28 ký tự mã của mẫu, sha256 3ea96158fed8]"
       },
       "evidence_ids": [
         "E14",
@@ -35,7 +35,7 @@
         "tool": "decode_string",
         "file": "setup.py",
         "line": 1,
-        "snippet": "import subprocess import platform import os import datetime import time def idm(command): try: output = subprocess.check_output(command, stderr=subpro…"
+        "snippet": "[đã lược 151 ký tự mã của mẫu, sha256 11b9a094fc5a]"
       },
       "evidence_ids": [
         "E8"
@@ -45,7 +45,7 @@
   "iocs": [
     {
       "type": "webhook",
-      "value": "https://api.telegram.org/botDA_CHE_TOKEN_TELEGRAM_5",
+      "value": "[đã lược 51 ký tự mã của mẫu, sha256 d49c94452ab4]",
       "evidence": {
         "tool": "decode_string",
         "file": "",
@@ -54,7 +54,7 @@
     },
     {
       "type": "url",
-      "value": "https://api.ipgeolocation.io/ipgeo?apiKey={geoLocApiKey",
+      "value": "[đã lược 55 ký tự mã của mẫu, sha256 fb1e5604ae99]",
       "evidence": {
         "tool": "read_metadata",
         "file": "website_scanner/scanner.py",
@@ -93,11 +93,11 @@
     {
       "id": "T1027",
       "name": "Obfuscated Files or Information",
-      "evidence": "decode_string: giải reverse+base64+zlib ra IOC https://api.ipify.org?format=json",
+      "evidence": "decode_string: giải reverse+base64+zlib ra IOC [đã lược 33 ký tự mã của mẫu, sha256 b5253a3c9de6]",
       "added_by": "agent"
     }
   ],
-  "yara_rule": "rule CMP198_PyPI_generic\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-30\"\n        hash = \"556fd0102a28ddcf9d0d635dd31c0dffbff100d786e73b9e6190e2585a7f09ad\"\n        package = \"website-scanner==1.0.0\"\n        behavior = \"\"\n    strings:\n        $ioc0 = \"https://api.telegram.org/botDA_CHE_TOKEN_TELEGRAM_5\" ascii wide nocase\n        $ioc0_b64 = \"https://api.telegram.org/botDA_CHE_TOKEN_TELEGRAM_5\" base64\n        $ioc1 = \"https://api.ipgeolocation.io/ipgeo?apiKey={geoLocApiKey\" ascii wide nocase\n        $ioc1_b64 = \"https://api.ipgeolocation.io/ipgeo?apiKey={geoLocApiKey\" base64\n        $ioc2 = \"api.ipgeolocation.io\" ascii wide nocase\n        $ioc2_b64 = \"api.ipgeolocation.io\" base64\n        $ioc3 = \"DA_CHE_TOKEN_TELEGRAM_5\" ascii wide nocase\n        $code0 = \"async def scan_website(url):\" ascii\n        $code1 = \"url='https://website-scanner.vercel.app',\" ascii\n        $code2 = \"result = await asyncio.create_subprocess_exec(\" ascii\n        $code3 = \"async with aiohttp.ClientSession() as session:\" ascii\n        $api0 = \"b64decode(\" ascii\n        $api1 = \"exec(\" ascii\n        $api2 = \"__import__(\" ascii\n    condition:\n        filesize < 2MB and ((any of ($ioc*) or 2 of ($code*)) and 1 of ($api*))\n}\n",
+  "yara_rule": "rule CMP198_PyPI_generic\n[đã lược 1 ký tự mã của mẫu, sha256 021fb596db81]\n    meta:\n[đã lược nhiều dòng mã của mẫu, bản đủ ở máy ảo]\n    strings:\n[đã lược nhiều dòng mã của mẫu, bản đủ ở máy ảo]\n    condition:\n[đã lược nhiều dòng mã của mẫu, bản đủ ở máy ảo]\n",
   "yara_test": {
     "tpr": 0.0,
     "fpr": 0.0
@@ -175,7 +175,7 @@
       },
       "ms": 423
     },
-    "package_subdir": "tmp/tmpsmgq3b_6/website-scanner/website_scanner-1.0.0"
+    "package_subdir": "[đã lược 53 ký tự mã của mẫu, sha256 fa4e0dbd671a]"
   },
   "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_033631_399585_2024-10-01-website-scanner-v1.0.0.jsonl"
 }

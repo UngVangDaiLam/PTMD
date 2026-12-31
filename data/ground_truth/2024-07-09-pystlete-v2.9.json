@@ -1,0 +1,80 @@
+{
+  "package": {
+    "name": "pystlete",
+    "version": "2.9",
+    "sha256": ""
+  },
+  "verdict": {
+    "label": "malicious"
+  },
+  "family": {
+    "name": "kiwi_infostealer",
+    "behavior_type": "downloader_dropper"
+  },
+  "behaviors": [
+    {
+      "description": "Khi cài, giải mã Fernet một payload giấu sau khoảng trắng dài ở setup.py rồi exec",
+      "evidence": {
+        "tool": "manual",
+        "file": "setup.py",
+        "line": 13,
+        "snippet": ""
+      }
+    },
+    {
+      "description": "Payload tự cài thư viện bằng pip, giải tiếp một lớp Fernet ở tiến trình con rồi lấy mã từ paste.fo về",
+      "evidence": {
+        "tool": "manual",
+        "file": "setup.py",
+        "line": 13,
+        "snippet": ""
+      }
+    }
+  ],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "https://paste.fo/raw/72ad846fb7cf",
+      "evidence": {
+        "tool": "manual",
+        "file": "setup.py",
+        "line": 13
+      }
+    },
+    {
+      "type": "domain",
+      "value": "paste.fo",
+      "evidence": {
+        "tool": "manual",
+        "file": "setup.py",
+        "line": 13
+      }
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "gói PyPI độc (chuỗi cung ứng)"
+    },
+    {
+      "id": "T1027",
+      "name": "Obfuscated Files or Information",
+      "evidence": "setup.py:13"
+    },
+    {
+      "id": "T1059.006",
+      "name": "Command and Scripting Interpreter: Python",
+      "evidence": "setup.py:13"
+    },
+    {
+      "id": "T1105",
+      "name": "Ingress Tool Transfer",
+      "evidence": "setup.py:13"
+    }
+  ],
+  "notes": "[MAL-2024-10125] Infostealer (OSV không mô tả chi tiết) | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); chưa có người đọc lại",
+  "unknowns": [
+    "Hành vi trộm dữ liệu theo OSV nằm trong mã trên paste.fo, không có trong gói nên loại hành vi là downloader_dropper"
+  ]
+}

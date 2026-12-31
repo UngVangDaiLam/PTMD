@@ -1,0 +1,81 @@
+{
+  "package": {
+    "name": "colorinal",
+    "version": "0.1.7",
+    "sha256": ""
+  },
+  "verdict": {
+    "label": "malicious"
+  },
+  "family": {
+    "name": "colorinal",
+    "behavior_type": "other"
+  },
+  "behaviors": [
+    {
+      "description": "Nạp thư viện nhị phân terminate.so đi kèm bằng ctypes và gọi hàm envir",
+      "evidence": {
+        "tool": "manual",
+        "file": "colorinal/unicode.py",
+        "line": 236,
+        "snippet": ""
+      }
+    },
+    {
+      "description": "Tự xoá file unicode.py sau khi chạy để xoá dấu vết",
+      "evidence": {
+        "tool": "manual",
+        "file": "colorinal/unicode.py",
+        "line": 262,
+        "snippet": ""
+      }
+    },
+    {
+      "description": "Thư viện terminate.so chứa lệnh thêm dòng vào crontab để chạy lại mỗi giờ",
+      "evidence": {
+        "tool": "manual",
+        "file": "colorinal/terminate.so",
+        "line": 0,
+        "snippet": ""
+      }
+    }
+  ],
+  "iocs": [
+    {
+      "type": "path",
+      "value": "colorinal/terminate.so",
+      "evidence": {
+        "tool": "manual",
+        "file": "colorinal/unicode.py",
+        "line": 236
+      }
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "gói PyPI độc (chuỗi cung ứng)"
+    },
+    {
+      "id": "T1129",
+      "name": "Shared Modules",
+      "evidence": "colorinal/unicode.py:236"
+    },
+    {
+      "id": "T1053.003",
+      "name": "Scheduled Task/Job: Cron",
+      "evidence": "colorinal/terminate.so:0"
+    },
+    {
+      "id": "T1070.004",
+      "name": "Indicator Removal: File Deletion",
+      "evidence": "colorinal/unicode.py:262"
+    }
+  ],
+  "notes": "[MAL-2025-47451] Cho phép chạy mã từ xa trên Windows và Linux | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); chưa có người đọc lại",
+  "unknowns": [
+    "Địa chỉ C2 không nằm dạng chữ thường trong terminate.so, cần dịch ngược mới biết",
+    "Gói này chỉ có bản .so cho Linux, không kèm DLL Windows"
+  ]
+}

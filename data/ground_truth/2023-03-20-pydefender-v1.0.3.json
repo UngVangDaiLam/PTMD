@@ -1,0 +1,76 @@
+{
+  "package": {
+    "name": "pydefender",
+    "version": "1.0.3",
+    "sha256": ""
+  },
+  "verdict": {
+    "label": "malicious"
+  },
+  "family": {
+    "name": "pydefender",
+    "behavior_type": "downloader_dropper"
+  },
+  "behaviors": [
+    {
+      "description": "Mã bị làm rối nặng (chuỗi hex/bát phân, XOR) rồi eval, compile để chạy",
+      "evidence": {
+        "tool": "manual",
+        "file": "pydefender/__main__.py",
+        "line": 3,
+        "snippet": ""
+      }
+    },
+    {
+      "description": "Mã giải ra tải bypass.py từ GitHub, ghi ra đĩa rồi chạy, thêm khoá Run để tự khởi động cùng Windows",
+      "evidence": {
+        "tool": "manual",
+        "file": "pydefender/__main__.py",
+        "line": 3,
+        "snippet": ""
+      }
+    }
+  ],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "https://raw.githubusercontent.com/NotInfected/updater/main/bypass.py",
+      "evidence": {
+        "tool": "manual",
+        "file": "pydefender/__main__.py",
+        "line": 3
+      }
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "gói PyPI độc (chuỗi cung ứng)"
+    },
+    {
+      "id": "T1027",
+      "name": "Obfuscated Files or Information",
+      "evidence": "pydefender/__main__.py:3"
+    },
+    {
+      "id": "T1059.006",
+      "name": "Command and Scripting Interpreter: Python",
+      "evidence": "pydefender/__main__.py:3"
+    },
+    {
+      "id": "T1105",
+      "name": "Ingress Tool Transfer",
+      "evidence": "pydefender/__main__.py:3"
+    },
+    {
+      "id": "T1547.001",
+      "name": "Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder",
+      "evidence": "pydefender/__main__.py:3"
+    }
+  ],
+  "notes": "[MAL-2025-191833] setup.py ghi đè install, tải và chạy script batch làm rối | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); chưa có người đọc lại",
+  "unknowns": [
+    "Chỉ chạy khi gõ python -m pydefender; setup.py bản này không ghi đè install và không thấy script batch như OSV ghi"
+  ]
+}

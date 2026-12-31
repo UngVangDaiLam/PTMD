@@ -1,0 +1,71 @@
+{
+  "package": {
+    "name": "esqcandysplitpep",
+    "version": "8.82",
+    "sha256": ""
+  },
+  "verdict": {
+    "label": "malicious"
+  },
+  "family": {
+    "name": "esquelesquad",
+    "behavior_type": "downloader_dropper"
+  },
+  "behaviors": [
+    {
+      "description": "setup.py chạy PowerShell ẩn cửa sổ với lệnh mã hoá để tải file thực thi về",
+      "evidence": {
+        "tool": "manual",
+        "file": "setup.py",
+        "line": 9,
+        "snippet": ""
+      }
+    }
+  ],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "https://cdn.discordapp.com/attachments/1031686717423501312/1079749475150594048/Esquele.exe",
+      "evidence": {
+        "tool": "manual",
+        "file": "setup.py",
+        "line": 9
+      }
+    },
+    {
+      "type": "path",
+      "value": "~/WindowsCache.exe",
+      "evidence": {
+        "tool": "manual",
+        "file": "setup.py",
+        "line": 9
+      }
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "gói PyPI độc (chuỗi cung ứng)"
+    },
+    {
+      "id": "T1059.001",
+      "name": "Command and Scripting Interpreter: PowerShell",
+      "evidence": "setup.py:9"
+    },
+    {
+      "id": "T1027",
+      "name": "Obfuscated Files or Information",
+      "evidence": "setup.py:9"
+    },
+    {
+      "id": "T1105",
+      "name": "Ingress Tool Transfer",
+      "evidence": "setup.py:9"
+    }
+  ],
+  "notes": "[MAL-2023-2751] Chiến dịch EsqueleSquad: chạy spyware/infostealer | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); chưa có người đọc lại",
+  "unknowns": [
+    "Phần trộm dữ liệu theo OSV nằm trong Esquele.exe tải về, không có trong gói nên loại hành vi là downloader_dropper"
+  ]
+}

@@ -9,3 +9,5 @@
 - `score/`: điểm chấm và các dòng chờ chấm.
 
 Token, webhook của mẫu độc đã thay bằng nhãn `DA_CHE_...`; cùng một nhãn là cùng một giá trị gốc. Log chưa che được giữ ngoài repo.
+
+**Log đã lược mã:** 9 gói sau bị Windows Defender nhận nhầm log là mã độc và xoá mất: pywhool, pyclack, aiohttp-libscss, hyperreq, durabletask, embiggen, gpsea, website-scanner, shenghuo2-getshell. Trong `logs/` và `reports/` của 9 gói này, đoạn mã của mẫu được thay bằng dòng `[đã lược ...]`. Suy nghĩ của agent, tên công cụ, tên rule, file, số dòng và kết luận giữ nguyên. Bản đủ nằm trong máy ảo và máy của Hiệp. Không chấm điểm lại từ thư mục này, điểm trong `score/` tính từ bản đủ.

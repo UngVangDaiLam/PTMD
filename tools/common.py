@@ -116,7 +116,7 @@ _URL = re.compile(r"""\b(?:https?|ftp|wss?)://[^\s'"<>`\\)\]}]{3,300}""", re.I)
 _DISCORD = re.compile(r"(?:discord(?:app)?\.com|canary\.discord\.com)/api/webhooks/\d{5,25}/[\w-]{20,120}", re.I)
 _TELEGRAM = re.compile(r"api\.telegram\.org/bot(\d{6,12}:[\w-]{30,50})", re.I)
 # "Chrome/115.0.0.0" trong User-Agent là số phiên bản, không phải IP.
-_IPV4 = re.compile(r"(?<![\d.])(?<![A-Za-z]/)(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")
+_IPV4 = re.compile(r"(?:(?<=/dev/tcp/)|(?<=/dev/udp/)|(?<![\d.])(?<![A-Za-z]/))(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")
 _TOKENS = [
     ("aws_access_key", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
     ("github_token", re.compile(r"\bgh[pousr]_[A-Za-z0-9]{36,}\b")),
@@ -136,6 +136,13 @@ COMMON_DOMAINS = {
     "opensource.org", "www.apache.org", "apache.org", "gnu.org", "www.gnu.org", "files.pythonhosted.org",
     "creativecommons.org", "packaging.python.org", "setuptools.pypa.io", "img.shields.io", "badge.fury.io",
 }
+
+# Nhiều người dùng chung một tên miền: URL đầy đủ là IOC, tên miền trần thì không.
+SHARED_HOSTS = {"github.com", "raw.githubusercontent.com", "gist.github.com", "gist.githubusercontent.com",
+                 "objects.githubusercontent.com", "gitlab.com", "bitbucket.org", "webhook.site", "discord.com",
+                 "discordapp.com", "canary.discord.com", "cdn.discordapp.com", "media.discordapp.net", "api.telegram.org",
+                 "pastebin.com", "hooks.slack.com", "transfer.sh", "drive.google.com", "docs.google.com", "drive.usercontent.google.com", "dropbox.com",
+                 "www.dropbox.com", "files.pythonhosted.org", "pypi.org", "bit.ly", "tinyurl.com", "t.me"}
 
 # URL trên tên miền phổ biến nhưng trỏ tới FILE TẢI VỀ: vẫn là IOC (log pyaacv: payload ở
 # https://github.com/holdthatcode/e/raw/main/CBLines.exe bị gắn "common" rồi bị read_metadata bỏ mất).

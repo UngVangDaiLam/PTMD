@@ -22,7 +22,7 @@
         "tool": "guarddog_scan",
         "file": "gpsea/preprocessing/_api.py",
         "line": 71,
-        "snippet": "def fetch("
+        "snippet": "[đã lược 10 ký tự mã của mẫu, sha256 284b1edb4478]"
       },
       "evidence_ids": [
         "E19"

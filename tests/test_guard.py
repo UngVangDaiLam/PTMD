@@ -142,8 +142,12 @@ def test_promotion_can_be_turned_off(tmp_path, cfg):  # noqa: F811
 
 
 def test_weak_evidence_and_binary_are_not_promoted(tmp_path, cfg):  # noqa: F811
-    _, res = _run(tmp_path, cfg, [SCAN, _fin("suspicious"), _fin("suspicious", False)], out=SG_WARN)
+    _, res = _run(tmp_path, replace(cfg, verdict_clear=False), [SCAN, _fin("suspicious"), _fin("suspicious", False)], out=SG_WARN)
     assert res.report["verdict"]["label"] == "suspicious"
+    # Chỉ có rule yếu, static_facts không thấy gì: gỡ nghi ngờ nhưng vẫn giữ nhãn gốc của mô hình để đo.
+    _, res = _run(tmp_path, cfg, [SCAN, _fin("suspicious"), _fin("suspicious", False)], out=SG_WARN)
+    assert res.report["verdict"] == {"label": "benign", "confidence": "low"}
+    assert res.report["stats"]["verdict_cleared"] and res.report["stats"]["model_verdict"] == "suspicious"
     assert not guard.PROVEN & {"nhi_phan", "chua_xem_ma"}
 
 
@@ -153,6 +157,9 @@ def test_model_label_ignores_promotion():
     assert model_label(rec) == "suspicious" and record_label(rec) == "malicious"
     rec["report"]["stats"]["verdict_floor"] = True
     assert model_label(rec) == "benign"
+    rec = _rec("injected", "benign")
+    rec["report"]["stats"]["verdict_cleared"] = True
+    assert model_label(rec) == "suspicious"
 
 
 # ----- thiếu nhãn ở bước cuối -----

@@ -39,7 +39,7 @@ from agent.llm import LLM, LLMReply
 from agent.memory import PeakMemory, llm_memory
 from tools.common import COMMON_DOMAINS, is_internal_ip_host, url_parts
 from agent import guard as guard_benign
-from agent.evidence import Ledger
+from agent.evidence import STATIC, Ledger
 from agent.triage import decisive as triage_decisive
 from agent.yara_post import run_post_yara
 from agent.triage import escalate as triage_escalate
@@ -456,6 +456,8 @@ class AgentConfig:
     native_tool_calling: bool = False
     verdict_floor: bool = True      # có bằng chứng mạnh thì không cho kết luận benign (agent/guard.py); chỉ dùng khi bật triage
     verdict_promote: bool = True    # suspicious + bằng chứng mạnh (guard.PROVEN) thì kết luận malicious; chỉ dùng khi bật triage
+    verdict_clear: bool = True      # suspicious mà không tool nào thấy gì thì hạ xuống benign/low (guard.clearable)
+    static_facts: bool = True       # chạy tools/static_facts.py sau kết luận của mô hình
     triage: bool = False            # True: chạy read_metadata + triage trước, chỉ mở tool theo mức nghi ngờ
     logs_dir: Path = Path("logs")
     reports_dir: Path = Path("reports")
@@ -482,6 +484,8 @@ class AgentConfig:
             triage=bool(a.get("triage", False)),
             verdict_floor=bool(a.get("verdict_floor", True)),
             verdict_promote=bool(a.get("verdict_promote", True)),
+            verdict_clear=bool(a.get("verdict_clear", True)),
+            static_facts=bool(a.get("static_facts", True)),
             logs_dir=Path(paths.get("logs", "logs")),
             reports_dir=Path(paths.get("reports", "reports")),
             temp_root=Path(tr) if tr else None,
@@ -1003,12 +1007,19 @@ class ReactAgent:
                         hints.extend(attack_hints("decode_string", dec))
                         ledger.add_output("decode_string", dec)
                         called_ok.add("decode_string")
+                if self.cfg.static_facts and STATIC in reg.names():
+                    reg.runtime["_files"] = ledger.hot_files(final)
+                    auto_run(STATIC, step + 1, "gỡ mã giấu, tìm hành vi, IOC và ATT&CK sau kết luận (không dùng LLM)")
                 why = guard_benign.reasons(ledger.items, pre_meta, root, tri["level"], stats.get("early_decision", ""),
                                            "read_file" in called_ok)
                 stats["floor_reasons"] = [w["why"] for w in why]
                 if why and label == "benign" and self.cfg.verdict_floor:
                     label, final = "suspicious", ledger.floor(final, why)
                     stats["verdict_floor"] = True
+                elif label == "suspicious" and self.cfg.verdict_clear and not osv_ids \
+                        and guard_benign.clearable(ledger.items, auto_out.get(STATIC), why):
+                    label, final = "benign", ledger.clear(final)
+                    stats["verdict_cleared"] = True
                 if label != "benign" and self.cfg.verdict_promote:
                     proven = [w for w in why if w["why"] in guard_benign.PROVEN]
             if label == "malicious" or proven or (label == "suspicious" and osv_ids):
@@ -1018,7 +1029,7 @@ class ReactAgent:
                         continue
                     stats["post_tools"].append(tool)
                     auto_run(tool, step + 1, "bổ sung sau kết luận (không dùng LLM)")
-            final = ledger.expand(final, label)
+            final = ledger.expand(final, label, proven=bool(proven))
             if final.pop("verdict_unsupported", False):
                 stats["verdict_unsupported"] = True
             if final.pop("verdict_contradiction", False):

@@ -63,7 +63,27 @@ def test_meta_and_base64_only_for_network_iocs():
     r = _report(iocs=[{"value": URL}, {"value": "/home/user/.ssh/id_rsa"}])
     rule = build_rule(r)
     assert all(f"{k} = " in rule for k in ("description", "author", "date", "hash")) and "ab" * 32 in rule
-    assert '$ioc0_b64 = "' + URL + '" base64' in rule and "$ioc1_b64" not in rule
+    assert '$ioc0_b64 = "beacon.c2-test.xyz" base64' in rule and "$ioc1_b64" not in rule
+
+
+def test_ioc_ben_xep_truoc_va_dich_vu_chung_giu_ca_url():
+    from agent.yara_post import collect
+    hook = "https://discord.com/api/webhooks/1/abc"
+    got = collect(_report(iocs=[{"type": "path", "value": "/tmp/java-x"}, {"type": "url", "value": hook}, {"type": "url", "value": URL},
+                                {"type": "domain", "value": "beacon.c2-test.xyz"}, {"type": "domain", "value": "discord.com"}]))["ioc"]
+    assert got == ["beacon.c2-test.xyz", hook, "/tmp/java-x"]
+
+
+def test_luat_phai_khop_goi_nguon(tmp_path):
+    """Địa chỉ chỉ có trong lớp đã giải mã: luật dựa vào nó không khớp gói nguồn thì phải nới, dù bộ tune báo đạt."""
+    class Reg:
+        def call(self, name, inp):
+            ok = "3 of ($api*)" in inp["rule"]
+            return ToolResult(True, {"dataset": inp.get("dataset", "eval"), "tpr": 1.0, "fpr": 0.0, "meets_target": True, "current_package": {"matched": ok}}, 1)
+    root = _pkg(tmp_path / "p", "exec(base64.b64decode(blob)); requests.post(u, os.environ)\n")
+    rep = _report()
+    st = run_post_yara(Reg(), rep, root)
+    assert "3 of ($api*)" in rep["yara_rule"] and st["level"] == 2
 
 
 def test_real_yara_matches_encoded_ioc():

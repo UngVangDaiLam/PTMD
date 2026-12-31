@@ -22,7 +22,9 @@ import re
 from datetime import date
 from pathlib import Path
 
-MAX_IOC, MAX_CODE, MAX_API = 4, 4, 6
+from tools.common import SHARED_HOSTS, url_parts
+
+MAX_IOC, MAX_CODE, MAX_API = 6, 6, 6
 MIN_LEN, MAX_LEN = 8, 64
 MAX_IOC_LEN = 256          # webhook Discord dài 121 ký tự: ngưỡng 120 cũ làm rơi đúng IOC quan trọng nhất (log suyo 24/12)
 MAX_TRIES = 3
@@ -72,9 +74,24 @@ def _read_line(root: Path | None, rel: str, line: int) -> str:
     return lines[line - 1] if 0 < line <= len(lines) else ""
 
 
+def _ioc_values(report: dict) -> list[str]:
+    """Chuỗi IOC cho luật, cái bền xếp trước: tên miền/IP (biến thể cùng họ hay đổi đường dẫn, ít đổi máy chủ), rồi webhook, token,
+    URL trên dịch vụ dùng chung, cuối cùng là đường dẫn file."""
+    hosts, links, paths = [], [], []
+    for i in report.get("iocs") or []:
+        v, kind = str((i or {}).get("value", "")).strip(), str((i or {}).get("type", ""))
+        if kind == "path":
+            paths.append(v)
+        elif "://" in v:
+            host = url_parts(v)[0]
+            (links if not host or host in SHARED_HOSTS or kind == "webhook" else hosts).append(v if not host or host in SHARED_HOSTS or kind == "webhook" else host)
+        else:
+            (links if kind == "token" else hosts).append(v)
+    return _uniq([v for v in hosts + links + paths if MIN_LEN <= len(v) <= MAX_IOC_LEN and v.lower() not in SHARED_HOSTS])
+
+
 def collect(report: dict, root: Path | None = None, tri: dict | None = None) -> dict[str, list[str]]:
-    iocs = [str((i or {}).get("value", "")).strip() for i in report.get("iocs") or []]
-    iocs = [v for v in iocs if MIN_LEN <= len(v) <= MAX_IOC_LEN]
+    iocs = _ioc_values(report)
 
     code: list[str] = []
     locs: list[tuple[str, int]] = []
@@ -86,9 +103,12 @@ def collect(report: dict, root: Path | None = None, tri: dict | None = None) -> 
             # Ưu tiên dòng mã gốc: snippet có thể đã gộp khoảng trắng. Tool tra cứu không trả mã nên bỏ.
             if not _read_line(root, *loc) and ev.get("snippet") and ev.get("tool") not in NOT_CODE_TOOLS:
                 code.append(_code_piece(str(ev["snippet"]).splitlines()[0]))
+    n_behaviors = len(locs)
     for s in (tri or {}).get("signals") or []:
         locs.append((str(s.get("file", "")), int(s.get("line") or 0)))
-    code += [_code_piece(_read_line(root, f, n)) for f, n in locs]
+    own = [_code_piece(_read_line(root, f, n)) for f, n in locs[:n_behaviors]]
+    # Dòng do triage đánh dấu chỉ là dấu hiệu chung (gói giả mạo chép cả mã của gói thật): dùng khi hành vi không cho dòng nào.
+    code += own if any(own) else [_code_piece(_read_line(root, f, n)) for f, n in locs]
     code = [c for c in code if c and not c.endswith("…") and not any(c in i or i in c for i in iocs)]
 
     blob = ""
@@ -176,7 +196,13 @@ def run_post_yara(reg, report: dict, root: Path | None = None, tri: dict | None 
             break
         tpr, fpr = out.get("tpr"), out.get("fpr")
         runs.append({"level": level, "rule": str(out.get("rule_used") or rule), "tpr": tpr, "fpr": fpr,
-                     "meets_target": bool(out.get("meets_target")), "out": out})
+                     "meets_target": bool(out.get("meets_target")), "out": out,
+                     "self": bool((out.get("current_package") or {}).get("matched", True))})
+        if not runs[-1]["self"]:      # luật không bắt được cả gói nguồn (địa chỉ nằm trong lớp mã hoá) -> nới hơn
+            level += 1
+            if level < n_levels:
+                continue
+            break
         if out.get("meets_target"):
             break
         if fpr:                       # bắt nhầm gói sạch -> chặt hơn
@@ -188,7 +214,7 @@ def run_post_yara(reg, report: dict, root: Path | None = None, tri: dict | None 
     ok = [r for r in runs if "rule" in r]
     if not ok:
         return {"status": "error", "runs": runs}
-    best = max(ok, key=lambda r: (r["meets_target"], r["fpr"] == 0, r["tpr"] if r["tpr"] is not None else -1))
+    best = max(ok, key=lambda r: (r["self"], r["meets_target"], r["fpr"] == 0, r["tpr"] if r["tpr"] is not None else -1))
     st = {"status": "ok", "tuned_on": "tune" if best["out"].get("dataset") == "tune" else "eval",
           "tries": len(runs), "levels": [r["level"] for r in runs], "level": best["level"]}
     if st["tuned_on"] == "tune":

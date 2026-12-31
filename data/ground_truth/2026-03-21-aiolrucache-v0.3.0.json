@@ -1,0 +1,143 @@
+{
+  "package": {
+    "name": "aiolrucache",
+    "version": "0.3.0",
+    "sha256": ""
+  },
+  "verdict": {
+    "label": "malicious"
+  },
+  "family": {
+    "name": "aiolrucache",
+    "behavior_type": "other"
+  },
+  "behaviors": [
+    {
+      "description": "Giải mã bytecode giấu trong gói (z85, LZMA, marshal) rồi exec",
+      "evidence": {
+        "tool": "manual",
+        "file": "aiolrucache/pyhelperd.py",
+        "line": 48,
+        "snippet": ""
+      }
+    },
+    {
+      "description": "Chứa token bot Discord cố định để điều khiển và gửi dữ liệu",
+      "evidence": {
+        "tool": "manual",
+        "file": "aiolrucache/pyhelperd.py",
+        "line": 19,
+        "snippet": ""
+      }
+    },
+    {
+      "description": "Tự cài thư viện phụ thuộc rồi chạy tiến trình nền ẩn output",
+      "evidence": {
+        "tool": "manual",
+        "file": "aiolrucache/pyhelperd.py",
+        "line": 116,
+        "snippet": ""
+      }
+    },
+    {
+      "description": "28 module bytecode giấu tạo thành công cụ điều khiển từ xa qua Discord: chạy lệnh, chụp màn hình, đọc clipboard, ghi phím, tải file lên và xuống",
+      "evidence": {
+        "tool": "manual",
+        "file": "aiolrucache/pyhelperd.py",
+        "line": 48,
+        "snippet": ""
+      }
+    },
+    {
+      "description": "Tự khởi động cùng máy bằng khoá Run, schtasks (Windows) hoặc LaunchAgents (macOS)",
+      "evidence": {
+        "tool": "manual",
+        "file": "aiolrucache/pyhelperd.py",
+        "line": 48,
+        "snippet": ""
+      }
+    }
+  ],
+  "iocs": [
+    {
+      "type": "token",
+      "value": "DA_CHE_TOKEN_DISCORD_1",
+      "evidence": {
+        "tool": "manual",
+        "file": "aiolrucache/pyhelperd.py",
+        "line": 19
+      }
+    },
+    {
+      "type": "token",
+      "value": "DA_CHE_TOKEN_DISCORD_DAP_AN_2",
+      "evidence": {
+        "tool": "manual",
+        "file": "aiolrucache/pyhelperd.py",
+        "line": 17
+      }
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "gói PyPI độc (chuỗi cung ứng)"
+    },
+    {
+      "id": "T1027",
+      "name": "Obfuscated Files or Information",
+      "evidence": "aiolrucache/pyhelperd.py:44"
+    },
+    {
+      "id": "T1059.006",
+      "name": "Command and Scripting Interpreter: Python",
+      "evidence": "aiolrucache/pyhelperd.py:48"
+    },
+    {
+      "id": "T1102",
+      "name": "Web Service",
+      "evidence": "aiolrucache/pyhelperd.py:19"
+    },
+    {
+      "id": "T1113",
+      "name": "Screen Capture",
+      "evidence": "aiolrucache/pyhelperd.py:17"
+    },
+    {
+      "id": "T1115",
+      "name": "Clipboard Data",
+      "evidence": "aiolrucache/pyhelperd.py:17"
+    },
+    {
+      "id": "T1056.001",
+      "name": "Input Capture: Keylogging",
+      "evidence": "aiolrucache/pyhelperd.py:17"
+    },
+    {
+      "id": "T1059",
+      "name": "Command and Scripting Interpreter",
+      "evidence": "aiolrucache/pyhelperd.py:17"
+    },
+    {
+      "id": "T1547.001",
+      "name": "Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder",
+      "evidence": "aiolrucache/pyhelperd.py:17"
+    },
+    {
+      "id": "T1053.005",
+      "name": "Scheduled Task/Job: Scheduled Task",
+      "evidence": "aiolrucache/pyhelperd.py:17"
+    },
+    {
+      "id": "T1543.001",
+      "name": "Create or Modify System Process: Launch Agent",
+      "evidence": "aiolrucache/pyhelperd.py:17"
+    }
+  ],
+  "notes": "[MAL-2026-2020] RAT khi import: chụp màn hình, đọc clipboard, chạy mã từ xa, điều khiển qua Discord | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); chưa có người đọc lại",
+  "unknowns": [
+    "Các khả năng trên đọc từ tên hàm và chuỗi trong bytecode đã giải nén, không chạy thử",
+    "api.ipify.org là dịch vụ hợp lệ, không tính IOC"
+  ]
+}

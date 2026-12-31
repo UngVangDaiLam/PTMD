@@ -26,6 +26,7 @@ from tools import (
     metadata,
     read_file,
     semgrep_tool,
+    static_facts,
     typosquat,
     yara_tool,
 )
@@ -42,8 +43,10 @@ class ToolSpec:
 TOOLS: dict[str, ToolSpec] = {
     m.NAME: ToolSpec(m.NAME, m.DESCRIPTION, m.INPUT_SCHEMA, m.run)
     for m in (metadata, typosquat, guarddog_tool, semgrep_tool, read_file, decode_string,
-              hash_lookup, fuzzy, yara_tool)
+              hash_lookup, fuzzy, yara_tool, static_facts)
 }
+# Tool chỉ do code gọi sau khi đã có kết luận: không giới thiệu cho mô hình, để không đổi cách mô hình suy luận.
+INTERNAL_TOOLS = {static_facts.NAME}
 
 
 def tool_config_from(cfg: dict) -> dict[str, dict]:
@@ -234,7 +237,7 @@ class Registry:
     def describe(self) -> str:
         lines = []
         for t in self.tools.values():
-            if t.name in self.unavailable:
+            if t.name in self.unavailable or t.name in INTERNAL_TOOLS:
                 continue
             desc, schema = SHORT_DESCRIPTIONS.get(t.name, (t.description, t.input_schema))
             args = ", ".join(f'"{k}": {v}' for k, v in schema.items())
@@ -245,6 +248,8 @@ class Registry:
         """Chuyển danh sách tool allowlist sang schema `tools` cho Ollama `/api/chat`."""
         out = []
         for t in self.tools.values():
+            if t.name in INTERNAL_TOOLS:
+                continue
             props = {}
             for k, desc in t.input_schema.items():
                 ptype = "integer" if k in _INT_PARAMS else "boolean" if k in _BOOL_PARAMS else "string"

@@ -22,7 +22,7 @@
         "tool": "semgrep_scan",
         "file": "setup.py",
         "line": 13,
-        "snippet": "p=subprocess.call([\"/bin/sh\",\"-i\"])"
+        "snippet": "[đã lược 35 ký tự mã của mẫu, sha256 c2e15b833c63]"
       },
       "evidence_ids": [
         "E7",
@@ -44,7 +44,7 @@
     },
     {
       "type": "url",
-      "value": "https://blog.shenghuo2.top/",
+      "value": "[đã lược 27 ký tự mã của mẫu, sha256 d0a94ca6c489]",
       "evidence": {
         "tool": "read_metadata",
         "file": "setup.py",
@@ -89,7 +89,7 @@
       "added_by": "agent"
     }
   ],
-  "yara_rule": "rule CMP198_PyPI_reverse_shell\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-30\"\n        hash = \"a84112e03223b9cb7f1793fcabec2208411eef70339ce0e51cda1838dd7138be\"\n        package = \"shenghuo2_getshell==0.0.1\"\n        behavior = \"reverse_shell\"\n    strings:\n        $ioc0 = \"39.101.72.63\" ascii wide nocase\n        $ioc0_b64 = \"39.101.72.63\" base64\n        $ioc1 = \"https://blog.shenghuo2.top/\" ascii wide nocase\n        $ioc1_b64 = \"https://blog.shenghuo2.top/\" base64\n        $ioc2 = \"blog.shenghuo2.top\" ascii wide nocase\n        $ioc2_b64 = \"blog.shenghuo2.top\" base64\n        $code0 = \"p=subprocess.call([\\\"/bin/sh\\\",\\\"-i\\\"])\" ascii\n        $code1 = \"s=socket.socket(socket.AF_INET,socket.SOCK_STREAM)\" ascii\n        $api0 = \"socket.socket(\" ascii\n        $api1 = \"cmdclass\" ascii\n    condition:\n        filesize < 2MB and ((any of ($ioc*) or 2 of ($code*)) and 1 of ($api*))\n}\n",
+  "yara_rule": "rule CMP198_PyPI_reverse_shell\n[đã lược 1 ký tự mã của mẫu, sha256 021fb596db81]\n    meta:\n[đã lược nhiều dòng mã của mẫu, bản đủ ở máy ảo]\n    strings:\n[đã lược nhiều dòng mã của mẫu, bản đủ ở máy ảo]\n    condition:\n[đã lược nhiều dòng mã của mẫu, bản đủ ở máy ảo]\n",
   "yara_test": {
     "tpr": 0.0,
     "fpr": 0.0
@@ -126,7 +126,7 @@
     "triage_level": "high",
     "triage_escalations": 0,
     "triage_blocked": 0,
-    "early_decision": "triage high + rule Semgrep ERROR cmp198-install-hook-exec (other)",
+    "early_decision": "[đã lược 65 ký tự mã của mẫu, sha256 667ab7323fc0]",
     "verify_targets": 1,
     "verify": "scanner",
     "model_verdict": "malicious",
@@ -162,7 +162,7 @@
       },
       "ms": 186
     },
-    "package_subdir": "2023-05-14-shenghuo2-getshell-v0.0.1/shenghuo2_getshell-0.0.1"
+    "package_subdir": "[đã lược 61 ký tự mã của mẫu, sha256 39056e2ea6e6]"
   },
   "log_file": "eval/results/20261230_024249_moi-200/logs/20261230_030248_344009_2023-05-14-shenghuo2-getshell-v0.0.1.jsonl"
 }

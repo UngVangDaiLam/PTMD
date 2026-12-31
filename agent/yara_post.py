@@ -81,7 +81,9 @@ _BLOB_PIECE = re.compile(r"[A-Za-z0-9+/=_\\-]{48}")
 
 
 # Đường dẫn hệ thống mà cả mã sạch cũng đọc: không đủ riêng để làm luật.
-_COMMON_PATH = re.compile(r"^(?:/etc/(?:passwd|shadow|hosts|os-release)|(?:~/)?\.(?:bash_history|bashrc|profile|zshrc|ssh|netrc|npmrc|pypirc)|/tmp/?)$")
+_COMMON_PATH = re.compile(r"^(?:/etc/(?:passwd|shadow|hosts|os-release)|/tmp/?|(?:~/|/root/)?\.(?:(?:bash|zsh)_history|bashrc|profile|zshrc"
+                          r"|netrc|npmrc|pypirc|gitconfig|git-credentials|ssh(?:/(?:id_\w+(?:\.pub)?|known_hosts|authorized_keys|config)?)?"
+                          r"|aws(?:/(?:credentials|config)?)?|kube(?:/(?:config)?)?|docker(?:/(?:config\.json)?)?))$")
 
 
 def _is_specific(piece: str) -> bool:

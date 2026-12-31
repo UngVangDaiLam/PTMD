@@ -55,6 +55,6 @@
       "evidence": "setup.py:11"
     }
   ],
-  "notes": "[MAL-2026-20759] setup.py ghi đè install, mở bash qua /dev/tcp tới máy tác giả | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); chưa có người đọc lại",
+  "notes": "[MAL-2026-20759] setup.py ghi đè install, mở bash qua /dev/tcp tới máy tác giả | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); nhóm đã duyệt phần IOC",
   "unknowns": []
 }

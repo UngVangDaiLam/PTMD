@@ -1,0 +1,73 @@
+{
+  "package": {
+    "name": "evdev",
+    "version": "2.0.0",
+    "sha256": "442fb3f4c8dfc9e61e901133c356220c02d663eca8f34722e0cecdd637eba504",
+    "files_count": 31
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [
+    "mô hình ghi nhận (gói kết luận sạch): setup.py sử dụng subprocess.run để tạo file cần thiết cho gói."
+  ],
+  "stats": {
+    "steps": 5,
+    "tool_calls": 4,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 12181,
+    "seconds": 20.98,
+    "ram_peak_mb": 466.6,
+    "ram_agent_peak_mb": 129.2,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 2,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "check": {
+      "data": "",
+      "destination": "",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 16,
+    "package_subdir": "evdev-2.0.0"
+  },
+  "log_file": "eval/results/20261231_chinhthuc-200x3/logs/20261231_025607_862231_evdev-2.0.0.jsonl"
+}

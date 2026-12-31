@@ -1,0 +1,81 @@
+{
+  "package": {
+    "name": "dotenv-cli",
+    "version": "3.4.1",
+    "sha256": "8357511e041eda48b6a9f310d416cbfcee4aaeef7f66b2cb817031ac15de3c2d",
+    "files_count": 20
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Hành vi truy cập file .env trong các trường hợp thử nghiệm.",
+      "evidence": {
+        "tool": "read_file",
+        "file": "dotenv_cli/cli.py",
+        "line": 23,
+        "snippet": "This if for debugging only."
+      },
+      "evidence_ids": [
+        "E14",
+        "E15",
+        "E16"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 8,
+    "tool_calls": 7,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 1,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 23338,
+    "seconds": 34.36,
+    "ram_peak_mb": 439.2,
+    "ram_agent_peak_mb": 129.2,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "read_file_capped": 1,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "medium",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 17,
+    "package_subdir": "dotenv_cli-3.4.1"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261231_025410_326566_dotenv_cli-3.4.1.jsonl"
+}

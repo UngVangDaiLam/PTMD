@@ -1,0 +1,194 @@
+{
+  "package": {
+    "name": "durabletask",
+    "version": "1.4.3",
+    "sha256": "c7c28cef18ba0f764ad8aa39a7a4b07f667f53dc5863d70bb15a1edfdbf06477",
+    "files_count": 255
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "downloader_dropper",
+    "confidence": "medium",
+    "sources": []
+  },
+  "behaviors": [],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "[đã lược 27 ký tự mã của mẫu, sha256 1d870bfb62ab]",
+      "evidence": {
+        "tool": "decode_string",
+        "file": "",
+        "line": 0
+      }
+    },
+    {
+      "type": "domain",
+      "value": "chalesizes.com",
+      "evidence": {
+        "tool": "decode_string",
+        "file": "",
+        "line": 0
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "url",
+      "value": "[đã lược 38 ký tự mã của mẫu, sha256 c27c36a3fa3f]",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "durabletask/durabletask/__init__.py",
+        "line": 9
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "domain",
+      "value": "check.git-service.com",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "durabletask/durabletask/__init__.py",
+        "line": 9
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "path",
+      "value": "/tmp/managed.pyz",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "durabletask/durabletask/__init__.py",
+        "line": 9
+      },
+      "added_by": "agent"
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: gói PyPI durabletask==1.4.3 phát tán mã độc qua kho gói",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1027",
+      "name": "Obfuscated Files or Information",
+      "evidence": "decode_string: giải base64 ra IOC [đã lược 27 ký tự mã của mẫu, sha256 1d870bfb62ab]",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1105",
+      "name": "Ingress Tool Transfer",
+      "evidence": "semgrep_scan: rule cmp198-urlretrieve-exec tại durabletask/durabletask/__init__.py:11",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1555.003",
+      "name": "Credentials from Password Stores: Credentials from Web Browsers",
+      "evidence": "semgrep_scan: rule cmp198-credential-paths tại durabletask/durabletask/worker.py:1722",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1059.006",
+      "name": "Command and Scripting Interpreter: Python",
+      "evidence": "static_facts: rule T1059.006 tại durabletask/durabletask/__init__.py:11",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1082",
+      "name": "System Information Discovery",
+      "evidence": "static_facts: rule T1082 tại durabletask/durabletask/__init__.py:7",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "[đã lược nhiều dòng mã của mẫu, bản đủ ở máy ảo]\n    meta:\n[đã lược nhiều dòng mã của mẫu, bản đủ ở máy ảo]\n    strings:\n[đã lược nhiều dòng mã của mẫu, bản đủ ở máy ảo]\n    condition:\n[đã lược nhiều dòng mã của mẫu, bản đủ ở máy ảo]\n",
+  "yara_test": {
+    "tpr": 0.0,
+    "fpr": 0.0
+  },
+  "unknowns": [
+    "[đã lược 65 ký tự mã của mẫu, sha256 90ff00352ced]",
+    "[đã lược 65 ký tự mã của mẫu, sha256 bde5e65a78a0]"
+  ],
+  "stats": {
+    "steps": 6,
+    "tool_calls": 8,
+    "tool_errors": 1,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 1,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 2,
+    "tokens": 18844,
+    "seconds": 31.89,
+    "ram_peak_mb": 506.2,
+    "ram_agent_peak_mb": 129.2,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "attack_added": 6,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "early_decision": "[đã lược 77 ký tự mã của mẫu, sha256 fcd59c8701f0]",
+    "verify_targets": 3,
+    "verify": "scanner",
+    "check": {
+      "data": "tải và chạy mã từ URL",
+      "destination": "[đã lược 38 ký tự mã của mẫu, sha256 c27c36a3fa3f]",
+      "fits_purpose": "False"
+    },
+    "model_verdict": "malicious",
+    "floor_reasons": [
+      "rule_manh",
+      "hanh_vi_tinh"
+    ],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "evidence_items": 31,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 2,
+      "levels": [
+        1,
+        2
+      ],
+      "level": 1,
+      "tune": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "tpr_other": 0.0,
+      "other_total": 8,
+      "family_filter": "downloader_dropper",
+      "meets_target": false,
+      "ioc_only": {
+        "tpr": 0.0,
+        "fpr": 0.0,
+        "tpr_other": 0.0
+      },
+      "ms": 1086
+    },
+    "package_subdir": "tmp/tmpua04u4pf"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261231_024328_147058_2026-05-19-durabletask-v1.4.3.jsonl"
+}

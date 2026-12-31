@@ -1,0 +1,85 @@
+{
+  "package": {
+    "name": "rpyc",
+    "version": "6.0.2",
+    "sha256": "8e780a6a71b842128a80a337c64adfb6f919014e069951832161c9efc630c93b",
+    "files_count": 34
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Giải mã chuỗi zlib trong quá trình nhận dữ liệu.",
+      "evidence": {
+        "tool": "read_file",
+        "file": "rpyc/core/service.py",
+        "line": 154,
+        "snippet": "def eval(self, text):"
+      },
+      "evidence_ids": [
+        "E17",
+        "E19"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 7,
+    "tool_calls": 7,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 1,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 23148,
+    "seconds": 32.39,
+    "ram_peak_mb": 476.4,
+    "ram_agent_peak_mb": 128.6,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "benign",
+    "check": {
+      "data": "giải mã chuỗi",
+      "destination": "",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 19,
+    "package_subdir": "rpyc-6.0.2"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261231_015742_234264_rpyc-6.0.2.jsonl"
+}

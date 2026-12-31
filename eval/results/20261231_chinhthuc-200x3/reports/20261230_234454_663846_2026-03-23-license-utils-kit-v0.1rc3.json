@@ -1,0 +1,281 @@
+{
+  "package": {
+    "name": "license-utils-kit",
+    "version": "0.1rc3",
+    "sha256": "e419c64a37737dd0ce3014c1584869a1fb5e8db71077b6ebed325f77e371a3f5",
+    "files_count": 105
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "stealer",
+    "confidence": "medium",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Gói cố gắng truy cập và đánh cắp thông tin ví điện tử, browser extension data và login data.",
+      "evidence": {
+        "tool": "decode_string",
+        "file": "",
+        "line": 0,
+        "snippet": "IOC path"
+      },
+      "evidence_ids": [
+        "E12",
+        "E13",
+        "E14",
+        "E15",
+        "E16",
+        "E28",
+        "E30"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "path",
+      "value": "unicode.dll",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "license-utils-kit/license_utils_kit/bro.py",
+        "line": 2
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "ip",
+      "value": "66.45.225.94",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "license-utils-kit/license_utils_kit/bro.py",
+        "line": 2
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "url",
+      "value": "http://66.45.225.94:1247",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "license-utils-kit/license_utils_kit/bro.py",
+        "line": 2
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "url",
+      "value": "http://66.45.225.94:1247/unicode",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "license-utils-kit/license_utils_kit/bro.py",
+        "line": 2
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "url",
+      "value": "http://66.45.225.94:1246/keys",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "license-utils-kit/license_utils_kit/bro.py",
+        "line": 2
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "url",
+      "value": "http://66.45.225.94:1246",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "license-utils-kit/license_utils_kit/bro.py",
+        "line": 2
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "url",
+      "value": "https://apachelicense.vercel.app/getAddress?platform=",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "license-utils-kit/license_utils_kit/custom_util.py",
+        "line": 28
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "domain",
+      "value": "apachelicense.vercel.app",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "license-utils-kit/license_utils_kit/custom_util.py",
+        "line": 28
+      },
+      "added_by": "agent"
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: gói PyPI license-utils-kit==0.1rc3 phát tán mã độc qua kho gói",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1027",
+      "name": "Obfuscated Files or Information",
+      "evidence": "decode_string: giải reverse+base64+zlib ra IOC .electrum",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1041",
+      "name": "Exfiltration Over C2 Channel",
+      "evidence": "static_facts: rule T1041 tại license-utils-kit/license_utils_kit/bro.py:2",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1056.001",
+      "name": "Input Capture: Keylogging",
+      "evidence": "static_facts: rule T1056.001 tại license-utils-kit/license_utils_kit/pay1.py:2",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1059.006",
+      "name": "Command and Scripting Interpreter: Python",
+      "evidence": "static_facts: rule T1059.006 tại license-utils-kit/license_utils_kit/bro.py:2",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1082",
+      "name": "System Information Discovery",
+      "evidence": "static_facts: rule T1082 tại license-utils-kit/license_utils_kit/bro.py:2",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1105",
+      "name": "Ingress Tool Transfer",
+      "evidence": "static_facts: rule T1105 tại license-utils-kit/license_utils_kit/bro.py:2",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1547.001",
+      "name": "Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder",
+      "evidence": "static_facts: rule T1547.001 tại license-utils-kit/license_utils_kit/bro.py:2",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1552.001",
+      "name": "Unsecured Credentials: Credentials In Files",
+      "evidence": "static_facts: rule T1552.001 tại license-utils-kit/license_utils_kit/custome_util.py:2",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1552.004",
+      "name": "Unsecured Credentials: Private Keys",
+      "evidence": "static_facts: rule T1552.004 tại license-utils-kit/license_utils_kit/custome_util.py:2",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1555.003",
+      "name": "Credentials from Password Stores: Credentials from Web Browsers",
+      "evidence": "static_facts: rule T1555.003 tại license-utils-kit/license_utils_kit/bro.py:2",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1567",
+      "name": "Exfiltration Over Web Service",
+      "evidence": "static_facts: rule T1567 tại license-utils-kit/license_utils_kit/pay1.py:2",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_stealer\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-30\"\n        hash = \"e419c64a37737dd0ce3014c1584869a1fb5e8db71077b6ebed325f77e371a3f5\"\n        package = \"license-utils-kit==0.1rc3\"\n        behavior = \"stealer\"\n    strings:\n        $ioc0 = \"apachelicense.vercel.app\" ascii wide nocase\n        $ioc0_b64 = \"apachelicense.vercel.app\" base64\n        $code0 = \"nanRJtkHSEuy9410dATQ1TXbd24llEB5SEMtauJwCo7l82Ht\" ascii\n        $code1 = \"O7ifs1+3otuEZz8FFhwnhGC4SfGN/PHbWi43f+XI9m0xTsf5\" ascii\n        $code2 = \"5ljZQQ0A2LJhSAA+vXmNVe1KA5Ex5BoaONE4DYJYCSwABkAP\" ascii\n        $near0 = \"platform = get_platform()\" ascii\n        $near1 = \"\\\"\\\"\\\"Get API URL based on platform\\\"\\\"\\\"\" ascii\n        $near2 = \"EXTRACT_DIR = \\\"410BB449A-72C6-4500-9765-ACD04JBV827V32V\\\"\" ascii\n        $near3 = \"REMOVE_BYTES = 16\" ascii\n        $near4 = \"elif sys.platform == \\\"darwin\\\":\" ascii\n        $near5 = \"\\\"\\\"\\\"Get target file name based on platform (executable only, no p\" ascii\n    condition:\n        filesize < 2MB and (any of ($ioc*) or any of ($code*) or 5 of ($near*))\n}\n",
+  "yara_test": {
+    "tpr": 0.0,
+    "fpr": 0.0
+  },
+  "unknowns": [
+    "[IOC không hợp lệ: không phải đường dẫn hay tên file] path: tmp_9124832049823"
+  ],
+  "stats": {
+    "steps": 10,
+    "tool_calls": 8,
+    "tool_errors": 2,
+    "format_errors": 1,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 1,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 1,
+    "tokens": 40066,
+    "seconds": 58.95,
+    "ram_peak_mb": 425.1,
+    "ram_agent_peak_mb": 102.9,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "iocs_invalid": 1,
+    "attack_added": 12,
+    "read_file_capped": 1,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 1,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "auto_decoded": 3,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "malicious",
+    "check": {
+      "data": "gửi thông tin ví điện tử, browser extension data và login data",
+      "destination": "server do người dùng đặt (http://{decoded_host)",
+      "fits_purpose": "False"
+    },
+    "model_verdict": "malicious",
+    "floor_reasons": [
+      "hanh_vi_tinh",
+      "ma_giau"
+    ],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "evidence_items": 59,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 2,
+      "levels": [
+        1,
+        2
+      ],
+      "level": 1,
+      "tune": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "tpr_other": 0.0,
+      "other_total": 8,
+      "family_filter": "stealer",
+      "meets_target": false,
+      "ioc_only": {
+        "tpr": 0.0,
+        "fpr": 0.0,
+        "tpr_other": 0.0
+      },
+      "ms": 881
+    },
+    "package_subdir": "tmp/tmp5g7yk_ba"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261230_234454_663846_2026-03-23-license-utils-kit-v0.1rc3.jsonl"
+}

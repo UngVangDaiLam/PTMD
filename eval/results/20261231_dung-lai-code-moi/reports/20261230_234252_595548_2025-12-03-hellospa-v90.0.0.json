@@ -1,0 +1,182 @@
+{
+  "package": {
+    "name": "hellospa",
+    "version": "90.0.0",
+    "sha256": "da17bddd12a154918be95c37eeff9df478de663487ac9aeaec8d81c0fe3b3712",
+    "files_count": 8
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Trong http_query.py: thu thập biến môi trường, token và file chứa tài khoản rồi gửi ra ngoài qua webhook hoặc bot (eoaqkzhr0rddtp6.m.pipedream.net)",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "http_query/http_query.py",
+        "line": 309,
+        "snippet": "print(\"Sending to Webhook ..... \")"
+      },
+      "evidence_ids": [
+        "E18",
+        "E17"
+      ],
+      "added_by": "agent"
+    },
+    {
+      "description": "Gửi thông tin máy ra URL không xác định.",
+      "evidence": {
+        "tool": "guarddog_scan",
+        "file": "http_query/http_query.py",
+        "line": 10,
+        "snippet": "web_hook = \"https://eoaqkzhr0rddtp6.m.pipedream.net\""
+      },
+      "evidence_ids": [
+        "E8",
+        "E9"
+      ]
+    },
+    {
+      "description": "Truy cập vào tệp tin hệ thống để đọc nội dung môi trường.",
+      "evidence": {
+        "tool": "guarddog_scan",
+        "file": "http_query/http_query.py",
+        "line": 274,
+        "snippet": "with open('/proc/self/environ', 'r') as f:"
+      },
+      "evidence_ids": [
+        "E10"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "https://eoaqkzhr0rddtp6.m.pipedream.net",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "http_query/http_query.py",
+        "line": 10
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "domain",
+      "value": "eoaqkzhr0rddtp6.m.pipedream.net",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "http_query/http_query.py",
+        "line": 10
+      },
+      "added_by": "agent"
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: gói PyPI hellospa==90.0.0 phát tán mã độc qua kho gói",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1552.001",
+      "name": "Unsecured Credentials: Credentials In Files",
+      "evidence": "static_facts: rule T1552.001 tại http_query/http_query.py:30",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1567",
+      "name": "Exfiltration Over Web Service",
+      "evidence": "static_facts: rule T1567 tại http_query/http_query.py:309",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_generic\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-31\"\n        hash = \"da17bddd12a154918be95c37eeff9df478de663487ac9aeaec8d81c0fe3b3712\"\n        package = \"hellospa==90.0.0\"\n        behavior = \"\"\n    strings:\n        $ioc0 = \"eoaqkzhr0rddtp6.m.pipedream.net\" ascii wide nocase\n        $ioc0_b64 = \"eoaqkzhr0rddtp6.m.pipedream.net\" base64\n        $code0 = \"with open('/proc/self/environ', 'r') as f:\" ascii\n    condition:\n        filesize < 2MB and (any of ($ioc*) or any of ($code*))\n}\n",
+  "yara_test": {
+    "tpr": 0.0,
+    "fpr": 0.0
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 6,
+    "tool_calls": 5,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 14740,
+    "seconds": 25.86,
+    "ram_peak_mb": 427.9,
+    "ram_agent_peak_mb": 98.5,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "attack_added": 3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 1,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "malicious",
+    "check": {
+      "data": "Thông tin về môi trường hệ thống, AWS credentials, Docker env, Kubernetes env, cloud provider env, git env, config files, process environment variables.",
+      "destination": "https://eoaqkzhr0rddtp6.m.pipedream.net",
+      "fits_purpose": "False"
+    },
+    "model_verdict": "malicious",
+    "floor_reasons": [
+      "hanh_vi_tinh"
+    ],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "evidence_items": 19,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 1,
+      "levels": [
+        0
+      ],
+      "level": 0,
+      "tune": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "tpr_other": 0.0,
+      "other_total": 25,
+      "family_filter": null,
+      "meets_target": false,
+      "ioc_only": {
+        "tpr": 0.0,
+        "fpr": 0.0,
+        "tpr_other": 0.0
+      },
+      "ms": 507
+    },
+    "package_subdir": "tmp/tmpk4y42d6d/hellospa"
+  },
+  "log_file": "eval/results/20261231_chinhthuc-200x3/logs/20261230_234252_595548_2025-12-03-hellospa-v90.0.0.jsonl"
+}

@@ -1,0 +1,69 @@
+{
+  "package": {
+    "name": "pySmartDL",
+    "version": "1.3.4",
+    "sha256": "35275d1694f3474d33bdca93b27d3608265ffd42f5aeb28e56f38b906c0c35f4",
+    "files_count": 25
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [
+    "mô hình kết luận benign dù có dấu hiệu mạnh, cần người xem lại: cmp198-download-exec ERROR pySmartDL/download.py:86",
+    "mô hình ghi nhận (gói kết luận sạch): Ghi dữ liệu tải về từ URL vào file"
+  ],
+  "stats": {
+    "steps": 6,
+    "tool_calls": 6,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 1,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 20717,
+    "seconds": 26.85,
+    "ram_peak_mb": 463.1,
+    "ram_agent_peak_mb": 124.0,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 1,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 1,
+    "triage_blocked": 0,
+    "verify_targets": 1,
+    "verify": "before_final",
+    "verdict_before_check": "malicious",
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 31,
+    "package_subdir": "pySmartDL-1.3.4"
+  },
+  "log_file": "eval/results/20261231_chinhthuc-200x3/logs/20261231_002139_320646_pySmartDL-1.3.4.jsonl"
+}

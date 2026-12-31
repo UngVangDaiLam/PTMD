@@ -1,0 +1,98 @@
+{
+  "package": {
+    "name": "nodeenv",
+    "version": "1.12.0",
+    "sha256": "4ea7f88339310afebc3253f2c7a91b94bacf97d73a36a5c108962abdfaca501e",
+    "files_count": 48
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Thực thi quá trình từ lệnh hệ thống",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "nodeenv.py",
+        "line": 364,
+        "snippet": "out, err = subprocess.Popen("
+      },
+      "evidence_ids": [
+        "E1"
+      ]
+    },
+    {
+      "description": "Tải xuống và chạy mã từ URL",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "nodeenv.py",
+        "line": 38,
+        "snippet": "from http.client import IncompleteRead"
+      },
+      "evidence_ids": [
+        "E7",
+        "E8",
+        "E9"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 7,
+    "tool_calls": 5,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 1,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 23286,
+    "seconds": 38.99,
+    "ram_peak_mb": 468.9,
+    "ram_agent_peak_mb": 128.6,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "check": {
+      "data": "",
+      "destination": "",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 45,
+    "package_subdir": "nodeenv-1.12.0"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261231_013905_254188_nodeenv-1.12.0.jsonl"
+}

@@ -1,0 +1,214 @@
+{
+  "package": {
+    "name": "bytep",
+    "version": "99.7",
+    "sha256": "0031890d668c48003de2a642b8c25eaaccfdd2baea3764b1dd88ac3d8548d09c",
+    "files_count": 10
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "byted_dast",
+    "behavior_type": "dependency_confusion_beacon",
+    "confidence": "medium",
+    "sources": [
+      "giống mẫu 2024-11-06-bytesp-v99.7",
+      "giống mẫu 2024-11-06-macque-v99.7",
+      "giống mẫu 2024-11-05-nerst-v99.7"
+    ]
+  },
+  "behaviors": [
+    {
+      "description": "Gửi thông tin máy (hostname, username) qua mạng khi thực thi.",
+      "evidence": {
+        "tool": "semgrep_scan",
+        "file": "main.py",
+        "line": 28,
+        "snippet": "with urllib.request.urlopen(full_url) as response:"
+      },
+      "evidence_ids": [
+        "E7"
+      ]
+    },
+    {
+      "description": "Kết nối mạng với URL cố định lạ.",
+      "evidence": {
+        "tool": "read_file",
+        "file": "main.py",
+        "line": 8,
+        "snippet": "def main():"
+      },
+      "evidence_ids": [
+        "E8"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "http://dnipqouebm-psl.cn.oast-cn.byted-dast.com",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "main.py",
+        "line": 14
+      }
+    },
+    {
+      "type": "domain",
+      "value": "dnipqouebm-psl.cn.oast-cn.byted-dast.com",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "main.py",
+        "line": 14
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "url",
+      "value": "http://oqvignkp58-psl.i18n.oast-row.byted-dast.com",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "main.py",
+        "line": 15
+      }
+    },
+    {
+      "type": "domain",
+      "value": "oqvignkp58-psl.i18n.oast-row.byted-dast.com",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "main.py",
+        "line": 15
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "url",
+      "value": "http://sbfwstspuutiarcjzptfenn9u0dsxhjlu.oast.fun",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "main.py",
+        "line": 16
+      }
+    },
+    {
+      "type": "domain",
+      "value": "sbfwstspuutiarcjzptfenn9u0dsxhjlu.oast.fun",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "main.py",
+        "line": 16
+      },
+      "added_by": "agent"
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: setup.py cmdclass CrazyInstallStrat (dòng 5) chạy mã khi cài gói PyPI bytep==99.7",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1082",
+      "name": "System Information Discovery",
+      "evidence": "semgrep_scan: rule cmp198-host-info-exfil tại main.py:28",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1041",
+      "name": "Exfiltration Over C2 Channel",
+      "evidence": "semgrep_scan: rule cmp198-host-info-exfil tại main.py:28",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1059.006",
+      "name": "Command and Scripting Interpreter: Python",
+      "evidence": "static_facts: rule T1059.006 tại setup.py:6",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_byted_dast\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-31\"\n        hash = \"0031890d668c48003de2a642b8c25eaaccfdd2baea3764b1dd88ac3d8548d09c\"\n        package = \"bytep==99.7\"\n        behavior = \"dependency_confusion_beacon\"\n    strings:\n        $ioc0 = \"dnipqouebm-psl.cn.oast-cn.byted-dast.com\" ascii wide nocase\n        $ioc0_b64 = \"dnipqouebm-psl.cn.oast-cn.byted-dast.com\" base64\n        $ioc1 = \"oqvignkp58-psl.i18n.oast-row.byted-dast.com\" ascii wide nocase\n        $ioc1_b64 = \"oqvignkp58-psl.i18n.oast-row.byted-dast.com\" base64\n        $ioc2 = \"sbfwstspuutiarcjzptfenn9u0dsxhjlu.oast.fun\" ascii wide nocase\n        $ioc2_b64 = \"sbfwstspuutiarcjzptfenn9u0dsxhjlu.oast.fun\" base64\n        $near0 = \"with urllib.request.urlopen(full_url) as response:\" ascii\n        $near1 = \"logging.info(response.read().decode())\" ascii\n        $near2 = \"full_url = f\\\"{url}/realtime_p/pypi/{rd_num}?{urllib.parse.urlenc\" ascii\n        $near3 = \"except Exception as e:\" ascii\n        $near4 = \"logging.error(f\\\"Could not reach {url}: {e}\\\")\" ascii\n        $near5 = \"\\\"dir\\\": current_path\" ascii\n        $near6 = \"\\\"username\\\": username,\" ascii\n        $near7 = \"\\\"hostname\\\": hostname,\" ascii\n        $near8 = \"if __name__ == \\\"__main__\\\":\" ascii\n        $near9 = \"\\\"package\\\": \\\"bytep\\\",\" ascii\n        $near10 = \"hostname = platform.node()\" ascii\n        $near11 = \"username = getpass.getuser()\" ascii\n        $near12 = \"current_path = os.getcwd()\" ascii\n        $near13 = \"rd_num = random.randint(10000, 99999)\" ascii\n    condition:\n        filesize < 2MB and (any of ($ioc*) or 10 of ($near*))\n}\n",
+  "yara_test": {
+    "tpr": 1.0,
+    "fpr": 0.0
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 4,
+    "tool_calls": 4,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 8878,
+    "seconds": 22.33,
+    "ram_peak_mb": 442.0,
+    "ram_agent_peak_mb": 128.4,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "attack_added": 4,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 1,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 1,
+    "triage_blocked": 0,
+    "verify_targets": 2,
+    "verify": "before_final",
+    "verdict_before_check": "malicious",
+    "check": {
+      "data": "Thông tin máy (hostname, username, current_path)",
+      "destination": "URL cố định lạ",
+      "fits_purpose": "False"
+    },
+    "model_verdict": "malicious",
+    "floor_reasons": [
+      "hanh_vi_tinh"
+    ],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "evidence_items": 18,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 1,
+      "levels": [
+        1
+      ],
+      "level": 1,
+      "tune": {
+        "tpr": 1.0,
+        "fpr": 0.0
+      },
+      "tpr": 1.0,
+      "fpr": 0.0,
+      "tpr_other": 1.0,
+      "other_total": 3,
+      "family_filter": "byted_dast",
+      "meets_target": true,
+      "ioc_only": {
+        "tpr": 1.0,
+        "fpr": 0.0,
+        "tpr_other": 1.0
+      },
+      "ms": 530
+    },
+    "package_subdir": "tmp/tmp27kak358/bytep/bytep-99.7"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261231_005551_144630_2024-11-06-bytep-v99.7.jsonl"
+}

@@ -68,7 +68,7 @@
       "evidence": "durabletask/durabletask/__init__.py:11"
     }
   ],
-  "notes": "[MAL-2026-4174] Gói thật bị chiếm: import là tải và chạy rope.pyz | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); chưa có người đọc lại",
+  "notes": "[MAL-2026-4174] Gói thật bị chiếm: import là tải và chạy rope.pyz | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); nhóm đã duyệt phần IOC",
   "unknowns": [
     "Payload rope.pyz không có trong gói"
   ]

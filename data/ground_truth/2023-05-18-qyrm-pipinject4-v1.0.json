@@ -50,6 +50,6 @@
       "evidence": "setup.py:3"
     }
   ],
-  "notes": "[MAL-2026-2016] Mở reverse shell khi cài | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); chưa có người đọc lại",
+  "notes": "[MAL-2026-2016] Mở reverse shell khi cài | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); nhóm đã duyệt phần IOC",
   "unknowns": []
 }

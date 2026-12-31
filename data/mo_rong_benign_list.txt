@@ -82,7 +82,7 @@ s3transfer==0.19.5                  # bị s3transfer-sl giả mạo
 marshmallow==4.4.0                  # tên bị giả mạo (marshmellow)
 importlib-metadata==10.2.0          # bị importlib-metadate giả mạo
 
-# --- 17 gói thêm sau (24/12/2026) để đủ 100 gói sạch. Số đo 5/58 ở reports/triage-goi-sach-moi.md KHÔNG gồm các gói này ---
+# --- 17 gói thêm sau (24/12/2026) để đủ 100 gói sạch. Số đo 5/58 (dừng sớm nhầm, 24/12) KHÔNG gồm các gói này ---
 ntfy==2.7.1                         # gửi thông báo qua nhiều dịch vụ, chạy lệnh shell
 telepot==12.7                       # client Telegram bot API, dùng token
 rollbar==1.5.0                      # gửi lỗi kèm thông tin máy về máy chủ (giống beacon)

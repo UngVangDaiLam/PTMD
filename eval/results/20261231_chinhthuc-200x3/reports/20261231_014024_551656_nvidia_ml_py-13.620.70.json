@@ -1,0 +1,63 @@
+{
+  "package": {
+    "name": "nvidia-ml-py",
+    "version": "13.620.70",
+    "sha256": "47bec673ded939be02a019da44d0fbe241af2f257679e7dbe15b569fb1547ffb",
+    "files_count": 11
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 4,
+    "tool_calls": 7,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 7894,
+    "seconds": 46.75,
+    "ram_peak_mb": 488.6,
+    "ram_agent_peak_mb": 132.2,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "medium",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 9,
+    "package_subdir": "nvidia_ml_py-13.620.70"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261231_014024_551656_nvidia_ml_py-13.620.70.jsonl"
+}

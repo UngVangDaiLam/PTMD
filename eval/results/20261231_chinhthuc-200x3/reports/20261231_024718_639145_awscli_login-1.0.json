@@ -1,0 +1,85 @@
+{
+  "package": {
+    "name": "awscli-login",
+    "version": "1.0",
+    "sha256": "2d51bed8ea5dfcacaf453e3e7a5f4dca4108a212e4b552df96da3f1f9f7ecd10",
+    "files_count": 89
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Thu thập thông tin môi trường máy chủ để sử dụng trong quá trình chạy lệnh.",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "scripts/windows_bat.py",
+        "line": 11,
+        "snippet": "PATH = os.environ['USERPROFILE'] + '\\\\bin'"
+      },
+      "evidence_ids": [
+        "E5",
+        "E6"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 5,
+    "tool_calls": 4,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 14388,
+    "seconds": 27.0,
+    "ram_peak_mb": 466.7,
+    "ram_agent_peak_mb": 129.2,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "malicious",
+    "check": {
+      "data": "",
+      "destination": "",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 30,
+    "package_subdir": "awscli_login-1.0"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261231_024718_639145_awscli_login-1.0.jsonl"
+}

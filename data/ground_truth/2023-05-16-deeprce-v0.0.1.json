@@ -69,6 +69,6 @@
       "evidence": "setup.py:13"
     }
   ],
-  "notes": "[MAL-2025-6493] Hook install mở reverse shell | Claude soạn ngày 31/12/2026 từ đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi); chưa có người đọc lại",
+  "notes": "[MAL-2025-6493] Hook install mở reverse shell | Claude soạn ngày 31/12/2026 từ đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi); nhóm đã duyệt phần IOC",
   "unknowns": []
 }

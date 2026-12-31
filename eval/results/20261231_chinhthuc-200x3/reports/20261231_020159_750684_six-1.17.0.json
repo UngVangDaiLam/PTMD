@@ -1,0 +1,96 @@
+{
+  "package": {
+    "name": "six",
+    "version": "1.17.0",
+    "sha256": "ff70335d468e7eb6ec65b95b99d3a2836546063f63acc5171de367e834932a81",
+    "files_count": 16
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Hàm exec_ được định nghĩa và có thể thực thi mã từ chuỗi",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "six.py",
+        "line": 716,
+        "snippet": "exec_ = getattr(moves.builtins, \"exec\")"
+      },
+      "evidence_ids": [
+        "E1"
+      ]
+    },
+    {
+      "description": "Mở file README.rst để đọc nội dung",
+      "evidence": {
+        "tool": "guarddog_scan",
+        "file": "setup.py",
+        "line": 43,
+        "snippet": "with open(\"README.rst\", \"r\") as fp:"
+      },
+      "evidence_ids": [
+        "E8"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 10,
+    "tool_calls": 7,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 1,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 33483,
+    "seconds": 41.32,
+    "ram_peak_mb": 470.1,
+    "ram_agent_peak_mb": 128.6,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "read_file_capped": 1,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "check": {
+      "data": "",
+      "destination": "",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 12,
+    "package_subdir": "six-1.17.0"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261231_020159_750684_six-1.17.0.jsonl"
+}

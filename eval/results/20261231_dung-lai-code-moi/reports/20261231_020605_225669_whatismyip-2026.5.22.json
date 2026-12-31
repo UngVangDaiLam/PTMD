@@ -1,0 +1,106 @@
+{
+  "package": {
+    "name": "WhatIsMyIP",
+    "version": "2026.5.22",
+    "sha256": "7e764fcc23afea4622f69992ac7015bed4e514773c7047ebd0afc1c421e79465",
+    "files_count": 14
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Detects system info collection combined with network exfiltration (hostname/user in HTTP requests)",
+      "evidence": {
+        "tool": "guarddog_scan",
+        "file": "src/whatismyip/__init__.py",
+        "line": 225,
+        "snippet": "return tuple(socket.gethostbyname_ex(socket.gethostname())[2])"
+      },
+      "evidence_ids": [
+        "E23"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: gói PyPI WhatIsMyIP==2026.5.22 phát tán mã độc qua kho gói",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1082",
+      "name": "System Information Discovery",
+      "evidence": "guarddog_scan: rule threat-network-exfil-sysinfo tại src/whatismyip/__init__.py:225",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [
+    "mô hình kết luận benign; code nâng lên suspicious, cần người xem lại: triage high + rule GuardDog threat-network-exfil-sysinfo",
+    "code nâng suspicious lên malicious vì có bằng chứng mạnh: triage high + rule GuardDog threat-network-exfil-sysinfo"
+  ],
+  "stats": {
+    "steps": 6,
+    "tool_calls": 8,
+    "tool_errors": 1,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 18092,
+    "seconds": 23.87,
+    "ram_peak_mb": 462.9,
+    "ram_agent_peak_mb": 128.6,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "attack_added": 2,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 1,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "medium",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "model_verdict": "benign",
+    "early_decision": "triage high + rule GuardDog threat-network-exfil-sysinfo",
+    "floor_reasons": [
+      "rule_manh"
+    ],
+    "verdict_floor": true,
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "verdict_promoted": true,
+    "evidence_items": 33,
+    "yara_post": {
+      "status": "skipped",
+      "reason": "không có IOC/mã/API đủ đặc trưng để làm chuỗi YARA",
+      "ms": 468
+    },
+    "package_subdir": "whatismyip-2026.5.22"
+  },
+  "log_file": "eval/results/20261231_chinhthuc-200x3/logs/20261231_020605_225669_whatismyip-2026.5.22.jsonl"
+}

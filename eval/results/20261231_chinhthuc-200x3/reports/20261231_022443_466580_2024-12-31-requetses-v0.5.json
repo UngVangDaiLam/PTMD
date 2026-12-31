@@ -1,0 +1,79 @@
+{
+  "package": {
+    "name": "requetses",
+    "version": "0.5",
+    "sha256": "b8a4132a87a8dfa74d61048c177157e5fd279b37f5e29d1284ce2a4a5d86e5eb",
+    "files_count": 6
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Đoạn mã chỉ định một token Telegram nhưng không thực hiện hành vi exfiltration hay gửi dữ liệu nguy hiểm.",
+      "evidence": {
+        "tool": "guarddog_scan",
+        "file": "requetses/__init__.py",
+        "line": 6,
+        "snippet": "Token2_Golden = 'DA_CHE_TOKEN_TELEGRAM_6'"
+      },
+      "evidence_ids": [
+        "E4"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 4,
+    "tool_calls": 4,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 7897,
+    "seconds": 15.21,
+    "ram_peak_mb": 459.1,
+    "ram_agent_peak_mb": 128.6,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 1,
+    "triage_blocked": 0,
+    "verify_targets": 1,
+    "verify": "before_final",
+    "verdict_before_check": "malicious",
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 10,
+    "package_subdir": "tmp/tmp05nt_f4x/requetses"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261231_022443_466580_2024-12-31-requetses-v0.5.jsonl"
+}

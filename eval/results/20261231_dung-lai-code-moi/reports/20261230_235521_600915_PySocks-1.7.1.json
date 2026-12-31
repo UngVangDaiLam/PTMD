@@ -1,0 +1,73 @@
+{
+  "package": {
+    "name": "PySocks",
+    "version": "1.7.1",
+    "sha256": "3f8804571ebe159c380ac6de37643bb4685970655d3bba243530d6558b799aa0",
+    "files_count": 17
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [
+    "mô hình ghi nhận (gói kết luận sạch): Đọc nội dung file README.md để lấy mô tả dài"
+  ],
+  "stats": {
+    "steps": 5,
+    "tool_calls": 4,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 11521,
+    "seconds": 19.91,
+    "ram_peak_mb": 437.2,
+    "ram_agent_peak_mb": 118.0,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 1,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "medium",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "benign",
+    "check": {
+      "data": "đọc nội dung README.md",
+      "destination": "",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 14,
+    "package_subdir": "PySocks-1.7.1"
+  },
+  "log_file": "eval/results/20261231_chinhthuc-200x3/logs/20261230_235521_600915_PySocks-1.7.1.jsonl"
+}

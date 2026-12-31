@@ -1,0 +1,68 @@
+{
+  "package": {
+    "name": "juphelp",
+    "version": "0.1.0",
+    "sha256": "51e37135f60248678f816aa702f195d28f7f544ff0c6744da7c4f209d91ac57a",
+    "files_count": 8
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [
+    "mô hình kết luận benign dù có dấu hiệu mạnh, cần người xem lại: cmp198-urlretrieve-exec ERROR juphelp/helper.py:16"
+  ],
+  "stats": {
+    "steps": 5,
+    "tool_calls": 4,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 10513,
+    "seconds": 17.04,
+    "ram_peak_mb": 459.7,
+    "ram_agent_peak_mb": 128.6,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 1,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 1,
+    "triage_blocked": 0,
+    "verify_targets": 1,
+    "verify": "before_final",
+    "verdict_before_check": "malicious",
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 14,
+    "package_subdir": "tmp/tmp5oro92a2"
+  },
+  "log_file": "eval/results/20261231_chinhthuc-200x3/logs/20261231_021600_092662_2024-08-17-juphelp-v0.1.0.jsonl"
+}

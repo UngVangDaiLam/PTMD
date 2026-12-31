@@ -1,0 +1,141 @@
+{
+  "package": {
+    "name": "suyo",
+    "version": "1.1.1",
+    "sha256": "8a553f1ac31f3cd00e9cc94a2d7bef83ce2e6d33851f4b987421bd2bfb07bb98",
+    "files_count": 8
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "suyo_stealer",
+    "behavior_type": "stealer",
+    "confidence": "medium",
+    "sources": [
+      "giống mẫu 2025-09-19-suyo-v1.0.0",
+      "giống mẫu 2025-09-19-suyo-v1.4"
+    ]
+  },
+  "behaviors": [
+    {
+      "description": "Gửi dữ liệu ra ngoài thông qua webhook Discord",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "suyo/core.py",
+        "line": 45,
+        "snippet": "\"https://discord.com/api/webhooks/DA_CHE_WEBHOOK_DISCORD_5\","
+      },
+      "evidence_ids": [
+        "E1",
+        "E5"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "webhook",
+      "value": "https://discord.com/api/webhooks/DA_CHE_WEBHOOK_DISCORD_5",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "suyo/core.py",
+        "line": 45
+      },
+      "added_by": "agent"
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: gói PyPI suyo==1.1.1 phát tán mã độc qua kho gói",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1567",
+      "name": "Exfiltration Over Web Service",
+      "evidence": "semgrep_scan: rule cmp198-webhook-url tại suyo/core.py:45",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_suyo_stealer\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-31\"\n        hash = \"8a553f1ac31f3cd00e9cc94a2d7bef83ce2e6d33851f4b987421bd2bfb07bb98\"\n        package = \"suyo==1.1.1\"\n        behavior = \"stealer\"\n    strings:\n        $ioc0 = \"https://discord.com/api/webhooks/DA_CHE_WEBHOOK_DISCORD_5\" ascii wide nocase\n        $ioc0_b64 = \"https://discord.com/api/webhooks/DA_CHE_WEBHOOK_DISCORD_5\" base64\n        $near0 = \"\\\"https://discord.com/api/webhooks/DA_CHE_WEBHOOK_DISCORD_8\" ascii\n        $near1 = \"\\\"SUYO_WEBHOOK\\\",\" ascii\n        $near2 = \"webhook_url = os.environ.get(\" ascii\n        $near3 = \"\\\"title\\\": \\\"Test Embed - Suyo\\\",\" ascii\n        $near4 = \"\\\"description\\\": \\\"This is a test embed sent by suyo.init().\\\",\" ascii\n    condition:\n        filesize < 2MB and (any of ($ioc*) or 4 of ($near*))\n}\n",
+  "yara_test": {
+    "tpr": 1.0,
+    "fpr": 0.0
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 5,
+    "tool_calls": 4,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 11513,
+    "seconds": 21.11,
+    "ram_peak_mb": 460.3,
+    "ram_agent_peak_mb": 128.4,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "attack_added": 2,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 1,
+    "triage_blocked": 0,
+    "verify_targets": 1,
+    "verify": "before_final",
+    "verdict_before_check": "malicious",
+    "check": {
+      "data": "",
+      "destination": "https://discord.com/api/webhooks/DA_CHE_WEBHOOK_DISCORD_5",
+      "fits_purpose": "False"
+    },
+    "model_verdict": "malicious",
+    "floor_reasons": [],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "evidence_items": 10,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 1,
+      "levels": [
+        1
+      ],
+      "level": 1,
+      "tune": {
+        "tpr": 1.0,
+        "fpr": 0.0
+      },
+      "tpr": 1.0,
+      "fpr": 0.0,
+      "tpr_other": 1.0,
+      "other_total": 2,
+      "family_filter": "suyo_stealer",
+      "meets_target": true,
+      "ioc_only": {
+        "tpr": 1.0,
+        "fpr": 0.0,
+        "tpr_other": 1.0
+      },
+      "ms": 452
+    },
+    "package_subdir": "tmp/tmpvwpip1ty/suyo"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261231_010502_163768_2025-09-19-suyo-v1.1.1.jsonl"
+}

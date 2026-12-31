@@ -93,7 +93,7 @@
       "evidence": "setup.py:30"
     }
   ],
-  "notes": "[MAL-2026-20113] setup.py chạy base64+exec: trộm cookie, mật khẩu, ví; gửi lên Telegram | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); chưa có người đọc lại",
+  "notes": "[MAL-2026-20113] setup.py chạy base64+exec: trộm cookie, mật khẩu, ví; gửi lên Telegram | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); nhóm đã duyệt phần IOC",
   "unknowns": [
     "Đã giải dòng 28 và 30: file exe được ghi ra rồi chạy bằng os.startfile; bản Linux lấy cookie, Telegram tdata, ví Electrum, ảnh màn hình, thông tin máy",
     "ip-api.com, w3.org là dịch vụ hợp lệ, không tính IOC",

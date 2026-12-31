@@ -1,0 +1,71 @@
+{
+  "package": {
+    "name": "getmac",
+    "version": "0.9.6",
+    "sha256": "1539673e819e5856ea9707434f939355c9a9a043d3566224addf52976d804103",
+    "files_count": 137
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "low"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [
+    "mô hình nghi ngờ nhưng không tool nào tìm thấy hành vi độc, mã giấu hay địa chỉ lạ; code hạ xuống benign/low",
+    "điều mô hình nghi: Gửi gói UDP đến IP 1.1.1.1 để xác định địa chỉ IP mặc định của giao diện mạng.",
+    "điều mô hình nghi: Truy cập file hệ thống /proc/net/arp và /proc/net/route."
+  ],
+  "stats": {
+    "steps": 7,
+    "tool_calls": 5,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 1,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 23001,
+    "seconds": 36.79,
+    "ram_peak_mb": 461.1,
+    "ram_agent_peak_mb": 118.0,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "malicious",
+    "model_verdict": "suspicious",
+    "floor_reasons": [],
+    "verdict_cleared": true,
+    "evidence_items": 36,
+    "package_subdir": "getmac-0.9.6"
+  },
+  "log_file": "eval/results/20261231_chinhthuc-200x3/logs/20261231_000604_723309_getmac-0.9.6.jsonl"
+}

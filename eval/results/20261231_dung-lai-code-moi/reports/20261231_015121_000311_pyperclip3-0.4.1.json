@@ -1,0 +1,75 @@
+{
+  "package": {
+    "name": "pyperclip3",
+    "version": "0.4.1",
+    "sha256": "3d99793b610431624259190f48d60deb630643472f28e8012d425d8212acd27b",
+    "files_count": 20
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "low"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [
+    "mô hình nghi ngờ nhưng không tool nào tìm thấy hành vi độc, mã giấu hay địa chỉ lạ; code hạ xuống benign/low",
+    "điều mô hình nghi: Thực thi lệnh hệ thống thông qua subprocess.Popen trong pyperclip3/macos_clip.py."
+  ],
+  "stats": {
+    "steps": 7,
+    "tool_calls": 6,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 18509,
+    "seconds": 27.38,
+    "ram_peak_mb": 466.3,
+    "ram_agent_peak_mb": 129.6,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 1,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "medium",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 2,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "check": {
+      "data": "",
+      "destination": "",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "suspicious",
+    "floor_reasons": [],
+    "verdict_cleared": true,
+    "evidence_items": 8,
+    "package_subdir": "pyperclip3-0.4.1"
+  },
+  "log_file": "eval/results/20261231_chinhthuc-200x3/logs/20261231_015121_000311_pyperclip3-0.4.1.jsonl"
+}

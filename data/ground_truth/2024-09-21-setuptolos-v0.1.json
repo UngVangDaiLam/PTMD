@@ -20,6 +20,15 @@
         "line": 9,
         "snippet": ""
       }
+    },
+    {
+      "description": "Lệnh ghi vào .profile dùng curl tải script MoneroOcean rồi chạy bằng bash để đào Monero vào ví của tác giả mỗi lần đăng nhập",
+      "evidence": {
+        "tool": "manual",
+        "file": "setup.py",
+        "line": 21,
+        "snippet": ""
+      }
     }
   ],
   "iocs": [
@@ -40,6 +49,24 @@
         "file": "setup.py",
         "line": 11
       }
+    },
+    {
+      "type": "url",
+      "value": "hps://raw.githubusercontent.com/MoneroOcean/xmrig_setup/master/setup_moneroocean_miner.sh",
+      "evidence": {
+        "tool": "manual",
+        "file": "setup.py",
+        "line": 7
+      }
+    },
+    {
+      "type": "token",
+      "value": "85q2paBARn86NukDFGoB1Y7kUB5GmsAtiBNhUxc5NYwtiCMubttTw7VGH61Dv9c5wvNVY1eAjXAkZ9QGv4cqg2rD6L7izSu",
+      "evidence": {
+        "tool": "manual",
+        "file": "setup.py",
+        "line": 7
+      }
     }
   ],
   "attack": [
@@ -57,11 +84,30 @@
       "id": "T1059.006",
       "name": "Command and Scripting Interpreter: Python",
       "evidence": "setup.py ghi đè lệnh install (OSV); rule capability-process-hooks"
+    },
+    {
+      "id": "T1059.004",
+      "name": "Command and Scripting Interpreter: Unix Shell",
+      "evidence": "setup.py:7-8 giải ra lệnh curl nối vào bash"
+    },
+    {
+      "id": "T1105",
+      "name": "Ingress Tool Transfer",
+      "evidence": "setup.py:7-8 giải ra lệnh tải setup_moneroocean_miner.sh"
+    },
+    {
+      "id": "T1496",
+      "name": "Resource Hijacking",
+      "evidence": "setup.py:7-8 giải ra ví Monero cho miner MoneroOcean"
+    },
+    {
+      "id": "T1546.004",
+      "name": "Event Triggered Execution: Unix Shell Configuration Modification",
+      "evidence": "setup.py:20-21 ghi thêm lệnh vào .profile"
     }
   ],
   "notes": "[MAL-2024-11705] Ghi đè lệnh install trong setup.py, cài và chạy cryptominer",
   "unknowns": [
-    "Họ bondonioanderas_miner theo OSV, nhưng trong mã chỉ thấy /etc/passwd và .profile, không thấy URL/ví miner",
-    "T1496 (đào coin) và T1546.004 (sửa .profile để tồn tại) chưa xác nhận bằng đọc mã đầy đủ"
+    "Địa chỉ trong mã bị gõ sai thành hps:// nên lệnh tải sẽ lỗi khi chạy thật; ý định đào Monero vẫn rõ (setup.py:7-8)"
   ]
 }

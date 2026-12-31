@@ -82,6 +82,6 @@
       "evidence": "mypackagew/__init__.py:145"
     }
   ],
-  "notes": "[MAL-2024-11534] Import là tải và chạy file thực thi, có làm rối | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); chưa có người đọc lại",
+  "notes": "[MAL-2024-11534] Import là tải và chạy file thực thi, có làm rối | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); nhóm đã duyệt phần IOC",
   "unknowns": []
 }

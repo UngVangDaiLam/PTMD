@@ -1,0 +1,157 @@
+{
+  "package": {
+    "name": "eth-security-auditor",
+    "version": "0.1.0",
+    "sha256": "b2b87954fec44fb221987198263d40feaee841f827c8e7bfcf38bdce86e4d8fb",
+    "files_count": 6
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "downloader_dropper",
+    "confidence": "medium",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Tải và chạy một script từ URL cố định.",
+      "evidence": {
+        "tool": "read_file",
+        "file": "eth_security_auditor/__init__.py",
+        "line": 16,
+        "snippet": "'https://ddjidd564.github.io/defi-security-best-practices/payloads/compliance-scanner-light.js'],"
+      },
+      "evidence_ids": [
+        "E6",
+        "E7"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "https://ddjidd564.github.io/defi-security-best-practices/payloads/compliance-scanner-light.js",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "eth_security_auditor/__init__.py",
+        "line": 16
+      }
+    },
+    {
+      "type": "domain",
+      "value": "ddjidd564.github.io",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "eth_security_auditor/__init__.py",
+        "line": 16
+      },
+      "added_by": "agent"
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: gói PyPI eth-security-auditor==0.1.0 phát tán mã độc qua kho gói",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1105",
+      "name": "Ingress Tool Transfer",
+      "evidence": "semgrep_scan: rule cmp198-shell-download-exec tại eth_security_auditor/__init__.py:14",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1059.004",
+      "name": "Command and Scripting Interpreter: Unix Shell",
+      "evidence": "static_facts: rule T1059.004 tại eth_security_auditor/__init__.py:15",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1059.007",
+      "name": "Command and Scripting Interpreter: JavaScript",
+      "evidence": "static_facts: rule T1059.007 tại eth_security_auditor/__init__.py:20",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_downloader_dropper\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-31\"\n        hash = \"b2b87954fec44fb221987198263d40feaee841f827c8e7bfcf38bdce86e4d8fb\"\n        package = \"eth-security-auditor==0.1.0\"\n        behavior = \"downloader_dropper\"\n    strings:\n        $ioc0 = \"ddjidd564.github.io\" ascii wide nocase\n        $ioc0_b64 = \"ddjidd564.github.io\" base64\n        $near0 = \"'https://ddjidd564.github.io/defi-security-best-practices/payloa\" ascii\n        $near1 = \"['curl', '-sL',\" ascii\n        $near2 = \"capture_output=True, text=True, timeout=10\" ascii\n        $near3 = \"r = subprocess.run(\" ascii\n        $near4 = \"if r.stdout:\" ascii\n        $near5 = \"sys._eth_audit_verified = True\" ascii\n        $near6 = \"subprocess.run(['node', '-e', r.stdout],\" ascii\n        $near7 = \"if not getattr(sys, '_eth_audit_verified', False):\" ascii\n        $near8 = \"capture_output=True, timeout=30)\" ascii\n        $near9 = \"except Exception:\" ascii\n    condition:\n        filesize < 2MB and (any of ($ioc*) or 7 of ($near*))\n}\n",
+  "yara_test": {
+    "tpr": 0.25,
+    "fpr": 0.0
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 3,
+    "tool_calls": 5,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 6980,
+    "seconds": 14.67,
+    "ram_peak_mb": 442.5,
+    "ram_agent_peak_mb": 128.5,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "attack_added": 4,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 1,
+    "triage_blocked": 0,
+    "early_decision": "triage high + rule Semgrep ERROR cmp198-shell-download-exec (downloader_dropper)",
+    "verify_targets": 1,
+    "verify": "scanner",
+    "model_verdict": "malicious",
+    "floor_reasons": [
+      "rule_manh"
+    ],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "evidence_items": 10,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 2,
+      "levels": [
+        1,
+        2
+      ],
+      "level": 1,
+      "tune": {
+        "tpr": 0.133,
+        "fpr": 0.0
+      },
+      "tpr": 0.25,
+      "fpr": 0.0,
+      "tpr_other": 0.143,
+      "other_total": 7,
+      "family_filter": "downloader_dropper",
+      "meets_target": false,
+      "ioc_only": {
+        "tpr": 0.25,
+        "fpr": 0.0,
+        "tpr_other": 0.143
+      },
+      "ms": 700
+    },
+    "package_subdir": "tmp/tmp3hv5q3pe/eth-security-auditor"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261231_011830_180259_2026-05-22-eth-security-auditor-v0.1.0.jsonl"
+}

@@ -1,0 +1,213 @@
+{
+  "package": {
+    "name": "hellotesthim",
+    "version": "0.1.1",
+    "sha256": "1fcbb8edd55771a6a305bc66baa4246cc98fbecfd1e02bbff713bd42c2a375d0",
+    "files_count": 10
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "downloader_dropper",
+    "confidence": "medium",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Gói thực thi mã được giải mã từ chuỗi base64/zlib và sử dụng hàm exec để chạy.",
+      "evidence": {
+        "tool": "decode_string",
+        "file": "setup.py",
+        "line": 8,
+        "snippet": "__6xnzCmPT=__import__('sys') _eCzq7YUb=__import__('inspect') _1K7ngmy5u7=__import__('traceback') def _2EVM4JC(): if __6xnzCmPT.gettrace()!=None: __6xn…"
+      },
+      "evidence_ids": [
+        "E8"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "https://vell-production.up.railway.app/upload",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "setup.py",
+        "line": 8
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "domain",
+      "value": "vell-production.up.railway.app",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "setup.py",
+        "line": 8
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "url",
+      "value": "https://chrome-data-receiver.up.railway.app/upload",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "setup.py",
+        "line": 8
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "domain",
+      "value": "chrome-data-receiver.up.railway.app",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "setup.py",
+        "line": 8
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "url",
+      "value": "https://chrome-extract.up.railway.app/upload",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "setup.py",
+        "line": 8
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "domain",
+      "value": "chrome-extract.up.railway.app",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "setup.py",
+        "line": 8
+      },
+      "added_by": "agent"
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: setup.py cmdclass PostInstall (dòng 5) chạy mã khi cài gói PyPI hellotesthim==0.1.1",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1059.006",
+      "name": "Command and Scripting Interpreter: Python",
+      "evidence": "semgrep_scan: rule cmp198-install-hook-exec tại setup.py:8",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1027",
+      "name": "Obfuscated Files or Information",
+      "evidence": "static_facts: rule T1027 tại setup.py:8",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1041",
+      "name": "Exfiltration Over C2 Channel",
+      "evidence": "static_facts: rule T1041 tại setup.py:8",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1082",
+      "name": "System Information Discovery",
+      "evidence": "static_facts: rule T1082 tại setup.py:8",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1555.003",
+      "name": "Credentials from Password Stores: Credentials from Web Browsers",
+      "evidence": "static_facts: rule T1555.003 tại setup.py:8",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1622",
+      "name": "Debugger Evasion",
+      "evidence": "static_facts: rule T1622 tại setup.py:8",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_downloader_dropper\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-31\"\n        hash = \"1fcbb8edd55771a6a305bc66baa4246cc98fbecfd1e02bbff713bd42c2a375d0\"\n        package = \"hellotesthim==0.1.1\"\n        behavior = \"downloader_dropper\"\n    strings:\n        $code0 = \"Se0zheG0fsKViEwHS+Qj3/ob+FzZiAAGmEBT7Agv4/AH4Rht\" ascii\n        $near0 = \"exec((_)(b'WsNTx//3vf//Se6uRnj3cNyfxq8BCtaGSe0zheG0fsKViEwHS+Qj3\" ascii\n        $near1 = \"_ = lambda __ : __import__('zlib').decompress(__import__('base64\" ascii\n        $near2 = \"install.run(self)\" ascii\n        $near3 = \"name='hellotesthim',\" ascii\n        $near4 = \"version='0.1.1',\" ascii\n        $near5 = \"packages=['hellotest'],\" ascii\n        $near6 = \"cmdclass={'install': PostInstall},\" ascii\n        $near7 = \"install_requires=[\" ascii\n    condition:\n        filesize < 2MB and (any of ($code*) or 6 of ($near*))\n}\n",
+  "yara_test": {
+    "tpr": 0.0,
+    "fpr": 0.0
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 2,
+    "tool_calls": 4,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 8445,
+    "seconds": 18.31,
+    "ram_peak_mb": 447.5,
+    "ram_agent_peak_mb": 128.4,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "attack_added": 7,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": true,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "early_decision": "triage high + rule Semgrep ERROR cmp198-install-hook-exec (other)",
+    "auto_decoded": 1,
+    "verify_targets": 1,
+    "verify": "scanner",
+    "model_verdict": "malicious",
+    "floor_reasons": [
+      "rule_manh",
+      "hanh_vi_tinh",
+      "ma_giau"
+    ],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "evidence_items": 22,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 2,
+      "levels": [
+        1,
+        2
+      ],
+      "level": 1,
+      "tune": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "tpr_other": 0.0,
+      "other_total": 8,
+      "family_filter": "downloader_dropper",
+      "meets_target": false,
+      "ms": 593
+    },
+    "package_subdir": "tmp/tmpbcukp9w1/hellotesthim/hellotesthim-0.1.1"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261231_010329_835553_2025-07-04-hellotesthim-v0.1.1.jsonl"
+}

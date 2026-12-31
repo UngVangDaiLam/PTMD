@@ -150,7 +150,7 @@ Thứ tự bắt buộc: **đo phần tĩnh và ghi số lại → (nếu cần)
 - Không có cryptominer mới: không tìm thấy mẫu nào có mô tả rõ ngoài họ đã dùng. Cột `zip_bytes` để trống vì chưa tra kích thước.
 
 **75 gói sạch** (`data/mo_rong_benign_list.txt`): không gói nào có báo cáo `MAL-`.
-- 58 gói đầu: đã tải thử, kiểm SHA-256 và đo phần tĩnh (`reports/triage-goi-sach-moi.md`).
+- 58 gói đầu: đã tải thử, kiểm SHA-256 và đo phần tĩnh.
 - 17 gói sau: đã tải và đo trong VM cùng đợt với 75 mẫu độc.
 
 **Đo phần tĩnh lần 1 (24/12, trước khi sửa), 75 độc + 75 sạch:**

@@ -1,0 +1,71 @@
+{
+  "package": {
+    "name": "bit",
+    "version": "0.8.0",
+    "sha256": "6590d7cebcc684b276b86aeb8b28986d78f81355a2edfa4eba96368e76bd6501",
+    "files_count": 44
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 11,
+    "tool_calls": 8,
+    "tool_errors": 0,
+    "format_errors": 1,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 1,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 36431,
+    "seconds": 44.41,
+    "ram_peak_mb": 466.8,
+    "ram_agent_peak_mb": 129.2,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "read_file_capped": 1,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 1,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "check": {
+      "data": "",
+      "destination": "https://mempool.space/api/v1/fees/recommended, https://bitpay.com/api/rates#rest-api-resources-rates, https://blockchain.info/tobtc?currency=",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 26,
+    "package_subdir": "bit-0.8.0"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261231_024758_623497_bit-0.8.0.jsonl"
+}

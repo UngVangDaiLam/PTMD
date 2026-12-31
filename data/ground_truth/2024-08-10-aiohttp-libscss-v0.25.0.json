@@ -45,7 +45,7 @@
       "evidence": "aiohttp_libscss/sass.py:170"
     }
   ],
-  "notes": "[MAL-2024-9937] Giả gói thật, khi dùng thì gửi URL ứng dụng lên Telegram | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); chưa có người đọc lại",
+  "notes": "[MAL-2024-9937] Giả gói thật, khi dùng thì gửi URL ứng dụng lên Telegram | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); nhóm đã duyệt phần IOC",
   "unknowns": [
     "Chỉ chạy khi ứng dụng gọi thư viện; lệnh git trong setup.py là của gói gốc"
   ]

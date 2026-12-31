@@ -55,7 +55,7 @@
       "evidence": "setup.py:61"
     }
   ],
-  "notes": "[MAL-2025-3019] setup.py gửi thông tin máy rồi mở reverse shell | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); chưa có người đọc lại",
+  "notes": "[MAL-2025-3019] setup.py gửi thông tin máy rồi mở reverse shell | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); nhóm đã duyệt phần IOC",
   "unknowns": [
     "Đã xem đủ 98 dòng setup.py: chỉ gửi thông tin máy, không có reverse shell như OSV ghi nên đổi loại hành vi",
     "api.ipify.org là dịch vụ hợp lệ, không tính IOC"

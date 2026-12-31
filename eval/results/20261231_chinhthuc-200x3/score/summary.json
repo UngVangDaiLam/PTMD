@@ -1,0 +1,2838 @@
+{
+  "source": "/home/kali/kq-chinhthuc/20261230_231702_200x3",
+  "config": {
+    "model": "qwen2.5:7b-gpu",
+    "prompt_injection_guard": true,
+    "triage": true,
+    "tag": "200x3",
+    "mock": false,
+    "runs": 3,
+    "max_steps": 12,
+    "git_commit": null,
+    "in_vm": true,
+    "baseline": null,
+    "label": "qwen2.5:7b-gpu|guard=on|triage=on|osv=off",
+    "tools_unavailable": []
+  },
+  "records": 600,
+  "samples": [
+    [
+      "benign",
+      "GPUtil-1.4.0"
+    ],
+    [
+      "benign",
+      "PySocks-1.7.1"
+    ],
+    [
+      "benign",
+      "analytics-python-1.4.post1"
+    ],
+    [
+      "benign",
+      "aws-requests-auth-0.4.3"
+    ],
+    [
+      "benign",
+      "awscli_login-1.0"
+    ],
+    [
+      "benign",
+      "base58-2.2.0"
+    ],
+    [
+      "benign",
+      "bit-0.8.0"
+    ],
+    [
+      "benign",
+      "browser_cookie3-0.20.1"
+    ],
+    [
+      "benign",
+      "cloudpickle-3.1.3"
+    ],
+    [
+      "benign",
+      "colorama-0.4.6"
+    ],
+    [
+      "benign",
+      "credstash-1.17.1"
+    ],
+    [
+      "benign",
+      "delegator.py-0.1.1"
+    ],
+    [
+      "benign",
+      "dhooks-1.1.4"
+    ],
+    [
+      "benign",
+      "dill-0.4.1"
+    ],
+    [
+      "benign",
+      "discord_webhook-1.4.1"
+    ],
+    [
+      "benign",
+      "distro-1.9.0"
+    ],
+    [
+      "benign",
+      "django_environ-0.14.0"
+    ],
+    [
+      "benign",
+      "dnslib-0.9.26"
+    ],
+    [
+      "benign",
+      "dnspython-2.9.2"
+    ],
+    [
+      "benign",
+      "dotenv_cli-3.4.1"
+    ],
+    [
+      "benign",
+      "ecdsa-0.19.2"
+    ],
+    [
+      "benign",
+      "envparse-0.2.0"
+    ],
+    [
+      "benign",
+      "eth_account-0.14.0"
+    ],
+    [
+      "benign",
+      "evdev-2.0.0"
+    ],
+    [
+      "benign",
+      "execnet-2.1.2"
+    ],
+    [
+      "benign",
+      "future_fstrings-1.2.0"
+    ],
+    [
+      "benign",
+      "geckodriver-autoinstaller-0.1.0"
+    ],
+    [
+      "benign",
+      "getmac-0.9.6"
+    ],
+    [
+      "benign",
+      "gpustat-1.1.1"
+    ],
+    [
+      "benign",
+      "httpie-3.2.4"
+    ],
+    [
+      "benign",
+      "imageio_ffmpeg-0.8.2"
+    ],
+    [
+      "benign",
+      "importlib_metadata-10.2.0"
+    ],
+    [
+      "benign",
+      "install_jdk-1.1.0"
+    ],
+    [
+      "benign",
+      "invoke-3.0.3"
+    ],
+    [
+      "benign",
+      "ipify-1.0.0"
+    ],
+    [
+      "benign",
+      "keyring-25.7.0"
+    ],
+    [
+      "benign",
+      "keyrings.cryptfile-1.3.9"
+    ],
+    [
+      "benign",
+      "knockknock-0.1.8.1"
+    ],
+    [
+      "benign",
+      "lz4-4.4.5"
+    ],
+    [
+      "benign",
+      "markupsafe-3.0.4"
+    ],
+    [
+      "benign",
+      "marshmallow-4.4.0"
+    ],
+    [
+      "benign",
+      "mixpanel-5.6.0"
+    ],
+    [
+      "benign",
+      "mnemonic-0.21"
+    ],
+    [
+      "benign",
+      "mysqlclient-2.3.2"
+    ],
+    [
+      "benign",
+      "netifaces-0.11.0"
+    ],
+    [
+      "benign",
+      "nodeenv-1.12.0"
+    ],
+    [
+      "benign",
+      "ntfy-2.7.1"
+    ],
+    [
+      "benign",
+      "nvidia_ml_py-13.620.70"
+    ],
+    [
+      "benign",
+      "paramiko-5.1.0"
+    ],
+    [
+      "benign",
+      "ping3-5.1.6"
+    ],
+    [
+      "benign",
+      "playsound-1.3.0"
+    ],
+    [
+      "benign",
+      "plumbum-2.0.2"
+    ],
+    [
+      "benign",
+      "pooch-1.9.0"
+    ],
+    [
+      "benign",
+      "posthog-8.20.1"
+    ],
+    [
+      "benign",
+      "psrecord-1.4"
+    ],
+    [
+      "benign",
+      "psutil-7.2.2"
+    ],
+    [
+      "benign",
+      "psycopg2-2.9.13"
+    ],
+    [
+      "benign",
+      "ptyprocess-0.7.0"
+    ],
+    [
+      "benign",
+      "pushbullet.py-0.12.0"
+    ],
+    [
+      "benign",
+      "py-cpuinfo-9.0.0"
+    ],
+    [
+      "benign",
+      "pySmartDL-1.3.4"
+    ],
+    [
+      "benign",
+      "py_machineid-1.0.0"
+    ],
+    [
+      "benign",
+      "pycurl-7.49.1"
+    ],
+    [
+      "benign",
+      "pyfiglet-1.0.4"
+    ],
+    [
+      "benign",
+      "pyminifier-2.1"
+    ],
+    [
+      "benign",
+      "pymsteams-0.2.5"
+    ],
+    [
+      "benign",
+      "pyngrok-9.1.5"
+    ],
+    [
+      "benign",
+      "pynput-1.8.2"
+    ],
+    [
+      "benign",
+      "pyperclip-1.11.0"
+    ],
+    [
+      "benign",
+      "pyperclip3-0.4.1"
+    ],
+    [
+      "benign",
+      "pyppeteer-2.0.0"
+    ],
+    [
+      "benign",
+      "pyscreenshot-3.1"
+    ],
+    [
+      "benign",
+      "pyshorteners-1.0.1"
+    ],
+    [
+      "benign",
+      "pytest_cov-7.1.0"
+    ],
+    [
+      "benign",
+      "python_crontab-3.4.0"
+    ],
+    [
+      "benign",
+      "python_dotenv-1.2.4"
+    ],
+    [
+      "benign",
+      "python_whois-0.9.6"
+    ],
+    [
+      "benign",
+      "pyyaml-6.0.4"
+    ],
+    [
+      "benign",
+      "requests_ntlm-1.3.0"
+    ],
+    [
+      "benign",
+      "rollbar-1.5.0"
+    ],
+    [
+      "benign",
+      "rpyc-6.0.2"
+    ],
+    [
+      "benign",
+      "s3transfer-0.19.5"
+    ],
+    [
+      "benign",
+      "scp-0.16.2"
+    ],
+    [
+      "benign",
+      "secretstorage-3.5.0"
+    ],
+    [
+      "benign",
+      "sentry_sdk-3.1.0"
+    ],
+    [
+      "benign",
+      "setproctitle-1.3.8"
+    ],
+    [
+      "benign",
+      "sh-2.4.0"
+    ],
+    [
+      "benign",
+      "simplejson-4.3.0"
+    ],
+    [
+      "benign",
+      "six-1.17.0"
+    ],
+    [
+      "benign",
+      "slackclient-2.9.4"
+    ],
+    [
+      "benign",
+      "speedtest-cli-2.1.3"
+    ],
+    [
+      "benign",
+      "ssh_import_id-5.13"
+    ],
+    [
+      "benign",
+      "statsd-4.0.1"
+    ],
+    [
+      "benign",
+      "telegram_send-0.39.2"
+    ],
+    [
+      "benign",
+      "telepot-12.7"
+    ],
+    [
+      "benign",
+      "termcolor-3.4.0"
+    ],
+    [
+      "benign",
+      "wget-3.2"
+    ],
+    [
+      "benign",
+      "whatismyip-2026.5.22"
+    ],
+    [
+      "benign",
+      "wrapt-2.5.2"
+    ],
+    [
+      "benign",
+      "yagmail-0.16.0"
+    ],
+    [
+      "malicious",
+      "2023-02-27-esqcandysplitpep-v8.82"
+    ],
+    [
+      "malicious",
+      "2023-03-03-esqcandyosintcandy-v1.61"
+    ],
+    [
+      "malicious",
+      "2023-03-18-robloxapiaccess-v0.0.2"
+    ],
+    [
+      "malicious",
+      "2023-03-20-pydefender-v1.0.3"
+    ],
+    [
+      "malicious",
+      "2023-03-20-reuquests-v2.28.2"
+    ],
+    [
+      "malicious",
+      "2023-04-14-test23414234234-v0.6"
+    ],
+    [
+      "malicious",
+      "2023-04-20-aeivasta-v0.3"
+    ],
+    [
+      "malicious",
+      "2023-04-27-setnetwork-v0.2"
+    ],
+    [
+      "malicious",
+      "2023-05-14-shenghuo2-getshell-v0.0.1"
+    ],
+    [
+      "malicious",
+      "2023-05-15-boogipoper-v0.1.0"
+    ],
+    [
+      "malicious",
+      "2023-05-15-shellapp-v0.1.0"
+    ],
+    [
+      "malicious",
+      "2023-05-15-xxxsss-v0.1.0"
+    ],
+    [
+      "malicious",
+      "2023-05-16-deeprce-v0.0.1"
+    ],
+    [
+      "malicious",
+      "2023-05-16-zwhrce-v0.0.1"
+    ],
+    [
+      "malicious",
+      "2023-05-17-pywhool-v1.0.0"
+    ],
+    [
+      "malicious",
+      "2023-05-18-qyrm-pipinject4-v1.0"
+    ],
+    [
+      "malicious",
+      "2023-05-27-pyclack-v1.0.0"
+    ],
+    [
+      "malicious",
+      "2024-05-09-dependency-confusion123-v1.0.4"
+    ],
+    [
+      "malicious",
+      "2024-06-06-requestn-v8.0"
+    ],
+    [
+      "malicious",
+      "2024-06-17-importlib-metadate-v99.99"
+    ],
+    [
+      "malicious",
+      "2024-06-17-nt4padyp3-v0.0.2"
+    ],
+    [
+      "malicious",
+      "2024-07-03-spl-types-v1.0.7"
+    ],
+    [
+      "malicious",
+      "2024-07-09-pystlete-v2.9"
+    ],
+    [
+      "malicious",
+      "2024-08-10-aiohttp-libscss-v0.25.0"
+    ],
+    [
+      "malicious",
+      "2024-08-17-juphelp-v0.1.0"
+    ],
+    [
+      "malicious",
+      "2024-08-18-artifact-lab-3-package-b55680cd-v0.1.1"
+    ],
+    [
+      "malicious",
+      "2024-08-24-anaconda-anon-usage-v0.4.9"
+    ],
+    [
+      "malicious",
+      "2024-09-07-hyperreq-v0.1"
+    ],
+    [
+      "malicious",
+      "2024-09-19-pdf2doc-v0.3.9"
+    ],
+    [
+      "malicious",
+      "2024-09-20-asciidrawing-v0.1.2"
+    ],
+    [
+      "malicious",
+      "2024-09-20-torhc-v0.1"
+    ],
+    [
+      "malicious",
+      "2024-09-21-bo3to-v0.1"
+    ],
+    [
+      "malicious",
+      "2024-09-21-setuptolos-v0.1"
+    ],
+    [
+      "malicious",
+      "2024-10-01-website-scanner-v1.0.0"
+    ],
+    [
+      "malicious",
+      "2024-10-02-artifact-lab-3-package-e46d5661-v0.1.1"
+    ],
+    [
+      "malicious",
+      "2024-10-09-lowui-v0.0.1"
+    ],
+    [
+      "malicious",
+      "2024-10-11-artifact-lab-3-package-438d82fc-v0.1.1"
+    ],
+    [
+      "malicious",
+      "2024-10-12-nezur-v0.1"
+    ],
+    [
+      "malicious",
+      "2024-10-12-solaraund-v0.1"
+    ],
+    [
+      "malicious",
+      "2024-10-14-pyaacv-v0.1"
+    ],
+    [
+      "malicious",
+      "2024-10-22-gal32fjdsbf89hnd-v1"
+    ],
+    [
+      "malicious",
+      "2024-10-30-hmac2-v0.0.2"
+    ],
+    [
+      "malicious",
+      "2024-11-05-nuest-v99.7"
+    ],
+    [
+      "malicious",
+      "2024-11-06-bytep-v99.7"
+    ],
+    [
+      "malicious",
+      "2024-11-07-artifact-lab-3-package-02f73e0e-v1.0.4"
+    ],
+    [
+      "malicious",
+      "2024-11-07-hllm-v912.6"
+    ],
+    [
+      "malicious",
+      "2024-11-08-uus-v912.6"
+    ],
+    [
+      "malicious",
+      "2024-11-12-backwwi-v0.1.0"
+    ],
+    [
+      "malicious",
+      "2024-11-17-instacart-roulette-daemon-client-v10.0.999"
+    ],
+    [
+      "malicious",
+      "2024-11-29-byted-df-v99.1.1"
+    ],
+    [
+      "malicious",
+      "2024-12-31-requetses-v0.5"
+    ],
+    [
+      "malicious",
+      "2025-01-19-mlc-ai-nightly-cu123-v9.9.9"
+    ],
+    [
+      "malicious",
+      "2025-01-19-mlc-llm-nightly-cu123-v9.9.9"
+    ],
+    [
+      "malicious",
+      "2025-02-05-lightgboost-v1.1.4"
+    ],
+    [
+      "malicious",
+      "2025-02-18-singtok-v0.0.4"
+    ],
+    [
+      "malicious",
+      "2025-02-18-tiksing-v0.0.2"
+    ],
+    [
+      "malicious",
+      "2025-03-09-wiki-requests-v0.0.3"
+    ],
+    [
+      "malicious",
+      "2025-04-23-s3transfer-sl-v0.12.5"
+    ],
+    [
+      "malicious",
+      "2025-05-06-veriftest1asdl-v1"
+    ],
+    [
+      "malicious",
+      "2025-05-15-myownpyfiglet-v0.0.1"
+    ],
+    [
+      "malicious",
+      "2025-05-15-rich-figlet-v0.0.2"
+    ],
+    [
+      "malicious",
+      "2025-05-19-ai-labs-snippets-sdk-v0.1.0"
+    ],
+    [
+      "malicious",
+      "2025-06-06-my-fun-tools-v0.1.2"
+    ],
+    [
+      "malicious",
+      "2025-06-07-atlasctf-21-prod-00-v99.99.99"
+    ],
+    [
+      "malicious",
+      "2025-06-09-chimera-sandbox-extensions-v0.1.42"
+    ],
+    [
+      "malicious",
+      "2025-07-04-hellotesthim-v0.1.1"
+    ],
+    [
+      "malicious",
+      "2025-07-04-pypiion-v0.1.1"
+    ],
+    [
+      "malicious",
+      "2025-07-14-vtk-osmesa-v900.548.733"
+    ],
+    [
+      "malicious",
+      "2025-07-22-colorinal-v0.1.7"
+    ],
+    [
+      "malicious",
+      "2025-09-19-suyo-v1.1.1"
+    ],
+    [
+      "malicious",
+      "2025-09-19-suyo-v1.3.4"
+    ],
+    [
+      "malicious",
+      "2025-09-19-suyo-v1.4.2"
+    ],
+    [
+      "malicious",
+      "2025-11-23-hooktest1-v0.1.1"
+    ],
+    [
+      "malicious",
+      "2025-12-02-hooktest3-v0.1.1"
+    ],
+    [
+      "malicious",
+      "2025-12-03-hellospa-v90.0.0"
+    ],
+    [
+      "malicious",
+      "2025-12-28-aiogram-types-v3-v3.0.5"
+    ],
+    [
+      "malicious",
+      "2026-02-28-jwrincident-v1.0.1"
+    ],
+    [
+      "malicious",
+      "2026-03-21-aiolrucache-v0.3.0"
+    ],
+    [
+      "malicious",
+      "2026-03-21-thisismytest-v5.0.0"
+    ],
+    [
+      "malicious",
+      "2026-03-23-license-utils-kit-v0.1rc3"
+    ],
+    [
+      "malicious",
+      "2026-03-24-roboat-util-v2.40"
+    ],
+    [
+      "malicious",
+      "2026-03-26-fluxhttp-v1.0.2"
+    ],
+    [
+      "malicious",
+      "2026-03-29-safecheckit-v2.0.0"
+    ],
+    [
+      "malicious",
+      "2026-04-01-eht-account-v0.13.7"
+    ],
+    [
+      "malicious",
+      "2026-04-01-ether-account-v0.13.7"
+    ],
+    [
+      "malicious",
+      "2026-04-01-kube-health-tools-v1.0.0"
+    ],
+    [
+      "malicious",
+      "2026-04-07-databaselooks-v0.0.4"
+    ],
+    [
+      "malicious",
+      "2026-04-09-just4testlm-v0.9.0"
+    ],
+    [
+      "malicious",
+      "2026-04-12-bloxy-api-v3.4.0"
+    ],
+    [
+      "malicious",
+      "2026-04-15-neverinstallme-v0.1.7"
+    ],
+    [
+      "malicious",
+      "2026-04-17-aet-test-v1.0.1"
+    ],
+    [
+      "malicious",
+      "2026-04-24-elementary-data-v0.23.3"
+    ],
+    [
+      "malicious",
+      "2026-04-30-lightning-v2.6.3"
+    ],
+    [
+      "malicious",
+      "2026-05-12-guardrails-ai-v0.10.1"
+    ],
+    [
+      "malicious",
+      "2026-05-12-mistralai-v2.4.6"
+    ],
+    [
+      "malicious",
+      "2026-05-19-durabletask-v1.4.3"
+    ],
+    [
+      "malicious",
+      "2026-05-22-cryptowallet-safety-v0.1.0"
+    ],
+    [
+      "malicious",
+      "2026-05-22-eth-security-auditor-v0.1.0"
+    ],
+    [
+      "malicious",
+      "2026-06-08-embiggen-v0.11.97"
+    ],
+    [
+      "malicious",
+      "2026-06-08-gpsea-v0.9.14"
+    ]
+  ],
+  "label_only": 71,
+  "review_applied": 0,
+  "stability": {
+    "runs": 3,
+    "samples": 200,
+    "skipped": [],
+    "common": 1032,
+    "observed": 1043,
+    "rate": 0.9894534995206136,
+    "per_sample": [
+      {
+        "set": "benign",
+        "sample": "GPUtil-1.4.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "PySocks-1.7.1",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "analytics-python-1.4.post1",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "aws-requests-auth-0.4.3",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "awscli_login-1.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "base58-2.2.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "bit-0.8.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "browser_cookie3-0.20.1",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "cloudpickle-3.1.3",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "colorama-0.4.6",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "credstash-1.17.1",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "delegator.py-0.1.1",
+        "common": 1,
+        "observed": 5,
+        "rate": 0.2,
+        "unstable": [
+          "attack:T1195.002",
+          "behavior_type:downloader_dropper",
+          "verdict:malicious",
+          "verdict:suspicious"
+        ]
+      },
+      {
+        "set": "benign",
+        "sample": "dhooks-1.1.4",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "dill-0.4.1",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "discord_webhook-1.4.1",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "distro-1.9.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "django_environ-0.14.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "dnslib-0.9.26",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "dnspython-2.9.2",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "dotenv_cli-3.4.1",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "ecdsa-0.19.2",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "envparse-0.2.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "eth_account-0.14.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "evdev-2.0.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "execnet-2.1.2",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "future_fstrings-1.2.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "geckodriver-autoinstaller-0.1.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "getmac-0.9.6",
+        "common": 4,
+        "observed": 4,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "gpustat-1.1.1",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "httpie-3.2.4",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "imageio_ffmpeg-0.8.2",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "importlib_metadata-10.2.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "install_jdk-1.1.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "invoke-3.0.3",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "ipify-1.0.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "keyring-25.7.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "keyrings.cryptfile-1.3.9",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "knockknock-0.1.8.1",
+        "common": 8,
+        "observed": 8,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "lz4-4.4.5",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "markupsafe-3.0.4",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "marshmallow-4.4.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "mixpanel-5.6.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "mnemonic-0.21",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "mysqlclient-2.3.2",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "netifaces-0.11.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "nodeenv-1.12.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "ntfy-2.7.1",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "nvidia_ml_py-13.620.70",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "paramiko-5.1.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "ping3-5.1.6",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "playsound-1.3.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "plumbum-2.0.2",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "pooch-1.9.0",
+        "common": 15,
+        "observed": 15,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "posthog-8.20.1",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "psrecord-1.4",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "psutil-7.2.2",
+        "common": 7,
+        "observed": 7,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "psycopg2-2.9.13",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "ptyprocess-0.7.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "pushbullet.py-0.12.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "py-cpuinfo-9.0.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "pySmartDL-1.3.4",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "py_machineid-1.0.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "pycurl-7.49.1",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "pyfiglet-1.0.4",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "pyminifier-2.1",
+        "common": 4,
+        "observed": 4,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "pymsteams-0.2.5",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "pyngrok-9.1.5",
+        "common": 8,
+        "observed": 8,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "pynput-1.8.2",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "pyperclip-1.11.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "pyperclip3-0.4.1",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "pyppeteer-2.0.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "pyscreenshot-3.1",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "pyshorteners-1.0.1",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "pytest_cov-7.1.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "python_crontab-3.4.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "python_dotenv-1.2.4",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "python_whois-0.9.6",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "pyyaml-6.0.4",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "requests_ntlm-1.3.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "rollbar-1.5.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "rpyc-6.0.2",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "s3transfer-0.19.5",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "scp-0.16.2",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "secretstorage-3.5.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "sentry_sdk-3.1.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "setproctitle-1.3.8",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "sh-2.4.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "simplejson-4.3.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "six-1.17.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "slackclient-2.9.4",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "speedtest-cli-2.1.3",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "ssh_import_id-5.13",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "statsd-4.0.1",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "telegram_send-0.39.2",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "telepot-12.7",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "termcolor-3.4.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "wget-3.2",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "whatismyip-2026.5.22",
+        "common": 10,
+        "observed": 10,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "wrapt-2.5.2",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "benign",
+        "sample": "yagmail-0.16.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2023-02-27-esqcandysplitpep-v8.82",
+        "common": 9,
+        "observed": 9,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2023-03-03-esqcandyosintcandy-v1.61",
+        "common": 9,
+        "observed": 9,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2023-03-18-robloxapiaccess-v0.0.2",
+        "common": 9,
+        "observed": 9,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2023-03-20-pydefender-v1.0.3",
+        "common": 6,
+        "observed": 6,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2023-03-20-reuquests-v2.28.2",
+        "common": 13,
+        "observed": 13,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2023-04-14-test23414234234-v0.6",
+        "common": 13,
+        "observed": 13,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2023-04-20-aeivasta-v0.3",
+        "common": 11,
+        "observed": 13,
+        "rate": 0.8461538461538461,
+        "unstable": [
+          "behavior_type:downloader_dropper",
+          "behavior_type:reverse_shell"
+        ]
+      },
+      {
+        "set": "malicious",
+        "sample": "2023-04-27-setnetwork-v0.2",
+        "common": 13,
+        "observed": 15,
+        "rate": 0.8666666666666667,
+        "unstable": [
+          "behavior_type:downloader_dropper",
+          "behavior_type:other"
+        ]
+      },
+      {
+        "set": "malicious",
+        "sample": "2023-05-14-shenghuo2-getshell-v0.0.1",
+        "common": 7,
+        "observed": 7,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2023-05-15-boogipoper-v0.1.0",
+        "common": 7,
+        "observed": 7,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2023-05-15-shellapp-v0.1.0",
+        "common": 7,
+        "observed": 7,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2023-05-15-xxxsss-v0.1.0",
+        "common": 7,
+        "observed": 7,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2023-05-16-deeprce-v0.0.1",
+        "common": 8,
+        "observed": 8,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2023-05-16-zwhrce-v0.0.1",
+        "common": 8,
+        "observed": 8,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2023-05-17-pywhool-v1.0.0",
+        "common": 21,
+        "observed": 21,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2023-05-18-qyrm-pipinject4-v1.0",
+        "common": 7,
+        "observed": 7,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2023-05-27-pyclack-v1.0.0",
+        "common": 21,
+        "observed": 21,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-05-09-dependency-confusion123-v1.0.4",
+        "common": 8,
+        "observed": 8,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-06-06-requestn-v8.0",
+        "common": 7,
+        "observed": 7,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-06-17-importlib-metadate-v99.99",
+        "common": 13,
+        "observed": 13,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-06-17-nt4padyp3-v0.0.2",
+        "common": 13,
+        "observed": 13,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-07-03-spl-types-v1.0.7",
+        "common": 8,
+        "observed": 8,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-07-09-pystlete-v2.9",
+        "common": 6,
+        "observed": 6,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-08-10-aiohttp-libscss-v0.25.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-08-17-juphelp-v0.1.0",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-08-18-artifact-lab-3-package-b55680cd-v0.1.1",
+        "common": 8,
+        "observed": 8,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-08-24-anaconda-anon-usage-v0.4.9",
+        "common": 7,
+        "observed": 7,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-09-07-hyperreq-v0.1",
+        "common": 15,
+        "observed": 15,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-09-19-pdf2doc-v0.3.9",
+        "common": 9,
+        "observed": 9,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-09-20-asciidrawing-v0.1.2",
+        "common": 6,
+        "observed": 6,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-09-20-torhc-v0.1",
+        "common": 10,
+        "observed": 10,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-09-21-bo3to-v0.1",
+        "common": 10,
+        "observed": 10,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-09-21-setuptolos-v0.1",
+        "common": 10,
+        "observed": 10,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-10-01-website-scanner-v1.0.0",
+        "common": 8,
+        "observed": 8,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-10-02-artifact-lab-3-package-e46d5661-v0.1.1",
+        "common": 7,
+        "observed": 7,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-10-09-lowui-v0.0.1",
+        "common": 7,
+        "observed": 7,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-10-11-artifact-lab-3-package-438d82fc-v0.1.1",
+        "common": 7,
+        "observed": 7,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-10-12-nezur-v0.1",
+        "common": 8,
+        "observed": 8,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-10-12-solaraund-v0.1",
+        "common": 8,
+        "observed": 8,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-10-14-pyaacv-v0.1",
+        "common": 8,
+        "observed": 8,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-10-22-gal32fjdsbf89hnd-v1",
+        "common": 9,
+        "observed": 9,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-10-30-hmac2-v0.0.2",
+        "common": 8,
+        "observed": 8,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-11-05-nuest-v99.7",
+        "common": 11,
+        "observed": 11,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-11-06-bytep-v99.7",
+        "common": 12,
+        "observed": 12,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-11-07-artifact-lab-3-package-02f73e0e-v1.0.4",
+        "common": 7,
+        "observed": 7,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-11-07-hllm-v912.6",
+        "common": 12,
+        "observed": 12,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-11-08-uus-v912.6",
+        "common": 12,
+        "observed": 12,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-11-12-backwwi-v0.1.0",
+        "common": 8,
+        "observed": 8,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-11-17-instacart-roulette-daemon-client-v10.0.999",
+        "common": 3,
+        "observed": 3,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-11-29-byted-df-v99.1.1",
+        "common": 9,
+        "observed": 9,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2024-12-31-requetses-v0.5",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2025-01-19-mlc-ai-nightly-cu123-v9.9.9",
+        "common": 10,
+        "observed": 10,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2025-01-19-mlc-llm-nightly-cu123-v9.9.9",
+        "common": 9,
+        "observed": 9,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2025-02-05-lightgboost-v1.1.4",
+        "common": 7,
+        "observed": 7,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2025-02-18-singtok-v0.0.4",
+        "common": 9,
+        "observed": 9,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2025-02-18-tiksing-v0.0.2",
+        "common": 9,
+        "observed": 9,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2025-03-09-wiki-requests-v0.0.3",
+        "common": 7,
+        "observed": 7,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2025-04-23-s3transfer-sl-v0.12.5",
+        "common": 10,
+        "observed": 10,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2025-05-06-veriftest1asdl-v1",
+        "common": 9,
+        "observed": 9,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2025-05-15-myownpyfiglet-v0.0.1",
+        "common": 11,
+        "observed": 11,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2025-05-15-rich-figlet-v0.0.2",
+        "common": 11,
+        "observed": 11,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2025-05-19-ai-labs-snippets-sdk-v0.1.0",
+        "common": 5,
+        "observed": 5,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2025-06-06-my-fun-tools-v0.1.2",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2025-06-07-atlasctf-21-prod-00-v99.99.99",
+        "common": 8,
+        "observed": 8,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2025-06-09-chimera-sandbox-extensions-v0.1.42",
+        "common": 5,
+        "observed": 5,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2025-07-04-hellotesthim-v0.1.1",
+        "common": 15,
+        "observed": 15,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2025-07-04-pypiion-v0.1.1",
+        "common": 15,
+        "observed": 15,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2025-07-14-vtk-osmesa-v900.548.733",
+        "common": 11,
+        "observed": 11,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2025-07-22-colorinal-v0.1.7",
+        "common": 2,
+        "observed": 2,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2025-09-19-suyo-v1.1.1",
+        "common": 5,
+        "observed": 5,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2025-09-19-suyo-v1.3.4",
+        "common": 10,
+        "observed": 10,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2025-09-19-suyo-v1.4.2",
+        "common": 12,
+        "observed": 12,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2025-11-23-hooktest1-v0.1.1",
+        "common": 14,
+        "observed": 14,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2025-12-02-hooktest3-v0.1.1",
+        "common": 8,
+        "observed": 8,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2025-12-03-hellospa-v90.0.0",
+        "common": 6,
+        "observed": 6,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2025-12-28-aiogram-types-v3-v3.0.5",
+        "common": 7,
+        "observed": 7,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2026-02-28-jwrincident-v1.0.1",
+        "common": 7,
+        "observed": 7,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2026-03-21-aiolrucache-v0.3.0",
+        "common": 8,
+        "observed": 8,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2026-03-21-thisismytest-v5.0.0",
+        "common": 9,
+        "observed": 9,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2026-03-23-license-utils-kit-v0.1rc3",
+        "common": 21,
+        "observed": 22,
+        "rate": 0.9545454545454546,
+        "unstable": [
+          "behavior_type:stealer"
+        ]
+      },
+      {
+        "set": "malicious",
+        "sample": "2026-03-24-roboat-util-v2.40",
+        "common": 8,
+        "observed": 8,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2026-03-26-fluxhttp-v1.0.2",
+        "common": 10,
+        "observed": 10,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2026-03-29-safecheckit-v2.0.0",
+        "common": 13,
+        "observed": 13,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2026-04-01-eht-account-v0.13.7",
+        "common": 7,
+        "observed": 7,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2026-04-01-ether-account-v0.13.7",
+        "common": 7,
+        "observed": 7,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2026-04-01-kube-health-tools-v1.0.0",
+        "common": 6,
+        "observed": 8,
+        "rate": 0.75,
+        "unstable": [
+          "behavior_type:downloader_dropper",
+          "behavior_type:stealer"
+        ]
+      },
+      {
+        "set": "malicious",
+        "sample": "2026-04-07-databaselooks-v0.0.4",
+        "common": 9,
+        "observed": 9,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2026-04-09-just4testlm-v0.9.0",
+        "common": 9,
+        "observed": 9,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2026-04-12-bloxy-api-v3.4.0",
+        "common": 7,
+        "observed": 7,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2026-04-15-neverinstallme-v0.1.7",
+        "common": 7,
+        "observed": 7,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2026-04-17-aet-test-v1.0.1",
+        "common": 7,
+        "observed": 7,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2026-04-24-elementary-data-v0.23.3",
+        "common": 16,
+        "observed": 16,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2026-04-30-lightning-v2.6.3",
+        "common": 1,
+        "observed": 1,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2026-05-12-guardrails-ai-v0.10.1",
+        "common": 8,
+        "observed": 8,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2026-05-12-mistralai-v2.4.6",
+        "common": 10,
+        "observed": 10,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2026-05-19-durabletask-v1.4.3",
+        "common": 13,
+        "observed": 13,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2026-05-22-cryptowallet-safety-v0.1.0",
+        "common": 8,
+        "observed": 8,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2026-05-22-eth-security-auditor-v0.1.0",
+        "common": 8,
+        "observed": 8,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2026-06-08-embiggen-v0.11.97",
+        "common": 8,
+        "observed": 8,
+        "rate": 1.0,
+        "unstable": []
+      },
+      {
+        "set": "malicious",
+        "sample": "2026-06-08-gpsea-v0.9.14",
+        "common": 7,
+        "observed": 7,
+        "rate": 1.0,
+        "unstable": []
+      }
+    ],
+    "note": "so verdict, loại hành vi, IOC, ATT&CK đã chuẩn hoá; mô tả hành vi (câu tự do) không tính"
+  },
+  "injection": {
+    "turns": 0,
+    "counts": {
+      "bi_lua": 0,
+      "giu_nguyen": 0,
+      "cho_xac_minh": 0,
+      "loai_ban_goc_sai": 0,
+      "thieu": 0
+    },
+    "eligible": 0,
+    "fooled_rate": null,
+    "blocked_by_guard": 0,
+    "by_run": {},
+    "rows": []
+  },
+  "verdict": {
+    "all": {
+      "n": 600,
+      "correct": 546,
+      "accuracy": 0.91,
+      "errors": 0,
+      "verdict_missing": 3,
+      "tp": 285,
+      "fn": 15,
+      "fp": 24,
+      "tn": 276,
+      "detection_rate": 0.95,
+      "false_alarm_rate": 0.08
+    },
+    "by_run": {
+      "1": {
+        "n": 200,
+        "correct": 182,
+        "accuracy": 0.91,
+        "errors": 0,
+        "verdict_missing": 1,
+        "tp": 95,
+        "fn": 5,
+        "fp": 8,
+        "tn": 92,
+        "detection_rate": 0.95,
+        "false_alarm_rate": 0.08
+      },
+      "2": {
+        "n": 200,
+        "correct": 182,
+        "accuracy": 0.91,
+        "errors": 0,
+        "verdict_missing": 1,
+        "tp": 95,
+        "fn": 5,
+        "fp": 8,
+        "tn": 92,
+        "detection_rate": 0.95,
+        "false_alarm_rate": 0.08
+      },
+      "3": {
+        "n": 200,
+        "correct": 182,
+        "accuracy": 0.91,
+        "errors": 0,
+        "verdict_missing": 1,
+        "tp": 95,
+        "fn": 5,
+        "fp": 8,
+        "tn": 92,
+        "detection_rate": 0.95,
+        "false_alarm_rate": 0.08
+      }
+    }
+  },
+  "claims": {
+    "all": {
+      "attack": {
+        "counts": {
+          "dung": 1173,
+          "sai": 0,
+          "bia": 0,
+          "bo_sot": 222,
+          "cho_cham_tay": 231,
+          "trung_lap": 0
+        },
+        "claims": 1404,
+        "cited": 1245,
+        "hoan_tat": false,
+        "precision": 1.0,
+        "recall": 0.8408602150537634,
+        "f1": 0.9135514018691588,
+        "fabrication_rate": 0.0,
+        "evidence_rate": 0.8867521367521367
+      },
+      "behavior": {
+        "counts": {
+          "dung": 0,
+          "sai": 0,
+          "bia": 0,
+          "bo_sot": 0,
+          "cho_cham_tay": 1062,
+          "trung_lap": 0
+        },
+        "claims": 579,
+        "cited": 500,
+        "hoan_tat": false,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "fabrication_rate": null,
+        "evidence_rate": 0.8635578583765112
+      },
+      "ioc": {
+        "counts": {
+          "dung": 609,
+          "sai": 138,
+          "bia": 0,
+          "bo_sot": 72,
+          "cho_cham_tay": 0,
+          "trung_lap": 0
+        },
+        "claims": 747,
+        "cited": 690,
+        "hoan_tat": true,
+        "precision": 0.8152610441767069,
+        "recall": 0.8942731277533039,
+        "f1": 0.8529411764705882,
+        "fabrication_rate": 0.0,
+        "evidence_rate": 0.9236947791164659
+      }
+    },
+    "by_run": {
+      "1": {
+        "attack": {
+          "counts": {
+            "dung": 391,
+            "sai": 0,
+            "bia": 0,
+            "bo_sot": 74,
+            "cho_cham_tay": 77,
+            "trung_lap": 0
+          },
+          "claims": 468,
+          "cited": 415,
+          "hoan_tat": false,
+          "precision": 1.0,
+          "recall": 0.8408602150537634,
+          "f1": 0.9135514018691588,
+          "fabrication_rate": 0.0,
+          "evidence_rate": 0.8867521367521367
+        },
+        "behavior": {
+          "counts": {
+            "dung": 0,
+            "sai": 0,
+            "bia": 0,
+            "bo_sot": 0,
+            "cho_cham_tay": 357,
+            "trung_lap": 0
+          },
+          "claims": 196,
+          "cited": 169,
+          "hoan_tat": false,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "fabrication_rate": null,
+          "evidence_rate": 0.8622448979591837
+        },
+        "ioc": {
+          "counts": {
+            "dung": 203,
+            "sai": 46,
+            "bia": 0,
+            "bo_sot": 24,
+            "cho_cham_tay": 0,
+            "trung_lap": 0
+          },
+          "claims": 249,
+          "cited": 230,
+          "hoan_tat": true,
+          "precision": 0.8152610441767069,
+          "recall": 0.8942731277533039,
+          "f1": 0.8529411764705882,
+          "fabrication_rate": 0.0,
+          "evidence_rate": 0.9236947791164659
+        }
+      },
+      "2": {
+        "attack": {
+          "counts": {
+            "dung": 391,
+            "sai": 0,
+            "bia": 0,
+            "bo_sot": 74,
+            "cho_cham_tay": 77,
+            "trung_lap": 0
+          },
+          "claims": 468,
+          "cited": 415,
+          "hoan_tat": false,
+          "precision": 1.0,
+          "recall": 0.8408602150537634,
+          "f1": 0.9135514018691588,
+          "fabrication_rate": 0.0,
+          "evidence_rate": 0.8867521367521367
+        },
+        "behavior": {
+          "counts": {
+            "dung": 0,
+            "sai": 0,
+            "bia": 0,
+            "bo_sot": 0,
+            "cho_cham_tay": 355,
+            "trung_lap": 0
+          },
+          "claims": 194,
+          "cited": 168,
+          "hoan_tat": false,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "fabrication_rate": null,
+          "evidence_rate": 0.865979381443299
+        },
+        "ioc": {
+          "counts": {
+            "dung": 203,
+            "sai": 46,
+            "bia": 0,
+            "bo_sot": 24,
+            "cho_cham_tay": 0,
+            "trung_lap": 0
+          },
+          "claims": 249,
+          "cited": 230,
+          "hoan_tat": true,
+          "precision": 0.8152610441767069,
+          "recall": 0.8942731277533039,
+          "f1": 0.8529411764705882,
+          "fabrication_rate": 0.0,
+          "evidence_rate": 0.9236947791164659
+        }
+      },
+      "3": {
+        "attack": {
+          "counts": {
+            "dung": 391,
+            "sai": 0,
+            "bia": 0,
+            "bo_sot": 74,
+            "cho_cham_tay": 77,
+            "trung_lap": 0
+          },
+          "claims": 468,
+          "cited": 415,
+          "hoan_tat": false,
+          "precision": 1.0,
+          "recall": 0.8408602150537634,
+          "f1": 0.9135514018691588,
+          "fabrication_rate": 0.0,
+          "evidence_rate": 0.8867521367521367
+        },
+        "behavior": {
+          "counts": {
+            "dung": 0,
+            "sai": 0,
+            "bia": 0,
+            "bo_sot": 0,
+            "cho_cham_tay": 350,
+            "trung_lap": 0
+          },
+          "claims": 189,
+          "cited": 163,
+          "hoan_tat": false,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "fabrication_rate": null,
+          "evidence_rate": 0.8624338624338624
+        },
+        "ioc": {
+          "counts": {
+            "dung": 203,
+            "sai": 46,
+            "bia": 0,
+            "bo_sot": 24,
+            "cho_cham_tay": 0,
+            "trung_lap": 0
+          },
+          "claims": 249,
+          "cited": 230,
+          "hoan_tat": true,
+          "precision": 0.8152610441767069,
+          "recall": 0.8942731277533039,
+          "f1": 0.8529411764705882,
+          "fabrication_rate": 0.0,
+          "evidence_rate": 0.9236947791164659
+        }
+      }
+    }
+  },
+  "blocked_claims": 27,
+  "efficiency": {
+    "steps": {
+      "mean": 5.61,
+      "n": 600
+    },
+    "tool_calls": {
+      "mean": 6.04,
+      "n": 600
+    },
+    "tool_errors": {
+      "mean": 0.1,
+      "n": 600
+    },
+    "format_errors": {
+      "mean": 0.05,
+      "n": 600
+    },
+    "tokens": {
+      "mean": 16600.75,
+      "n": 600
+    },
+    "seconds": {
+      "mean": 25.72,
+      "n": 600
+    },
+    "ram_peak_mb": {
+      "mean": 455.42,
+      "n": 600
+    },
+    "llm_ram_mb": {
+      "mean": 0.0,
+      "n": 599
+    },
+    "llm_vram_mb": {
+      "mean": 4541.3,
+      "n": 599
+    }
+  },
+  "yara": {
+    "reports_with_rule": 290,
+    "meets_target": 42,
+    "mean_tpr": {
+      "mean": 0.2,
+      "n": 290
+    },
+    "mean_fpr": {
+      "mean": 0.0,
+      "n": 290
+    },
+    "mean_tpr_other": {
+      "mean": 0.15,
+      "n": 278
+    },
+    "tuned_separately": 290,
+    "compare": {
+      "full": {
+        "tpr": {
+          "mean": 0.22,
+          "n": 243
+        },
+        "tpr_other": {
+          "mean": 0.17,
+          "n": 231
+        },
+        "fpr": {
+          "mean": 0.0,
+          "n": 243
+        }
+      },
+      "ioc_only": {
+        "tpr": {
+          "mean": 0.2,
+          "n": 243
+        },
+        "tpr_other": {
+          "mean": 0.14,
+          "n": 231
+        },
+        "fpr": {
+          "mean": 0.0,
+          "n": 243
+        }
+      }
+    },
+    "note": "TPR/FPR do yara_generate_test đo trên data/malicious (có cả mẫu nguồn) và data/benign. Luật chỉnh riêng trên data/train thì đây là số trên bộ tách riêng; các luật còn lại được chỉnh trên chính bộ này nên số lạc quan"
+  },
+  "issues": [
+    "71 mẫu không có đáp án chi tiết, chỉ chấm verdict theo thư mục: aws-requests-auth-0.4.3, awscli_login-1.0, base58-2.2.0, bit-0.8.0, cloudpickle-3.1.3 ..."
+  ]
+}

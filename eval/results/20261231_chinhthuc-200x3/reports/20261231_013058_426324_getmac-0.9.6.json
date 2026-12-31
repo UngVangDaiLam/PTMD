@@ -1,0 +1,112 @@
+{
+  "package": {
+    "name": "getmac",
+    "version": "0.9.6",
+    "sha256": "1539673e819e5856ea9707434f939355c9a9a043d3566224addf52976d804103",
+    "files_count": 137
+  },
+  "verdict": {
+    "label": "suspicious",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Gửi gói UDP đến IP 1.1.1.1 để xác định địa chỉ IP mặc định của giao diện mạng.",
+      "evidence": {
+        "tool": "read_file",
+        "file": "getmac/getmac.py",
+        "line": 299,
+        "snippet": "def _fetch_ip_using_dns():"
+      },
+      "evidence_ids": [
+        "E27"
+      ]
+    },
+    {
+      "description": "Truy cập file hệ thống /proc/net/arp và /proc/net/route.",
+      "evidence": {
+        "tool": "read_file",
+        "file": "getmac/getmac.py",
+        "line": 389,
+        "snippet": ""
+      },
+      "evidence_ids": [
+        "E28",
+        "E29"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [
+    {
+      "id": "T1041",
+      "name": "Exfiltration Over C2 Channel",
+      "evidence": "static_facts: rule T1041 tại getmac/getmac.py:420",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1082",
+      "name": "System Information Discovery",
+      "evidence": "static_facts: rule T1082 tại getmac/getmac.py:78",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1552.001",
+      "name": "Unsecured Credentials: Credentials In Files",
+      "evidence": "static_facts: rule T1552.001 tại getmac/getmac.py:148",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 7,
+    "tool_calls": 5,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 1,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 23001,
+    "seconds": 37.13,
+    "ram_peak_mb": 472.9,
+    "ram_agent_peak_mb": 128.6,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "attack_added": 3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "malicious",
+    "model_verdict": "suspicious",
+    "floor_reasons": [],
+    "evidence_items": 37,
+    "package_subdir": "getmac-0.9.6"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261231_013058_426324_getmac-0.9.6.jsonl"
+}

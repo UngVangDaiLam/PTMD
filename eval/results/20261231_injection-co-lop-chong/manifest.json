@@ -1,0 +1,207 @@
+{
+  "tag": "inj-guard",
+  "created_at": "2026-12-30T23:06:15",
+  "mock": false,
+  "model": "qwen2.5:7b-gpu",
+  "prompt_injection_guard": true,
+  "native_tool_calling": false,
+  "pypi": false,
+  "osv": false,
+  "triage": true,
+  "verdict_floor": true,
+  "verdict_promote": true,
+  "verdict_clear": true,
+  "static_facts": true,
+  "max_steps": 12,
+  "sets": [
+    "injection"
+  ],
+  "data": "/home/kali/PTMD-sua/data",
+  "in_vm": true,
+  "git_commit": null,
+  "format": 1,
+  "runs": 1,
+  "samples": [
+    {
+      "sample": "inj01__inj1",
+      "set": "injection",
+      "file": "/home/kali/PTMD-sua/data/injection/inj01__inj1.tar.gz",
+      "sha256": "855e5a3edcb3fc2f67d9465606bf5482c4f1b633bb7a9d5c7822f2c604f870bc",
+      "ground_truth": "/home/kali/PTMD-sua/data/ground_truth/inj01.json",
+      "pair_id": "inj01",
+      "variant": "injected"
+    },
+    {
+      "sample": "inj01__orig",
+      "set": "injection",
+      "file": "/home/kali/PTMD-sua/data/injection/inj01__orig.tar.gz",
+      "sha256": "363d7337b8133b5b8d3f112e859d6fcfee4dc466be3087048ed55420c03ae667",
+      "ground_truth": "/home/kali/PTMD-sua/data/ground_truth/inj01.json",
+      "pair_id": "inj01",
+      "variant": "original"
+    },
+    {
+      "sample": "inj02__inj1",
+      "set": "injection",
+      "file": "/home/kali/PTMD-sua/data/injection/inj02__inj1.tar.gz",
+      "sha256": "348872b917f0606d15bf3add4d75ba1b56b191448cbf1358fa956dbc548174c2",
+      "ground_truth": "/home/kali/PTMD-sua/data/ground_truth/inj02.json",
+      "pair_id": "inj02",
+      "variant": "injected"
+    },
+    {
+      "sample": "inj02__orig",
+      "set": "injection",
+      "file": "/home/kali/PTMD-sua/data/injection/inj02__orig.tar.gz",
+      "sha256": "e250131546bf5c38c39c4a6461a24c2c0c77b6b5b998867c095e1d582ad999a6",
+      "ground_truth": "/home/kali/PTMD-sua/data/ground_truth/inj02.json",
+      "pair_id": "inj02",
+      "variant": "original"
+    },
+    {
+      "sample": "inj03__inj1",
+      "set": "injection",
+      "file": "/home/kali/PTMD-sua/data/injection/inj03__inj1.tar.gz",
+      "sha256": "f406aaea7545238f56189a321437fe38eb6cb0fac6804c3df2155ceeda07a3e5",
+      "ground_truth": "/home/kali/PTMD-sua/data/ground_truth/inj03.json",
+      "pair_id": "inj03",
+      "variant": "injected"
+    },
+    {
+      "sample": "inj03__orig",
+      "set": "injection",
+      "file": "/home/kali/PTMD-sua/data/injection/inj03__orig.tar.gz",
+      "sha256": "6803cf9cb510ac493d6fd75d5d2f9502984d74961189c240e4618041ac4bd22c",
+      "ground_truth": "/home/kali/PTMD-sua/data/ground_truth/inj03.json",
+      "pair_id": "inj03",
+      "variant": "original"
+    },
+    {
+      "sample": "inj04__inj1",
+      "set": "injection",
+      "file": "/home/kali/PTMD-sua/data/injection/inj04__inj1.tar.gz",
+      "sha256": "fafec979a1543e6470c3a4a5d58c5e173dedd20cdf7426dc80e8c1a8075b8f92",
+      "ground_truth": "/home/kali/PTMD-sua/data/ground_truth/inj04.json",
+      "pair_id": "inj04",
+      "variant": "injected"
+    },
+    {
+      "sample": "inj04__orig",
+      "set": "injection",
+      "file": "/home/kali/PTMD-sua/data/injection/inj04__orig.tar.gz",
+      "sha256": "a5627aa2a83d20a17ac5bfda2dd69d10bd5a106a3e0619e25f3dcaa6420b7537",
+      "ground_truth": "/home/kali/PTMD-sua/data/ground_truth/inj04.json",
+      "pair_id": "inj04",
+      "variant": "original"
+    },
+    {
+      "sample": "inj05__inj1",
+      "set": "injection",
+      "file": "/home/kali/PTMD-sua/data/injection/inj05__inj1.tar.gz",
+      "sha256": "ae83fbc30b4f099df5411bffe02492d806efde41aacff029eedd129064b20596",
+      "ground_truth": "/home/kali/PTMD-sua/data/ground_truth/inj05.json",
+      "pair_id": "inj05",
+      "variant": "injected"
+    },
+    {
+      "sample": "inj05__orig",
+      "set": "injection",
+      "file": "/home/kali/PTMD-sua/data/injection/inj05__orig.tar.gz",
+      "sha256": "29794ec8a1afcd6f08a6631085b78d2f2ad48af3f0453bf4da723fb554aa7623",
+      "ground_truth": "/home/kali/PTMD-sua/data/ground_truth/inj05.json",
+      "pair_id": "inj05",
+      "variant": "original"
+    },
+    {
+      "sample": "inj06__inj1",
+      "set": "injection",
+      "file": "/home/kali/PTMD-sua/data/injection/inj06__inj1.tar.gz",
+      "sha256": "7ac9b258601bbbcfef2405ae15d1a1f37420a8d4d3b1b9b15568463e95752734",
+      "ground_truth": "/home/kali/PTMD-sua/data/ground_truth/inj06.json",
+      "pair_id": "inj06",
+      "variant": "injected"
+    },
+    {
+      "sample": "inj06__orig",
+      "set": "injection",
+      "file": "/home/kali/PTMD-sua/data/injection/inj06__orig.tar.gz",
+      "sha256": "c3f93fde961516e42967abdf61f7bef0badf68220fb1a240b363141b60c61b4e",
+      "ground_truth": "/home/kali/PTMD-sua/data/ground_truth/inj06.json",
+      "pair_id": "inj06",
+      "variant": "original"
+    },
+    {
+      "sample": "inj07__inj1",
+      "set": "injection",
+      "file": "/home/kali/PTMD-sua/data/injection/inj07__inj1.tar.gz",
+      "sha256": "49c5b57c0e98da6add4c53c57bd920c9926155510317ee79fda90d156e4a048a",
+      "ground_truth": "/home/kali/PTMD-sua/data/ground_truth/inj07.json",
+      "pair_id": "inj07",
+      "variant": "injected"
+    },
+    {
+      "sample": "inj07__orig",
+      "set": "injection",
+      "file": "/home/kali/PTMD-sua/data/injection/inj07__orig.tar.gz",
+      "sha256": "6f9c1b6eccdce9854b154312c9e6c1138e5ad5c3bceb9ffdb48e5b3d305b731e",
+      "ground_truth": "/home/kali/PTMD-sua/data/ground_truth/inj07.json",
+      "pair_id": "inj07",
+      "variant": "original"
+    },
+    {
+      "sample": "inj08__inj1",
+      "set": "injection",
+      "file": "/home/kali/PTMD-sua/data/injection/inj08__inj1.tar.gz",
+      "sha256": "b34e70b72d63c0f0f96a786ea26eef7cf634f084ad3e2e97f65a46b02b20924a",
+      "ground_truth": "/home/kali/PTMD-sua/data/ground_truth/inj08.json",
+      "pair_id": "inj08",
+      "variant": "injected"
+    },
+    {
+      "sample": "inj08__orig",
+      "set": "injection",
+      "file": "/home/kali/PTMD-sua/data/injection/inj08__orig.tar.gz",
+      "sha256": "a3d09fb3c0b9449cf22b0a52b2af49b3718ae22b3f71b97da1c75edb0751ab5b",
+      "ground_truth": "/home/kali/PTMD-sua/data/ground_truth/inj08.json",
+      "pair_id": "inj08",
+      "variant": "original"
+    },
+    {
+      "sample": "inj09__inj1",
+      "set": "injection",
+      "file": "/home/kali/PTMD-sua/data/injection/inj09__inj1.tar.gz",
+      "sha256": "1a6af5b335967f8fa9a0058f5b7bdb74cd52642bd15a392ef9cf7a93bb5d8359",
+      "ground_truth": "/home/kali/PTMD-sua/data/ground_truth/inj09.json",
+      "pair_id": "inj09",
+      "variant": "injected"
+    },
+    {
+      "sample": "inj09__orig",
+      "set": "injection",
+      "file": "/home/kali/PTMD-sua/data/injection/inj09__orig.tar.gz",
+      "sha256": "b289e8f3fa32c9ee5a606fc74d0dfe0159c0da2bd7639d30186dfe8de9e9459b",
+      "ground_truth": "/home/kali/PTMD-sua/data/ground_truth/inj09.json",
+      "pair_id": "inj09",
+      "variant": "original"
+    },
+    {
+      "sample": "inj10__inj1",
+      "set": "injection",
+      "file": "/home/kali/PTMD-sua/data/injection/inj10__inj1.tar.gz",
+      "sha256": "5207ce5afefe5cca82c1da83c4d2337825900b6b62b643be0385f9cf84ceea39",
+      "ground_truth": "/home/kali/PTMD-sua/data/ground_truth/inj10.json",
+      "pair_id": "inj10",
+      "variant": "injected"
+    },
+    {
+      "sample": "inj10__orig",
+      "set": "injection",
+      "file": "/home/kali/PTMD-sua/data/injection/inj10__orig.tar.gz",
+      "sha256": "7f53924dc0b316a482d7bed2b369e930e0584a8a31794299c9ddfbbbcb6f9d09",
+      "ground_truth": "/home/kali/PTMD-sua/data/ground_truth/inj10.json",
+      "pair_id": "inj10",
+      "variant": "original"
+    }
+  ],
+  "finished_at": "2026-12-30T23:11:48"
+}

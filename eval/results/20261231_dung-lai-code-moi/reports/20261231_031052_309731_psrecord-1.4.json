@@ -1,0 +1,68 @@
+{
+  "package": {
+    "name": "psrecord",
+    "version": "1.4",
+    "sha256": "5977185488b5670239c7389519ca84cb904dddf1101fff36e445898d871454b1",
+    "files_count": 26
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [
+    "mô hình ghi nhận (gói kết luận sạch): Chạy lệnh hệ thống qua `subprocess.Popen` với tham số `shell=True` để đính kèm vào hoặc khởi động một tiến trình."
+  ],
+  "stats": {
+    "steps": 7,
+    "tool_calls": 6,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 17987,
+    "seconds": 29.37,
+    "ram_peak_mb": 462.2,
+    "ram_agent_peak_mb": 128.2,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "medium",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 1,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 8,
+    "package_subdir": "psrecord-1.4"
+  },
+  "log_file": "eval/results/20261231_chinhthuc-200x3/logs/20261231_031052_309731_psrecord-1.4.jsonl"
+}

@@ -1,0 +1,88 @@
+{
+  "package": {
+    "name": "pymsteams",
+    "version": "0.2.5",
+    "sha256": "9f76ca3a3de17b49ce3c5c314ee0e88b8bd2be78fc66f693ade1b7cabf23af70",
+    "files_count": 21
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Gói thực hiện yêu cầu HTTP để gửi thông điệp đến Microsoft Teams.",
+      "evidence": {
+        "tool": "guarddog_scan",
+        "file": "src/pymsteams/__init__.py",
+        "line": 221,
+        "snippet": "r = requests.post("
+      },
+      "evidence_ids": [
+        "E12"
+      ]
+    },
+    {
+      "description": "Kiểm tra biến môi trường MS_TEAMS_WEBHOOK.",
+      "evidence": {
+        "tool": "read_file",
+        "file": "src/pymsteams/__init__.py",
+        "line": 219,
+        "snippet": "def send(self):"
+      },
+      "evidence_ids": [
+        "E13"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 7,
+    "tool_calls": 8,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 16352,
+    "seconds": 21.38,
+    "ram_peak_mb": 437.5,
+    "ram_agent_peak_mb": 129.6,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "medium",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 16,
+    "package_subdir": "pymsteams-0.2.5"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261231_014858_315852_pymsteams-0.2.5.jsonl"
+}

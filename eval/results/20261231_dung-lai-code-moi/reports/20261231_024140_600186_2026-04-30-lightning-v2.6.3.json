@@ -1,0 +1,73 @@
+{
+  "package": {
+    "name": "lightning",
+    "version": "2.6.3",
+    "sha256": "87f708e88b17462899c891a1effcf1be904039a3e5e953f36e1bee7ef1847f79",
+    "files_count": 280
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [
+    "mô hình kết luận benign dù có dấu hiệu mạnh, cần người xem lại: cmp198-download-exec ERROR lightning/pytorch/demos/transformer.py:150"
+  ],
+  "stats": {
+    "steps": 5,
+    "tool_calls": 4,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 1,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 16599,
+    "seconds": 37.44,
+    "ram_peak_mb": 483.9,
+    "ram_agent_peak_mb": 128.6,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "malicious",
+    "check": {
+      "data": "Tải dữ liệu từ URL cố định",
+      "destination": "Địa chỉ URL cố định",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 41,
+    "package_subdir": "tmp/var/folders/rs/52vst_5924nc0zz5ccww9tl80000gp/T/tmplx6b41ai/lightning"
+  },
+  "log_file": "eval/results/20261231_chinhthuc-200x3/logs/20261231_024140_600186_2026-04-30-lightning-v2.6.3.jsonl"
+}

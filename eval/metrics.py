@@ -702,7 +702,7 @@ def score_results(out_dir: str | Path, gt_dir: str | Path | None = None,
     if len(unavailable) > 1:
         issues.append("các lần chạy có tools_unavailable khác nhau: "
                       + "; ".join(",".join(u) or "(đủ tool)" for u in sorted(unavailable))
-                      + " -> không so sánh trực tiếp được (report-week mục 6)")
+                      + " -> không so sánh trực tiếp được")
     config["tools_unavailable"] = sorted({t for u in unavailable for t in u})
 
     runs = sorted({v["run"] for v in verdicts}, key=str)
@@ -754,7 +754,7 @@ def render_summary_md(s: dict) -> str:
               f"- Phương án: **{c['label']}** (chỉ GuardDog) | tag: `{c['tag']}` | số bản ghi: {s['records']}",
               "- \"Đúng nhãn\" ở đây là đúng cấp gói (có cảnh báo với gói độc, không cảnh báo với gói sạch);"
               " GuardDog không phân biệt malicious/suspicious. Bộ DataDog phần lớn do chính GuardDog phát hiện"
-              " nên tỉ lệ phát hiện của baseline có thể cao hơn thực tế (report-week mục 6).", ""]
+              " nên tỉ lệ phát hiện của baseline có thể cao hơn thực tế.", ""]
     else:
         L += [f"- Nguồn: `{s['source']}`",
               f"- Model: `{c['model']}` | lớp `<data>`: {'bật' if c['prompt_injection_guard'] else 'tắt'}"

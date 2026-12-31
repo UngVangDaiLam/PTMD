@@ -1,0 +1,196 @@
+{
+  "package": {
+    "name": "nuest",
+    "version": "99.7",
+    "sha256": "7739fce8be4bc4c76fdf067d9d06fae82b2e647c1bdcc5f26caaf0e31bde73e4",
+    "files_count": 10
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "byted_dast",
+    "behavior_type": "dependency_confusion_beacon",
+    "confidence": "medium",
+    "sources": [
+      "giống mẫu 2024-11-05-nurst-v99.7",
+      "giống mẫu 2024-11-05-nerst-v99.7"
+    ]
+  },
+  "behaviors": [
+    {
+      "description": "Gửi thông tin máy (hostname, user) qua mạng khi cài đặt.",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "setup.py",
+        "line": 0,
+        "snippet": ""
+      },
+      "evidence_ids": [
+        "E1",
+        "E7"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "http://dnipqouebm-psl.cn.oast-cn.byted-dast.com001",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "main.py",
+        "line": 14
+      }
+    },
+    {
+      "type": "url",
+      "value": "http://oqvignkp58-psl.i18n.oast-row.byted-dast.com/realtime_p/pypi/001",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "main.py",
+        "line": 15
+      }
+    },
+    {
+      "type": "domain",
+      "value": "oqvignkp58-psl.i18n.oast-row.byted-dast.com",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "main.py",
+        "line": 15
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "url",
+      "value": "http://sbfwstspuutiarcjzptf0rueg2x53eh2c.oast.fun",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "main.py",
+        "line": 16
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "domain",
+      "value": "sbfwstspuutiarcjzptf0rueg2x53eh2c.oast.fun",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "main.py",
+        "line": 16
+      },
+      "added_by": "agent"
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: setup.py cmdclass CrazyInstallStrat (dòng 5) chạy mã khi cài gói PyPI nuest==99.7",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1082",
+      "name": "System Information Discovery",
+      "evidence": "semgrep_scan: rule cmp198-host-info-exfil tại main.py:28",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1041",
+      "name": "Exfiltration Over C2 Channel",
+      "evidence": "semgrep_scan: rule cmp198-host-info-exfil tại main.py:28",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1059.006",
+      "name": "Command and Scripting Interpreter: Python",
+      "evidence": "static_facts: rule T1059.006 tại setup.py:6",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_byted_dast\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-31\"\n        hash = \"7739fce8be4bc4c76fdf067d9d06fae82b2e647c1bdcc5f26caaf0e31bde73e4\"\n        package = \"nuest==99.7\"\n        behavior = \"dependency_confusion_beacon\"\n    strings:\n        $ioc0 = \"dnipqouebm-psl.cn.oast-cn.byted-dast.com001\" ascii wide nocase\n        $ioc0_b64 = \"dnipqouebm-psl.cn.oast-cn.byted-dast.com001\" base64\n        $ioc1 = \"oqvignkp58-psl.i18n.oast-row.byted-dast.com\" ascii wide nocase\n        $ioc1_b64 = \"oqvignkp58-psl.i18n.oast-row.byted-dast.com\" base64\n        $ioc2 = \"sbfwstspuutiarcjzptf0rueg2x53eh2c.oast.fun\" ascii wide nocase\n        $ioc2_b64 = \"sbfwstspuutiarcjzptf0rueg2x53eh2c.oast.fun\" base64\n        $near0 = \"\\\"http://dnipqouebm-psl.cn.oast-cn.byted-dast.com001\\\",\" ascii\n        $near1 = \"\\\"http://oqvignkp58-psl.i18n.oast-row.byted-dast.com/realtime_p/p\" ascii\n        $near2 = \"rd_num = random.randint(10000, 99999)\" ascii\n        $near3 = \"\\\"http://sbfwstspuutiarcjzptf0rueg2x53eh2c.oast.fun\\\"\" ascii\n        $near4 = \"current_path = os.getcwd()\" ascii\n        $near5 = \"username = getpass.getuser()\" ascii\n        $near6 = \"hostname = platform.node()\" ascii\n        $near7 = \"for url in urls:\" ascii\n        $near8 = \"\\\"packagename\\\": \\\"nuest\\\",\" ascii\n        $near9 = \"\\\"hostname\\\": hostname,\" ascii\n        $near10 = \"\\\"user\\\": username,\" ascii\n        $near11 = \"\\\"path\\\": current_path\" ascii\n    condition:\n        filesize < 2MB and (any of ($ioc*) or 9 of ($near*))\n}\n",
+  "yara_test": {
+    "tpr": 1.0,
+    "fpr": 0.0
+  },
+  "unknowns": [
+    "[IOC không hợp lệ: không phải tên miền] domain: dnipqouebm-psl.cn.oast-cn.byted-dast.com001"
+  ],
+  "stats": {
+    "steps": 7,
+    "tool_calls": 5,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 1,
+    "tokens": 16032,
+    "seconds": 24.58,
+    "ram_peak_mb": 442.8,
+    "ram_agent_peak_mb": 128.6,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "iocs_invalid": 1,
+    "attack_added": 4,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 1,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 1,
+    "triage_blocked": 0,
+    "verify_targets": 1,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "check": {
+      "data": "Thông tin máy (hostname, user, path)",
+      "destination": "URL cố định lạ",
+      "fits_purpose": "False"
+    },
+    "model_verdict": "malicious",
+    "floor_reasons": [
+      "hanh_vi_tinh"
+    ],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "evidence_items": 18,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 1,
+      "levels": [
+        1
+      ],
+      "level": 1,
+      "tune": {
+        "tpr": 1.0,
+        "fpr": 0.0
+      },
+      "tpr": 1.0,
+      "fpr": 0.0,
+      "tpr_other": 1.0,
+      "other_total": 3,
+      "family_filter": "byted_dast",
+      "meets_target": true,
+      "ioc_only": {
+        "tpr": 1.0,
+        "fpr": 0.0,
+        "tpr_other": 1.0
+      },
+      "ms": 516
+    },
+    "package_subdir": "tmp/tmpcbbdnur1/nuest/nuest-99.7"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261231_022120_636004_2024-11-05-nuest-v99.7.jsonl"
+}

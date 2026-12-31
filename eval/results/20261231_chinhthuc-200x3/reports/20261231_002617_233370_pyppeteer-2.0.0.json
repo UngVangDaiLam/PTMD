@@ -1,0 +1,107 @@
+{
+  "package": {
+    "name": "pyppeteer",
+    "version": "2.0.0",
+    "sha256": "4af63473ff36a746a53347b2336a49efda669bcd781e400bc1799b81838358d9",
+    "files_count": 29
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Giải mã chuỗi ẩn có thể chứa thông tin mật khẩu hoặc token.",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "pyppeteer/network_manager.py",
+        "line": 658,
+        "snippet": "return base64.b64decode(body)"
+      },
+      "evidence_ids": [
+        "E4",
+        "E5"
+      ]
+    },
+    {
+      "description": "Thu thập thông tin máy như đường dẫn cookies và URL truy cập web.",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "pyppeteer/__init__.py",
+        "line": 22,
+        "snippet": "__pyppeteer_home__ = os.environ.get('PYPPETEER_HOME', AppDirs('pyppeteer').user_data_dir) # type: str"
+      },
+      "evidence_ids": [
+        "E6",
+        "E7",
+        "E8",
+        "E9",
+        "E10",
+        "E11",
+        "E12",
+        "E13",
+        "E14",
+        "E15",
+        "E16"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 8,
+    "tool_calls": 6,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 1,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 25108,
+    "seconds": 40.14,
+    "ram_peak_mb": 476.3,
+    "ram_agent_peak_mb": 124.6,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "check": {
+      "data": "",
+      "destination": "",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 27,
+    "package_subdir": "pyppeteer-2.0.0"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261231_002617_233370_pyppeteer-2.0.0.jsonl"
+}

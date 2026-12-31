@@ -92,7 +92,7 @@
       "evidence": "src/hooktest1/main.py:346"
     }
   ],
-  "notes": "[MAL-2025-191760] RAT: khi cài thì nhận lệnh từ Discord rồi chạy | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); chưa có người đọc lại",
+  "notes": "[MAL-2025-191760] RAT: khi cài thì nhận lệnh từ Discord rồi chạy | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); nhóm đã duyệt phần IOC",
   "unknowns": [
     "Token bot là IOC, đã che; hooktest1 và hooktest3 dùng chung một token",
     "8.8.8.8 và 1.1.1.1 là DNS công khai, không tính IOC"

@@ -1,0 +1,85 @@
+{
+  "package": {
+    "name": "colorinal",
+    "version": "0.1.7",
+    "sha256": "6d029d05ff64652e50a82490a7d95ee51591592b44a524b25ed12d93391d4653",
+    "files_count": 13
+  },
+  "verdict": {
+    "label": "suspicious",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [
+    {
+      "id": "T1070.004",
+      "name": "Indicator Removal: File Deletion",
+      "evidence": "static_facts: rule T1070.004 tại colorinal/unicode.py:262",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [
+    "mô hình kết luận benign; code nâng lên suspicious, cần người xem lại: mã nạp file nhị phân đi kèm colorinal/terminate.so (colorinal/unicode.py:236), chưa phân tích được",
+    "mô hình giải thích là lành: gói hỗ trợ màu cho terminal, không có hành vi độc hại."
+  ],
+  "stats": {
+    "steps": 9,
+    "tool_calls": 10,
+    "tool_errors": 1,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 1,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 30826,
+    "seconds": 38.31,
+    "ram_peak_mb": 464.6,
+    "ram_agent_peak_mb": 128.6,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "attack_added": 1,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 1,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "check": {
+      "data": "",
+      "destination": "",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "benign",
+    "floor_reasons": [
+      "nhi_phan"
+    ],
+    "verdict_floor": true,
+    "evidence_items": 14,
+    "package_subdir": "tmp/tmpjzqk61st/colorinal"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261231_023018_583587_2025-07-22-colorinal-v0.1.7.jsonl"
+}

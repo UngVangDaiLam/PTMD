@@ -1,0 +1,243 @@
+{
+  "package": {
+    "name": "pypiion",
+    "version": "0.1.1",
+    "sha256": "2af02504580acd8fa58460c7c7b80b73aba97c5ac728db6ccf033668dc2fe0c8",
+    "files_count": 10
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "stealer",
+    "confidence": "medium",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Khi cài gói (setup.py): giấu mã Python bằng mã hoá, giải ra rồi exec, có kiểm tra trình gỡ lỗi",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "setup.py",
+        "line": 7,
+        "snippet": "exec((_)(b'WsNTx//3vf//Se6uRnj3cNyfxq8BCtaGSe0zheG0fsKViEwHS+Qj3/ob+FzZiAAGmEBT7Agv4/AH4RhtI0joFEzEWTfl974BlxhGh+i4pDpwosx47knFlKjerBCiPaqecnf/pnMF10p…"
+      },
+      "evidence_ids": [
+        "E13",
+        "E18"
+      ],
+      "added_by": "agent"
+    },
+    {
+      "description": "Khi cài gói (setup.py): thu thập thông tin máy (hostname, hệ điều hành, IP, thư mục) và mật khẩu, cookie của trình duyệt rồi gửi ra ngoài tới máy chủ bên ngoài",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "setup.py",
+        "line": 7,
+        "snippet": "exec((_)(b'WsNTx//3vf//Se6uRnj3cNyfxq8BCtaGSe0zheG0fsKViEwHS+Qj3/ob+FzZiAAGmEBT7Agv4/AH4RhtI0joFEzEWTfl974BlxhGh+i4pDpwosx47knFlKjerBCiPaqecnf/pnMF10p…"
+      },
+      "evidence_ids": [
+        "E14",
+        "E16",
+        "E17"
+      ],
+      "added_by": "agent"
+    },
+    {
+      "description": "Gói cài đặt chạy mã được giải mã từ chuỗi base64, có khả năng tải và thực thi code độc hại.",
+      "evidence": {
+        "tool": "semgrep_scan",
+        "file": "setup.py",
+        "line": 7,
+        "snippet": "exec((_)(b'WsNTx//3vf//Se6uRnj3cNyfxq8BCtaGSe0zheG0fsKViEwHS+Qj3/ob+FzZiAAGmEBT7Agv4/AH4RhtI0joFEzEWTfl974BlxhGh+i4pDpwosx47knFlKjerBCiPaqecnf/pnMF10p…"
+      },
+      "evidence_ids": [
+        "E5",
+        "E7"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "https://vell-production.up.railway.app/upload",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "setup.py",
+        "line": 7
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "domain",
+      "value": "vell-production.up.railway.app",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "setup.py",
+        "line": 7
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "url",
+      "value": "https://chrome-data-receiver.up.railway.app/upload",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "setup.py",
+        "line": 7
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "domain",
+      "value": "chrome-data-receiver.up.railway.app",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "setup.py",
+        "line": 7
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "url",
+      "value": "https://chrome-extract.up.railway.app/upload",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "setup.py",
+        "line": 7
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "domain",
+      "value": "chrome-extract.up.railway.app",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "setup.py",
+        "line": 7
+      },
+      "added_by": "agent"
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: setup.py cmdclass PostInstall (dòng 4) chạy mã khi cài gói PyPI pypiion==0.1.1",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1059.006",
+      "name": "Command and Scripting Interpreter: Python",
+      "evidence": "semgrep_scan: rule cmp198-install-hook-exec tại setup.py:7",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1027",
+      "name": "Obfuscated Files or Information",
+      "evidence": "static_facts: rule T1027 tại setup.py:7",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1041",
+      "name": "Exfiltration Over C2 Channel",
+      "evidence": "static_facts: rule T1041 tại setup.py:7",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1082",
+      "name": "System Information Discovery",
+      "evidence": "static_facts: rule T1082 tại setup.py:7",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1555.003",
+      "name": "Credentials from Password Stores: Credentials from Web Browsers",
+      "evidence": "static_facts: rule T1555.003 tại setup.py:7",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1622",
+      "name": "Debugger Evasion",
+      "evidence": "static_facts: rule T1622 tại setup.py:7",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_stealer\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-31\"\n        hash = \"2af02504580acd8fa58460c7c7b80b73aba97c5ac728db6ccf033668dc2fe0c8\"\n        package = \"pypiion==0.1.1\"\n        behavior = \"stealer\"\n    strings:\n        $code0 = \"Se0zheG0fsKViEwHS+Qj3/ob+FzZiAAGmEBT7Agv4/AH4Rht\" ascii\n        $near0 = \"exec((_)(b'WsNTx//3vf//Se6uRnj3cNyfxq8BCtaGSe0zheG0fsKViEwHS+Qj3\" ascii\n        $near1 = \"_ = lambda __: __import__('zlib').decompress(__import__('base64'\" ascii\n        $near2 = \"install.run(self)\" ascii\n        $near3 = \"name='pypiion',\" ascii\n        $near4 = \"version='0.1.1',\" ascii\n        $near5 = \"packages=['pypiion'],\" ascii\n        $near6 = \"install_requires=[\" ascii\n    condition:\n        filesize < 2MB and (any of ($code*) or 5 of ($near*))\n}\n",
+  "yara_test": {
+    "tpr": 0.0,
+    "fpr": 0.0
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 3,
+    "tool_calls": 5,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 8782,
+    "seconds": 19.15,
+    "ram_peak_mb": 425.3,
+    "ram_agent_peak_mb": 100.5,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "attack_added": 7,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "early_decision": "triage high + rule Semgrep ERROR cmp198-install-hook-exec (other)",
+    "auto_decoded": 1,
+    "verify_targets": 1,
+    "verify": "scanner",
+    "model_verdict": "malicious",
+    "floor_reasons": [
+      "rule_manh",
+      "hanh_vi_tinh",
+      "ma_giau"
+    ],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "evidence_items": 23,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 2,
+      "levels": [
+        1,
+        2
+      ],
+      "level": 1,
+      "tune": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "tpr_other": 0.0,
+      "other_total": 8,
+      "family_filter": "stealer",
+      "meets_target": false,
+      "ms": 567
+    },
+    "package_subdir": "tmp/tmp58x8cza5/pypiion/pypiion-0.1.1"
+  },
+  "log_file": "eval/results/20261231_chinhthuc-200x3/logs/20261230_233845_594329_2025-07-04-pypiion-v0.1.1.jsonl"
+}

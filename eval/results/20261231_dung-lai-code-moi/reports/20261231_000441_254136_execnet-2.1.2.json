@@ -1,0 +1,74 @@
+{
+  "package": {
+    "name": "execnet",
+    "version": "2.1.2",
+    "sha256": "63d83bfdd9a23e35b9c6a3261412324f964c2ec8dcd8d3c6916ee9373e0befcd",
+    "files_count": 70
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [
+    "mô hình kết luận benign dù có dấu hiệu mạnh, cần người xem lại: cmp198-host-info-exfil ERROR src/execnet/gateway.py:175",
+    "mô hình ghi nhận (gói kết luận sạch): Gửi thông tin máy qua channel nhưng đã có biện pháp bảo vệ như chỉ gửi các biến không phải built-in."
+  ],
+  "stats": {
+    "steps": 5,
+    "tool_calls": 5,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 14171,
+    "seconds": 23.48,
+    "ram_peak_mb": 467.5,
+    "ram_agent_peak_mb": 118.0,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 1,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "benign",
+    "check": {
+      "data": "Gửi thông tin máy qua channel",
+      "destination": "channel đối tác",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 22,
+    "package_subdir": "execnet-2.1.2"
+  },
+  "log_file": "eval/results/20261231_chinhthuc-200x3/logs/20261231_000441_254136_execnet-2.1.2.jsonl"
+}

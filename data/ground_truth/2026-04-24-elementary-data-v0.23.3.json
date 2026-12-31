@@ -121,7 +121,7 @@
       "evidence": "elementary.pth:1"
     }
   ],
-  "notes": "[MAL-2026-3083] Gói thật bị chiếm: file .pth gom credential, ví, token cloud | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); chưa có người đọc lại",
+  "notes": "[MAL-2026-3083] Gói thật bị chiếm: file .pth gom credential, ví, token cloud | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); nhóm đã duyệt phần IOC",
   "unknowns": [
     "169.254.169.254 và 169.254.170.2 là địa chỉ metadata của AWS, không tính IOC",
     "Các URL elementary-data.com, bit.ly, posthog là của thư viện thật, không tính IOC"

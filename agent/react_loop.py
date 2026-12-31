@@ -39,6 +39,7 @@ from agent.llm import LLM, LLMReply
 from agent.memory import PeakMemory, llm_memory
 from tools.common import COMMON_DOMAINS, is_internal_ip_host, url_parts
 from agent import guard as guard_benign
+from agent.behaviors import compose as compose_behaviors
 from agent.evidence import STATIC, Ledger
 from agent.triage import decisive as triage_decisive
 from agent.yara_post import run_post_yara
@@ -1052,6 +1053,8 @@ class ReactAgent:
             self._log(fh, step=step + 1, thought="sinh YARA sau báo cáo (không dùng LLM)",
                       action="yara_post", action_input={}, observation_summary=compact(stats["yara_post"], 500, 10),
                       tokens=0, ms=stats["yara_post"]["ms"])
+        if ledger is not None and self.cfg.static_facts and final is not None:
+            report = compose_behaviors(report, ledger)
         report["stats"].update(stats)
         if final is None:
             report["unknowns"].append("agent không trả final_answer trong giới hạn bước")

@@ -1,0 +1,134 @@
+{
+  "package": {
+    "name": "pyminifier",
+    "version": "2.1",
+    "sha256": "e192618fe901830e9298825b32828bc9555ae8649e05af37bfab2db328546777",
+    "files_count": 27
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "downloader_dropper",
+    "confidence": "medium",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Gói tạo ra mã Python tự giải nén và thực thi",
+      "evidence": {
+        "tool": "guarddog_scan",
+        "file": "pyminifier/compression.py",
+        "line": 72,
+        "snippet": "out += \"exec(bz2.decompress(base64.b64decode('\""
+      },
+      "evidence_ids": [
+        "E5"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "path",
+      "value": "/tmp/minified",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "pyminifier/compression.py",
+        "line": 31
+      },
+      "added_by": "agent"
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: gói PyPI pyminifier==2.1 phát tán mã độc qua kho gói",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_downloader_dropper\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-31\"\n        hash = \"e192618fe901830e9298825b32828bc9555ae8649e05af37bfab2db328546777\"\n        package = \"pyminifier==2.1\"\n        behavior = \"downloader_dropper\"\n    strings:\n        $ioc0 = \"/tmp/minified\" ascii wide nocase\n        $code0 = \"out += \\\"exec(bz2.decompress(base64.b64decode('\\\"\" ascii\n        $near0 = \"out += \\\"exec(bz2.decompress(base64.b64decode('\\\"\" ascii\n        $near1 = \"out += 'import bz2, base64\\\\n'\" ascii\n        $near2 = \"out += base64.b64encode(compressed_source).decode('utf-8')\" ascii\n        $near3 = \"compressed_source = bz2.compress(source.encode('utf-8'))\" ascii\n        $near4 = \"out += \\\"')))\\\\n\\\"\" ascii\n        $near5 = \"out = first_line + '\\\\n'\" ascii\n        $near6 = \"first_line += '3' #!/usr/bin/env python3\" ascii\n        $near7 = \"first_line = first_line.rstrip()\" ascii\n        $near8 = \"if first_line.rstrip().endswith('python'): # Make it python3\" ascii\n        $near9 = \"Returns 'source' as a gzip-compressed, self-extracting python sc\" ascii\n        $near10 = \"if analyze.shebang.match(first_line):\" ascii\n        $near11 = \"$ pyminifier --gzip --destdir=/tmp/minified *.py\" ascii\n        $near12 = \".. code-block: shell\" ascii\n        $near13 = \"**zip_pack format:**\" ascii\n    condition:\n        filesize < 2MB and (any of ($ioc*) or any of ($code*) or 10 of ($near*))\n}\n",
+  "yara_test": {
+    "tpr": 0.0,
+    "fpr": 0.0
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 3,
+    "tool_calls": 5,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 7301,
+    "seconds": 14.92,
+    "ram_peak_mb": 462.7,
+    "ram_agent_peak_mb": 124.6,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "attack_added": 1,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "early_decision": "triage high + rule GuardDog threat-runtime-obfuscation-base64exec",
+    "verify_targets": 2,
+    "verify": "scanner",
+    "check": {
+      "data": "Ghi mã base64 và bz2 để thực thi sau khi giải nén",
+      "destination": "",
+      "fits_purpose": "False"
+    },
+    "model_verdict": "malicious",
+    "floor_reasons": [
+      "rule_manh"
+    ],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "evidence_items": 12,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 2,
+      "levels": [
+        1,
+        2
+      ],
+      "level": 1,
+      "tune": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "tpr_other": 0.0,
+      "other_total": 8,
+      "family_filter": "downloader_dropper",
+      "meets_target": false,
+      "ioc_only": {
+        "tpr": 0.0,
+        "fpr": 0.0,
+        "tpr_other": 0.0
+      },
+      "ms": 760
+    },
+    "package_subdir": "pyminifier-2.1"
+  },
+  "log_file": "eval/results/20261231_chinhthuc-200x3/logs/20261231_002313_030912_pyminifier-2.1.jsonl"
+}

@@ -60,7 +60,7 @@
       "evidence": "setup.py:10"
     }
   ],
-  "notes": "[MAL-2025-4250] Gửi token cloud khi cài | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); chưa có người đọc lại",
+  "notes": "[MAL-2025-4250] Gửi token cloud khi cài | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); nhóm đã duyệt phần IOC",
   "unknowns": [
     "metadata.google.internal là địa chỉ hợp lệ của Google Cloud, không tính IOC"
   ]

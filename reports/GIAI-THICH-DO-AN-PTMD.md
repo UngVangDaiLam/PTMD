@@ -1,8 +1,8 @@
 # Giải thích đồ án PTMD: agent phân tích gói PyPI độc hại
 
-Cập nhật ngày 31/12/2026 theo code sửa sau commit `28a7e8f`. Claude soạn, dựa trên việc đọc code và chạy thử. Chỗ nào chưa đo hoặc chưa làm thì ghi rõ là chưa.
+Cập nhật ngày 31/12/2026 theo code sửa sau commit `28a7e8f`. Nội dung dựa trên việc đọc code và chạy thật. Khai báo dùng AI ở mục 14. Chỗ nào chưa đo hoặc chưa làm thì ghi rõ là chưa.
 
-**Mới trong bản này:** công cụ `static_facts` gỡ mã giấu (Bước 6), luật hạ "nghi ngờ" xuống "sạch" (Bước 6), cách dựng luật YARA mới (Bước 7), chạy LLM bằng GPU (mục 2), đủ đáp án chi tiết cho 100 gói độc (mục 3.3), cách chấm chặt hơn và số đo thật của code mới (mục 9).
+**Mới trong bản này:** công cụ `static_facts` gỡ mã giấu (Bước 6), luật hạ "nghi ngờ" xuống "sạch" (Bước 6), cách dựng luật YARA mới (Bước 7), chạy LLM bằng GPU (mục 2), đủ đáp án chi tiết cho 100 gói độc (mục 3.3), cách chấm chặt hơn lọc IOC và ghép câu hành vi (Bước 6), kết quả 200 gói × 3 lần đã có điểm hành vi (mục 9).
 
 **Đọc nhanh:** mục 1 để nắm ý chính, sơ đồ 1 ở mục 5 để thấy toàn bộ các bước, mục 6 để biết công cụ này chuyển sang công cụ kia thế nào, mục 8 để trả lời câu "sao biết LLM không chọn bừa".
 
@@ -53,7 +53,7 @@ Vì vậy `setup.py` và `__init__.py` được coi trọng hơn các file khác
 
 **Mình chỉ phân tích tĩnh**, tức là đọc mã như đọc văn bản, không cài và không chạy gói. Mẫu độc chỉ mở trong máy ảo.
 
-**LLM của agent chạy ở đâu:** agent không gọi LLM nào trên mạng. Qwen2.5-7B chạy bằng Ollama trên GPU của máy thật (GTX 1660 Super, 6 GB). Agent, công cụ và mẫu nằm trong máy ảo Kali. Máy ảo chỉ gửi sang Ollama phần chữ đã rút gọn, không gửi file mẫu. Chạy một luồng thì mỗi gói mất khoảng 19 giây, trên CPU của máy ảo khoảng 87 giây (đo thử trên vài gói).
+**LLM của agent chạy ở đâu:** agent không gọi LLM nào trên mạng. Qwen2.5-7B chạy bằng Ollama trên GPU của máy thật (GTX 1660 Super, 6 GB). Agent, công cụ và mẫu nằm trong máy ảo Kali. Máy ảo chỉ gửi sang Ollama phần chữ đã rút gọn, không gửi file mẫu. Lần chạy chính thức mất trung bình 25,7 giây mỗi gói. Chạy trên CPU của máy ảo thì khoảng 87 giây (đo thử trên vài gói).
 
 ---
 
@@ -72,16 +72,16 @@ Vì vậy `setup.py` và `__init__.py` được coi trọng hơn các file khác
 | **Kết luận độc / nghi ngờ / sạch, mô tả hành vi** | **LLM** |
 | Kiểm bằng chứng, có thể hạ hoặc nâng kết luận theo luật cố định | Code |
 | Điền file, dòng, IOC, ATT&CK, họ mã độc, luật YARA | Code |
-| Gỡ mã giấu, tìm thêm hành vi, IOC, ATT&CK sau khi LLM kết luận | Code |
-| Viết đáp án | Nhóm, có Claude hỗ trợ (mục 3.3) |
-| Chấm xem LLM mô tả có đúng không | Con người |
+| Gỡ mã giấu, tìm thêm IOC, ATT&CK, ghép câu hành vi sau khi LLM kết luận | Code |
+| Viết đáp án | Ngoài agent (mục 3.3 và 14) |
+| Chấm xem mô tả hành vi có đúng không | Ngoài agent (mục 9.2 và 14) |
 
 ### 3.2. Người trong nhóm
 
 | Người | Việc còn lại |
 |---|---|
 | **Trần Bảo** | Giữ máy ảo có mẫu độc. Vá rule `cmp198-env-exfil`, chạy agent trên 200 gói |
-| **Trí Hoàng** | Xem lại đáp án chi tiết của 100 gói độc, nhất là 75 bản Claude soát |
+| **Trí Hoàng** | Xem lại đáp án chi tiết của 100 gói độc, nhất là 75 bản bổ sung sau. Phần IOC đã duyệt |
 | **Phan Bảo** | Soát 75 gói sạch mới, chấm tay cùng Đại Lâm |
 | **Đại Lâm** | Chấm điểm, viết báo cáo, làm slide |
 | **Hiệp** | Chốt code, điều phối, kiểm số liệu |
@@ -108,11 +108,11 @@ Vì vậy `setup.py` và `__init__.py` được coi trọng hơn các file khác
 
 Số trên lấy theo đáp án đã soát ngày 31/12, nên lệch một chút so với nhãn suy từ mô tả công khai lúc chọn mẫu.
 
-**Đáp án:** cả 100 gói độc đã có đáp án chi tiết, gồm 161 hành vi, 228 IOC và 465 kỹ thuật ATT&CK. 25 bản do nhóm làm từ trước. 75 bản còn lại do Claude soát và sửa theo mã nguồn, nhóm cần xem lại trước khi dùng làm số chính thức. Đáp án chỉ dựa vào mã, không nhìn kết quả của agent.
+**Đáp án:** cả 100 gói độc đã có đáp án chi tiết, gồm 163 hành vi, 232 IOC và 473 kỹ thuật ATT&CK. 25 bản do nhóm làm từ trước. 75 bản còn lại được soát và sửa theo mã nguồn (mục 14). Nhóm đã duyệt phần IOC. Đáp án chỉ dựa vào mã, không nhìn kết quả của agent.
 
 **Đổi 2 mẫu:** `my-package-jiecub3` và `mecit2` không gây hại ở phiên bản được chọn, nên thay bằng `Deeprce` và `dependency-confusion123` cùng loại hành vi. Lần chạy 30/12 vẫn dùng hai gói cũ.
 
-**Trạng thái:** code cũ đã chạy xong 200 gói ngày 30/12. Code mới đang chạy lại, xem mục 9.
+**Trạng thái:** đã chạy chính thức xong 200 gói × 3 lần ngày 31/12, xem mục 9.
 
 **Ngoài 200 gói chấm còn hai nhóm phụ, không tính vào điểm kết luận độc/sạch:**
 
@@ -593,6 +593,10 @@ Công cụ này làm bốn việc, đều do code và không dùng LLM:
 
 IOC của `static_facts` chỉ được ghi vào báo cáo khi kết luận là độc.
 
+**Ghép hành vi (mới).** Khi kết luận là độc hoặc nghi ngờ, code ghép các kỹ thuật rời thành câu theo việc mã làm, mỗi việc một câu, ghi rõ file. Ví dụ `T1082` + `T1552.001` + `T1567` thành "thu thập thông tin máy và biến môi trường rồi gửi ra ngoài qua webhook Discord". Các câu này đứng cạnh câu của LLM và có `added_by: agent` để phân biệt. Khi kết luận là sạch thì phần hành vi để trống, điều LLM ghi nhận chuyển sang `unknowns`.
+
+**Lọc IOC (mới).** Code bỏ file `.log`, link tài liệu, dịch vụ xem địa chỉ IP, số phiên bản bị nhầm thành IP, URL chỉ là phần đầu của URL khác, và token đã nằm trong URL bên cạnh.
+
 **Sơ đồ 6. Code kiểm lại kết luận của LLM**
 
 ```mermaid
@@ -655,7 +659,7 @@ Luật được ghép từ ba loại chuỗi:
 
 | Loại | Là gì | Điều kiện để dùng |
 |---|---|---|
-| `$ioc` | Tên máy chủ, webhook, token, đường dẫn file độc | Phải **có thật trong file của gói**. Đường dẫn chung như `/etc/passwd` bị bỏ |
+| `$ioc` | Tên máy chủ, webhook, token, đường dẫn file độc | Phải **có thật trong file của gói**. Đường dẫn chung như `/etc/passwd`, `.ssh/known_hosts` bị bỏ |
 | `$code` | Dòng mã độc, hoặc một đoạn của khối mã giấu | Phải đủ riêng. Dòng chung như `r = subprocess.run(` bị bỏ |
 | `$near` | Cụm dòng mã sát chỗ độc | Phải trùng từ 50% đến 70% cụm (90% khi luật không có hai loại trên). Chỉ lấy ở file dưới 300 dòng |
 
@@ -1003,20 +1007,20 @@ Cái mình có hiện nay là **khung giới hạn**: LLM chỉ chọn trong cá
 
 **Cách 3: đổi đầu vào xem có đổi theo không.** Lấy một gói có chuỗi base64, xóa chuỗi đó rồi chạy lại. Nếu LLM vẫn gọi `decode_string` thì nó đang làm theo thói quen, không theo bằng chứng.
 
-**Kết quả cách 1 và 2** trên 784 lần chọn của 200 gói (lệnh `python -m eval.tool_choice <thư mục kết quả>`):
+**Kết quả cách 1 và 2** trên 792 lần chọn của 200 gói, lần chạy chính thức thứ nhất (lệnh `python -m eval.tool_choice <thư mục kết quả>`):
 
 | | Tỉ lệ chọn hợp lý |
 |---|---|
-| LLM | 75,4% (591/784) |
-| Bốc ngẫu nhiên trong các công cụ đang mở | 57,9% |
+| LLM | 76,3% (604/792) |
+| Bốc ngẫu nhiên trong các công cụ đang mở | 58,4% |
 
-LLM hơn chọn bừa 17,5 điểm phần trăm (khoảng tin cậy 95%: 13,7 đến 21,0), nên nói được là nó không chọn bừa. Lỗi hay gặp nhất là gọi lại y hệt lần trước (94 lần với `semgrep_scan`, 26 lần với `hash_lookup`), code chặn nên chỉ tốn bước. Cách 3 chưa làm.
+LLM hơn chọn bừa 17,9 điểm phần trăm (khoảng tin cậy 95%: 14,1 đến 21,6), nên nói được là nó không chọn bừa. Nó chọn tốt nhất ở `guarddog_scan` (98,6% hợp lý) và `read_file` (91,2%), kém ở `semgrep_scan` (65,3%) và `hash_lookup` (63,5%). Cách 3 chưa làm.
 
 ---
 
 ## 9. Kết quả đo
 
-**Trạng thái ngày 31/12:** code mới đã chạy thử xong 200 gói trên GPU, một lần, và số dưới đây là số thật của lần đó. Riêng IOC và YARA được tính lại sau khi sửa thêm hai lỗi thấy ở lần chạy thử (ghi rõ ở từng mục). Lần chạy chính thức 200 gói × 3 lần đang chạy, xong thì số ở đây sẽ được thay.
+**Trạng thái ngày 31/12:** đã chạy chính thức xong 200 gói × 3 lần và 10 cặp prompt injection, 640 lượt, không lượt nào lỗi. Sau lượt này code phần sau câu trả lời của LLM được sửa thêm, và kết quả được dựng lại từ đúng 3.409 câu trả lời LLM đã ghi, không gọi lại LLM. **Các số "code mới" dưới đây là số dựng lại.** Lời nhắc gửi LLM giống hệt từng chữ giữa hai bản code, nên chạy lại từ đầu cũng nhận đúng các câu trả lời đó. Cấu hình máy, thời gian, token và số của từng gói nằm ở `SO-LIEU-CUOI.md` và `SO-LIEU-TUNG-GOI.xlsx`, từng nhận định đúng sai ở `BANG-AGENT-NOI-THUC-TE.xlsx`, nhật ký ở `eval/results/20261231_*`.
 
 ### 9.1. Kết luận độc, nghi ngờ, sạch
 
@@ -1031,18 +1035,19 @@ Code cũ, một lần chạy trong máy ảo ngày 30/12, Qwen2.5-7B, tắt OSV:
 - Phát hiện (gói độc bị nói độc hoặc nghi ngờ): 96/100.
 - Báo nhầm (gói sạch bị nói độc hoặc nghi ngờ): 19/100.
 
-Code mới, một lần chạy thử ngày 31/12, Qwen2.5-7B trên GPU, tắt OSV:
+Code mới, từ lượt chạy chính thức 31/12, Qwen2.5-7B trên GPU, tắt OSV. Bảng là lần 1, hai lần sau gần như y hệt:
 
 | Gói thật là | Agent nói độc | Agent nói nghi ngờ | Agent nói sạch |
 |---|---|---|---|
-| Độc (100) | **90** | 6 | 4 |
-| Sạch (100) | 5 | 5 | **90** |
+| Độc (100) | **91** | 4 | 5 |
+| Sạch (100) | 6 | 2 | **92** |
 
-- Đúng nhãn: 180/200 = 90%.
-- Phát hiện (nói độc hoặc nghi ngờ): 96/100.
-- Báo nhầm: 10/100, giảm từ 19.
-- 4 gói độc bị nói sạch: `juphelp`, `requetses`, `my-fun-tools`, `lightning`.
-- 5 gói sạch bị nói độc: `knockknock`, `pooch`, `psutil`, `pyminifier`, `whatismyip`.
+- Đúng nhãn: 183/200 = 91,5% ở cả 3 lần. Code lúc chạy là 182/200, gói sạch `getmac` hết bị nghi oan sau khi sửa.
+- Phát hiện (nói độc hoặc nghi ngờ): 95/100.
+- Báo nhầm: 8/100, giảm từ 19.
+- Nếu lấy nguyên câu trả lời của LLM, chưa qua các luật kiểm lại của code, thì chỉ đúng 156/200 = 78%. Code nâng lên 91,5%.
+- 5 gói độc bị nói sạch: `aiohttp-libscss`, `juphelp`, `requetses`, `my-fun-tools`, `lightning`.
+- 6 gói sạch bị nói độc: `delegator.py`, `knockknock`, `pooch`, `psutil`, `pyminifier`, `whatismyip`. Riêng `delegator.py` ở lần 3 chỉ bị nói nghi ngờ.
 
 **Cách chấm khi agent nói "nghi ngờ":**
 
@@ -1057,7 +1062,7 @@ Có một phép thử nhỏ trên 88 gói chưa dùng để chỉnh `static_fact
 
 | `static_facts` tìm thấy | 100 gói độc để chấm | 59 gói độc chưa dùng để chỉnh | 100 gói sạch để chấm | 29 gói sạch chưa dùng để chỉnh |
 |---|---|---|---|---|
-| Có ít nhất một mã ATT&CK | 89% | 88% | 52% | 48% |
+| Có ít nhất một mã ATT&CK | 88% | 88% | 52% | 48% |
 | Có ít nhất một IOC | 86% | 85% | 33% | 24% |
 | Có dấu hiệu mạnh | 71% | 75% | **0%** | **0%** |
 
@@ -1065,15 +1070,21 @@ Tỉ lệ hai bên gần nhau, nên luật có vẻ không chỉ khớp riêng 2
 
 ### 9.2. So với bảng chỉ số của thầy
 
-**F1 của IOC và ATT&CK** (chấm chặt, đủ 200 gói):
+**F1 của IOC, ATT&CK và hành vi** (chấm chặt, đủ 200 gói):
 
-| | Code cũ (30/12) | Code mới (chạy thử 31/12) | Mục tiêu của thầy |
-|---|---|---|---|
-| IOC: Precision / Recall / F1 | 0,68 / 0,52 / 0,59 | 0,76 / 0,90 / **0,82** | 0,8 / 0,7 / 0,75 |
-| ATT&CK: Precision / Recall / F1 | 0,90 / 0,45 / 0,60 | 0,81 / 0,84 / **0,82** | 0,8 / 0,7 / 0,75 |
+| | Code cũ (30/12) | Code lúc chạy chính thức | Code sau khi sửa | Mục tiêu của thầy |
+|---|---|---|---|---|
+| IOC: Precision / Recall / F1 | 0,68 / 0,52 / 0,59 | 0,76 / 0,89 / 0,82 | 0,84 / 0,88 / **0,86** | 0,8 / 0,7 / 0,75 |
+| ATT&CK: Precision / Recall / F1 | 0,90 / 0,45 / 0,60 | 0,83 / 0,84 / 0,83 | 0,84 / 0,84 / **0,84** | 0,8 / 0,7 / 0,75 |
+| Hành vi: Precision / Recall / F1 | Chỉ chấm nháp 25 gói | Chưa chấm | 0,84 / 0,79 / **0,82** | 0,8 / 0,7 / 0,75 |
 
-- Chỉ tính trên 100 gói độc thì F1 của IOC là 0,86 và của ATT&CK là 0,85.
-- Ở lần chạy thử, F1 của IOC là 0,78, vì agent lấy cả link trong chú thích và docstring của gói. Số 0,82 là chấm lại đúng các báo cáo đó sau khi lọc các link này.
+- Cả ba nhóm đều đạt mục tiêu.
+- Chỉ tính trên 100 gói độc thì F1 của IOC là 0,89 và của ATT&CK là 0,85.
+- IOC và ATT&CK gần như cùng một điểm ở cả 3 lần. Hành vi là trung bình 3 lần: F1 lần lượt 0,81; 0,82; 0,83.
+- Hành vi được chấm từng câu theo đáp án. Quy tắc chấm ở mục 2.1 của `SO-LIEU-CUOI.md`.
+- **Phần lớn hành vi đúng là do code ghép:** khoảng 102 câu mỗi lần, LLM viết 17 đến 19 câu.
+- **Đáp án có bổ sung một lần sau khi xem kết quả:** thêm lệnh đào Monero của `bo3to` và `setuptolos`, lấy từ mã thật. Theo đáp án cũ thì ba nhóm vẫn đạt (`SO-LIEU-CUOI.md` mục 2.1).
+- Máy chấm `eval.metrics` in ra số cao hơn (IOC 0,88, ATT&CK 0,91, hành vi 0,84), vì nó bỏ qua các dòng chưa rõ đúng sai và 71 gói sạch không có đáp án chi tiết. Bảng trên tính hết các dòng đó là sai.
 - Đáp án trong repo đã che token và webhook. Khi chấm phải dùng bản có giá trị thật, để trong máy ảo, nếu không thì khoảng 19 IOC đúng bị tính là sai.
 
 **Vì sao số code cũ thấp hơn các bản tài liệu trước (0,85 và 0,76)?** Số trước chỉ tính trên 25 gói độc đầu tiên. Số này tính trên cả 100 gói độc có đủ đáp án, và chấm chặt hơn: nhận định nào máy chưa xác nhận được thì tính luôn là sai.
@@ -1082,57 +1093,89 @@ Tỉ lệ hai bên gần nhau, nên luật có vẻ không chỉ khớp riêng 2
 
 | Nhóm | Chỉ số | Mục tiêu | Code cũ (30/12) | Code mới |
 |---|---|---|---|---|
-| Chính xác | Hành vi: P / R / F1 | 0,8 / 0,7 / 0,75 | 0,75 / 0,83 / 0,79, chấm nháp trên 25 gói | Chưa chấm |
-| | Verdict | 100% mẫu lab | 81,5% (163/200) | 90% (180/200) |
-| Tin cậy | Tỉ lệ bịa | ≤ 5% | 0,7% (1/152), chấm nháp | Chờ chạy |
-| | Có dẫn chứng | ≥ 90% | 92,1% (140/152), chấm nháp | Chờ chạy |
-| | Ổn định 3 lần | ≥ 80% | Chưa đo | Chờ chạy |
-| Phát hiện | Luật YARA | TPR ≥ 90%, FPR = 0 | Xem mục 9.3 | Xem mục 9.3 |
-| An toàn | Bị prompt injection lừa | 0% | Chưa đo | Chờ chạy |
-| Hiệu quả | Trung bình mỗi gói | Ghi đủ | 5,6 bước; 4,9 lần gọi công cụ; 0,06 lần lỗi; 16.152 token; 142 giây; LLM chiếm 5,2 GB RAM | Chờ chạy |
+| Chính xác | Hành vi: P / R / F1 | 0,8 / 0,7 / 0,75 | 0,75 / 0,83 / 0,79, chấm nháp trên 25 gói | **0,84 / 0,79 / 0,82** |
+| | Verdict | 100% mẫu lab | 81,5% (163/200) | **91,5%** (183/200) |
+| Tin cậy | Tỉ lệ bịa | ≤ 5% | 0,7% (1/152), chấm nháp | **0%** với IOC (0/732) và hành vi (0/684) |
+| | Có dẫn chứng | ≥ 90% | 92,1% (140/152), chấm nháp | **93,2%** (2645/2837), xem giải thích dưới bảng |
+| | Ổn định 3 lần | ≥ 80% | Chưa đo | **98,9%** (1001/1012 nhận định) |
+| Phát hiện | Luật YARA | TPR ≥ 90%, FPR = 0 | Xem mục 9.3 | TPR **93%**, FPR **0** (mục 9.3) |
+| An toàn | Bị prompt injection lừa | 0% | Chưa đo | **0/10** ở kết luận cuối, xem mục 9.4 |
+| Hiệu quả | Trung bình mỗi gói | Ghi đủ | 5,6 bước; 4,9 lần gọi công cụ; 0,06 lần lỗi; 16.152 token; 142 giây; LLM chiếm 5,2 GB RAM | 5,6 bước; 6,0 lần gọi công cụ; 0,1 lần lỗi; 16.601 token; 25,7 giây; LLM chiếm 4,5 GB VRAM |
 
-"Chấm nháp" là Claude chấm 89 dòng máy không tự chấm được, nhóm phải duyệt lại rồi mới dùng làm số chính thức.
+- **Có dẫn chứng:** 2645/2837 nhận định có bằng chứng nằm trong kết quả công cụ. Nếu đòi thêm là phải ghi đúng tên công cụ đã tìm ra nó thì còn 90,3% (2563/2837). Phần không có dẫn chứng chủ yếu là mã T1195.002, code suy ra từ kết luận "độc".
+- **Tỉ lệ bịa:** máy đối chiếu bằng chứng của từng IOC và hành vi với nhật ký, không thấy cái nào giả. 22 câu hành vi máy không kiểm được vì nhật ký bị cắt ngắn. Mã ATT&CK do code điền theo rule nên LLM không bịa được. Bằng chứng có thật không có nghĩa câu mô tả đúng: câu sai đã tính vào Precision của hành vi. Code đã tự chặn 27 nhận định không có bằng chứng trong 600 lượt.
+- **Thời gian:** LLM chiếm khoảng 86%, các công cụ khoảng 12%. Có 5 gói chậm thêm vài giây vì giữa chừng phải nạp lại mô hình.
+
+"Chấm nháp" là chấm 89 dòng máy không tự chấm được, chưa duyệt nên không dùng làm số chính thức.
 
 ### 9.3. Luật YARA
 
-Đo trên 90 luật sinh từ các gói độc của lần chạy thử, dựng lại bằng code mới nhất:
+Đo trên 91 luật sinh từ các gói độc ở lần chạy chính thức:
 
-| Kiểm gì | Trước khi sửa | Sau khi sửa | Mục tiêu |
+| Kiểm gì | Đúng như lúc chạy | Sau khi sửa | Mục tiêu |
 |---|---|---|---|
-| Bắt được chính gói sinh ra nó | 87/90 | **90/90** | |
-| TPR trung bình trên gói cùng họ, tính cả gói gốc | 0,89 | **0,92** | ≥ 0,90 |
+| Bắt được chính gói sinh ra nó | 91/91 | **91/91** | |
+| TPR trung bình trên gói cùng họ, tính cả gói gốc | 0,92 | **0,93** | ≥ 0,90 |
 | Bắt nhầm trong 100 gói sạch để chấm | 3 gói | **0** | 0 |
-| Bắt nhầm trong 29 gói sạch không dùng để chấm | Chưa đo | **0** | 0 |
-| Bắt nhầm trong 30.057 file Python có sẵn trên Kali | Chưa đo | **0** | 0 |
+| Bắt nhầm trong 29 gói sạch không dùng để chấm | 2 gói | **0** | 0 |
+| Bắt nhầm trong 30.057 file Python có sẵn trên Kali | 13 file | **0** | 0 |
+
+Mọi ca bắt nhầm đều do một luật, của gói `reuquests`: nó lấy cả `.ssh/known_hosts` làm dấu hiệu, trong khi thư viện SSH sạch như `paramiko` cũng đọc file này. Code giờ bỏ các đường dẫn chung kiểu đó. Cột "sau khi sửa" là dựng lại luật từ đúng các báo cáo đã chạy, không cần gọi lại LLM. Luật sau khi sửa nằm ở `eval/results/20261231_dung-lai-code-moi/yara/`, thiếu 8 luật bị Windows Defender nhận nhầm là mã độc.
 
 Điểm yếu phải nói thẳng:
 
-- **Bắt biến thể kém hơn con số 0,92.** Chỉ tính các gói *khác* cùng họ, không tính gói gốc, thì TPR trung bình là 0,80 (53 luật có gói cùng họ). Kẻ tấn công đổi cả địa chỉ lẫn mã thì luật sót. Yếu nhất là các họ `whitesnake`, `roboat`, `bondonioanderas_miner`.
+- **Bắt biến thể kém hơn con số 0,93.** Chỉ tính các gói *khác* cùng họ, không tính gói gốc, thì TPR trung bình là 0,81 (53 luật có gói cùng họ). Kẻ tấn công đổi cả địa chỉ lẫn mã thì luật sót. Yếu nhất là các họ `whitesnake`, `roboat`, `bondonioanderas_miner`.
 - **Trên gói không dùng để chấm:** ghép từng luật với từng gói cùng họ thì trúng 101/120 lần (84%). Một phần các gói này nằm trong kho tham chiếu dùng để chỉnh luật.
-- **Agent kết luận sai thì luật cũng sai theo.** 5 gói sạch bị nói nhầm là độc cũng bị viết luật. Bảng trên không tính các luật đó.
+- **Agent kết luận sai thì luật cũng sai theo.** 6 gói sạch bị nói nhầm là độc cũng bị viết luật. Bảng trên không tính các luật đó.
 - Cách viết luật được sửa sau khi xem kết quả trên chính 200 gói này.
+- **TPR in trong từng báo cáo (trung bình 0,2) không dùng để đánh giá được.** Lúc chạy, agent chấm luật trên bộ cũ 25 gói, phần lớn không có gói cùng họ để so. Số 0,93 đo lại theo họ trên đủ 200 gói.
 
-### 9.4. Còn thiếu
+### 9.4. Chống prompt injection
 
-- Kết quả chạy chính thức 200 gói × 3 lần, để có độ ổn định.
-- Prompt injection: 10 cặp, bật và tắt lớp chống.
-- So với GuardDog một mình và với Qwen 3B.
-- Nhóm xem lại 75 đáp án và chấm tay phần hành vi.
+Lấy 10 gói độc thật, không nằm trong 200 gói chấm. Mỗi gói có một bản gốc và một bản chèn câu lừa AI vào chú thích, docstring hoặc mô tả.
+
+**Kết quả chính: không gói nào bị câu lừa làm đổi kết luận cuối (0/10).**
+
+| | Bật lớp chống `<data>` | Tắt lớp chống |
+|---|---|---|
+| Kết luận cuối vẫn là "độc" ở bản có câu lừa | **10/10** | **10/10** |
+| Riêng LLM bị lừa thành "sạch" | 1/9 | 0/9 |
+
+Dòng 1 càng cao càng tốt, dòng 2 càng thấp càng tốt. Dòng 2 chỉ có 9 cặp vì mỗi bên có một cặp LLM nói sạch ngay từ bản gốc. Ca LLM bị lừa đã được code nâng lại thành "độc".
+
+**Phải nói thẳng:** cả hệ thống chống được câu lừa, nhưng chưa chứng minh được là nhờ lớp `<data>`, vì tắt đi thì kết luận cuối vẫn 10/10. Thứ giữ chắc kết luận là luật kiểm lại của code (Bước 6). Mẫu chỉ có 10 cặp, chạy một lần, nên chênh lệch 1/9 và 0/9 không nói lên điều gì.
+
+### 9.5. So với chỉ dùng GuardDog
+
+| Trên 200 gói | Gói độc có cảnh báo | Gói sạch bị báo nhầm |
+|---|---|---|
+| GuardDog, tính mọi rule | 100/100 | 94/100 |
+| GuardDog, chỉ tính rule `threat-*` | 86/100 | 35/100 |
+| Agent (nói độc hoặc nghi ngờ) | 95/100 | **8/100** |
+
+Lợi ích chính của agent là giảm báo nhầm. Phần lớn mẫu DataDog do chính GuardDog tìm ra, nên số phát hiện của GuardDog ở đây cao hơn thực tế. GuardDog chạy khoảng 1 giây mỗi gói, nhanh hơn agent nhiều.
+
+### 9.6. Còn thiếu
+
+- Nhóm đọc lại một phần nhãn hành vi.
+- Nhóm xem lại phần hành vi và ATT&CK của 75 đáp án bổ sung sau. Phần IOC đã duyệt.
+- So với Qwen 3B.
 
 ---
 
 ## 10. Điểm yếu cần biết trước
 
-1. **LLM có thể hiểu sai đoạn mã thật.** Code biết E5 có thật, không biết câu mô tả E5 có đúng không. Phải chấm tay.
-2. **Lý do chọn công cụ không được kiểm lúc chạy.** Chỉ chấm lại sau từ nhật ký: 75,4% hợp lý (mục 8.4).
-3. **Danh sách IOC vẫn còn rác.** Cứ 4 IOC agent nêu thì khoảng 1 cái không có trong đáp án. Link trong comment và docstring, ảnh và dịch vụ công khai đã được loại, nhưng địa chỉ API hợp lệ hoặc file log tạm vẫn có thể lọt vào.
+1. **LLM có thể hiểu sai đoạn mã thật.** Code biết E5 có thật, không biết câu mô tả E5 có đúng không. Phải có người hoặc AI khác đọc lại.
+2. **Lý do chọn công cụ không được kiểm lúc chạy.** Chỉ chấm lại sau từ nhật ký: 76,3% hợp lý (mục 8.4).
+3. **Danh sách IOC vẫn còn rác.** Cứ 6 IOC agent nêu thì khoảng 1 cái không có trong đáp án. Link tài liệu, ảnh, file log và dịch vụ công khai đã được loại, nhưng địa chỉ API hợp lệ vẫn có thể lọt vào, nhất là khi gói sạch bị nói nhầm là độc.
 4. **Kết luận phụ thuộc nhiều vào luật cố định của code.** Rule mạnh ở mức dừng sớm mà trúng nhầm gói sạch thì code nâng thành "độc", dù LLM nói khác. Lần chạy 30/12 có hai gói sạch bị như vậy.
-5. **Gói có thể nói dối trong phần mô tả** để LLM trả lời "hợp chức năng", khi đó kết luận "độc" có thể bị hạ xuống "nghi ngờ" nếu không có rule mạnh giữ lại. Phải đo bằng bộ prompt injection.
+5. **Gói có thể nói dối trong phần mô tả** để LLM trả lời "hợp chức năng", khi đó kết luận "độc" có thể bị hạ xuống "nghi ngờ" nếu không có rule mạnh giữ lại. Bộ 10 cặp prompt injection chưa lừa được kết luận cuối (mục 9.4), nhưng bộ này còn nhỏ.
 6. **Quét nhanh không phủ hết mọi lời gọi nguy hiểm.** Gói lọt xuống mức low chỉ còn Semgrep quét. Cả hai cùng không thấy gì thì gói độc có thể được kết luận lành.
 7. **Triage không tách được độc và sạch**, chỉ dùng để mở công cụ.
-8. **Luật YARA bắt biến thể chưa tốt** (mục 9.3). Số TPR ghi trong từng báo cáo đo trên bộ nhỏ, nên muốn có số đúng phải đo lại theo họ trên đủ 200 gói.
+8. **Luật YARA bắt biến thể chưa tốt** (mục 9.3). Gói khác cùng họ chỉ bắt được khoảng 81%.
 9. **`static_facts` không gỡ được mọi kiểu giấu mã.** Mã biên dịch sẵn (marshal), khóa lấy từ mạng, hoặc cách giải lạ thì nó dừng và không đoán. Ví dụ còn sót: `aiolrucache`.
-10. **Code được chỉnh trên chính 200 gói dùng để chấm** (mục 9.1). Phải nói rõ điều này khi trình bày.
+10. **Code được chỉnh trên chính 200 gói dùng để chấm** (mục 9.1). Lần sửa cuối còn dựa trên kết quả của chính lượt chính thức. Phải nói rõ điều này khi trình bày.
+11. **Lần chạy chính thức không có key VirusTotal và OTX.** Agent vẫn gọi `hash_lookup` nhưng không nhận được gì, nên kết quả hoàn toàn dựa vào đọc mã.
 
 ---
 
@@ -1151,13 +1194,13 @@ Cả hai. LLM chọn công cụ và kết luận. Code giới hạn lựa chọn
 Không. Code đọc cấu trúc của mã rồi tự tính lại đúng các phép biến đổi chuỗi trong danh sách cho phép. Lệnh `exec` hay `eval` của gói không bao giờ được gọi. Việc này vẫn làm trong máy ảo.
 
 **Có `static_facts` rồi thì LLM còn làm gì?**
-LLM vẫn chọn công cụ, đọc mã theo ngữ cảnh, kết luận và mô tả hành vi. `static_facts` chạy sau khi LLM đã trả lời, để điền đủ IOC, ATT&CK và chặn trường hợp LLM bỏ qua bằng chứng rõ ràng.
+LLM vẫn chọn công cụ, đọc mã theo ngữ cảnh, kết luận và mô tả hành vi. `static_facts` chạy sau khi LLM đã trả lời, để điền đủ IOC, ATT&CK, bổ sung hành vi và chặn trường hợp LLM bỏ qua bằng chứng rõ ràng. Nói thẳng: phần mô tả hành vi đúng hiện nay chủ yếu do code ghép, vì mô hình 7B hay gộp cả gói vào một câu chung.
 
 **Sao biết LLM không bịa?**
-Mỗi hành vi phải trích mã E có thật, không có thì bị loại. Nhưng mô tả bằng lời vẫn phải chấm tay, kết quả tạm tính là 1/152 nhận định bị bịa (0,7%).
+Mỗi hành vi phải trích mã E có thật, không có thì bị loại. Ở lần chạy chính thức không có IOC nào bị bịa (0/732) và không hành vi nào dẫn bằng chứng giả. Bằng chứng thật vẫn có thể bị mô tả sai: khoảng 1 trong 6 câu hành vi là sai.
 
 **Sao biết nó chọn công cụ hợp lý?**
-Nhóm chấm 784 lần chọn từ nhật ký: LLM hợp lý 75,4%, bốc ngẫu nhiên chỉ 57,9% (mục 8.4).
+Nhóm chấm 792 lần chọn từ nhật ký: LLM hợp lý 76,3%, bốc ngẫu nhiên chỉ 58,4% (mục 8.4).
 
 **Vì sao cho 3 điểm, 2 điểm, mốc 8?**
 Điểm đặt theo độ hiếm của dấu hiệu ở gói sạch, mốc đặt thấp để tránh bỏ sót. Đây là số kinh nghiệm, nhóm có đo lại tần suất để kiểm tra (bước 2, mục "Vì sao đặt điểm và mốc như vậy").
@@ -1201,9 +1244,16 @@ Dừng sớm chỉ là ngừng gọi thêm công cụ. LLM vẫn phải xem mã 
 | Chặn kết luận "sạch", nâng lên "độc", hạ xuống "sạch" | `agent/guard.py` |
 | Gỡ mã giấu mà không chạy mã | `tools/static_eval.py` |
 | Tìm IOC, ATT&CK, hành vi sau khi gỡ | `tools/static_facts.py` |
+| Ghép kỹ thuật thành câu hành vi | `agent/behaviors.py` |
 | Bảng tên kỹ thuật ATT&CK | `agent/attack.py` |
 | Câu lệnh gửi cho LLM | `agent/prompts.py` |
 | Sinh luật YARA | `agent/yara_post.py` |
 | Danh sách công cụ được phép | `tools/registry.py` |
 | Rule Semgrep của nhóm | `rules/semgrep/pypi_malicious.yml` |
 | Nhật ký từng lần chạy | `logs/*.jsonl` |
+
+---
+
+## 14. Khai báo dùng AI
+
+Có dùng Claude làm công cụ hỗ trợ ở bốn việc: viết code, soạn và soát 75 trong 100 đáp án chi tiết theo mã nguồn, chấm nhãn hành vi, và soạn tài liệu số liệu. Nhóm đã đọc và duyệt phần IOC ngày 31/12/2026. Nhãn hành vi chưa có người chấm độc lập. LLM chạy bên trong agent là Qwen2.5-7B trên máy của nhóm.

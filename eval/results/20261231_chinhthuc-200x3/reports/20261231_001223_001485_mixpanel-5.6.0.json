@@ -1,0 +1,84 @@
+{
+  "package": {
+    "name": "mixpanel",
+    "version": "5.6.0",
+    "sha256": "a6e4f429b6ef8f8c0a27139b871ba573105367ec9ef5b47c26184c150b912f07",
+    "files_count": 28
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Gói có URL IOC nhưng chỉ là tài liệu sử dụng của Mixpanel.",
+      "evidence": {
+        "tool": "read_file",
+        "file": "mixpanel/__init__.py",
+        "line": 10,
+        "snippet": ".. _`usage documentation`: https://developer.mixpanel.com/docs/python"
+      },
+      "evidence_ids": [
+        "E20"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 7,
+    "tool_calls": 7,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 22356,
+    "seconds": 27.13,
+    "ram_peak_mb": 465.9,
+    "ram_agent_peak_mb": 118.0,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "read_file_capped": 1,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 1,
+    "verify": "before_final",
+    "verdict_before_check": "benign",
+    "check": {
+      "data": "",
+      "destination": "https://developer.mixpanel.com/docs/python",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 27,
+    "package_subdir": "mixpanel-5.6.0"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261231_001223_001485_mixpanel-5.6.0.jsonl"
+}

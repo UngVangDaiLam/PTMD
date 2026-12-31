@@ -1,6 +1,6 @@
 # Đáp án 75 gói độc: đã soát đủ
 
-Ngày 31/12/2026 Claude soát lại cả 75 bản nháp bằng đặc trưng trích từ mã thật trong VM: tên hàm, số dòng, chuỗi, địa chỉ và các lớp đã giải mã. Không dùng kết quả của agent để sửa. **Chưa có người đọc lại**, khi viết báo cáo phải nói rõ điều này.
+Ngày 31/12/2026 Claude soát lại cả 75 bản nháp bằng đặc trưng trích từ mã thật trong VM: tên hàm, số dòng, chuỗi, địa chỉ và các lớp đã giải mã. Không dùng kết quả của agent để sửa. Nhóm đã đọc và duyệt phần IOC ngày 31/12/2026. Phần hành vi và ATT&CK chưa có người đọc lại.
 
 Cả 75 gói đã ở `data/ground_truth/`. Hai gói vô hại `my-package-jiecub3` và `mecit2` đã được thay bằng `Deeprce 0.0.1` và `dependency-confusion123 1.0.4` (lý do ở `data/BO-MAU.md` mục 6).
 

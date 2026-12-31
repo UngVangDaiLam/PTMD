@@ -1,0 +1,311 @@
+{
+  "package": {
+    "name": "pywhool",
+    "version": "1.0.0",
+    "sha256": "5640ac568987b49588f404129b791d029ff6ef6a60214d05d54cba9e49af2a7b",
+    "files_count": 11
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "other",
+    "confidence": "medium",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Lớp lệnh cài đặt tuỳ biến thực thi mã được giải mã từ chuỗi base64.",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "setup.py",
+        "line": 0,
+        "snippet": ""
+      },
+      "evidence_ids": [
+        "E1",
+        "E2"
+      ]
+    },
+    {
+      "description": "Lớp lệnh cài đặt tuỳ biến (cmdclass) chạy lệnh hệ thống hoặc exec khi cài gói",
+      "evidence": {
+        "tool": "semgrep_scan",
+        "file": "setup.py",
+        "line": 22,
+        "snippet": "[đã lược 48 ký tự mã của mẫu, sha256 124a80ab2cee]"
+      },
+      "evidence_ids": [
+        "E4"
+      ]
+    },
+    {
+      "description": "giải mã mã Python bị giấu rồi exec, tự chạy khi cài gói hoặc mở Python",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "setup.py",
+        "line": 22,
+        "snippet": "[đã lược 48 ký tự mã của mẫu, sha256 124a80ab2cee]"
+      },
+      "evidence_ids": [
+        "E10"
+      ]
+    },
+    {
+      "description": "tải file hoặc mã từ mạng rồi dùng, tự chạy khi cài gói hoặc mở Python",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "setup.py",
+        "line": 22,
+        "snippet": "[đã lược 48 ký tự mã của mẫu, sha256 124a80ab2cee]"
+      },
+      "evidence_ids": [
+        "E11"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "[đã lược 24 ký tự mã của mẫu, sha256 63b49f0cdd9d]",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "setup.py",
+        "line": 22
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "domain",
+      "value": "api-hw.com",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "setup.py",
+        "line": 22
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "url",
+      "value": "[đã lược 29 ký tự mã của mẫu, sha256 75a7e25c1ca8]",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "setup.py",
+        "line": 22
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "url",
+      "value": "[đã lược 23 ký tự mã của mẫu, sha256 e2babd73462a]",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "setup.py",
+        "line": 22
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "path",
+      "value": "WIN22.vbs",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "setup.py",
+        "line": 22
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "path",
+      "value": "WIN22.bat",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "setup.py",
+        "line": 22
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "path",
+      "value": "Windows_Starter.vbs",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "setup.py",
+        "line": 22
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "path",
+      "value": "Windows Hello.exe",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "setup.py",
+        "line": 22
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "path",
+      "value": "WIN32.vbs",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "setup.py",
+        "line": 22
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "path",
+      "value": "WIN32.bat",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "setup.py",
+        "line": 22
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "path",
+      "value": "WIN64.vbs",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "setup.py",
+        "line": 22
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "path",
+      "value": "Windows Helper.exe",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "setup.py",
+        "line": 22
+      },
+      "added_by": "agent"
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: setup.py cmdclass CustomInstallCommand (dòng 12) chạy mã khi cài gói PyPI pywhool==1.0.0",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1059.006",
+      "name": "Command and Scripting Interpreter: Python",
+      "evidence": "semgrep_scan: rule cmp198-install-hook-exec tại setup.py:22",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1027",
+      "name": "Obfuscated Files or Information",
+      "evidence": "static_facts: rule T1027 tại setup.py:22",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1059.005",
+      "name": "Command and Scripting Interpreter: Visual Basic",
+      "evidence": "static_facts: rule T1059.005 tại setup.py:22",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1105",
+      "name": "Ingress Tool Transfer",
+      "evidence": "static_facts: rule T1105 tại setup.py:22",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1197",
+      "name": "BITS Jobs",
+      "evidence": "static_facts: rule T1197 tại setup.py:22",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1547.001",
+      "name": "Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder",
+      "evidence": "static_facts: rule T1547.001 tại setup.py:22",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_other\n[đã lược 1 ký tự mã của mẫu, sha256 021fb596db81]\n    meta:\n[đã lược nhiều dòng mã của mẫu, bản đủ ở máy ảo]\n    strings:\n[đã lược nhiều dòng mã của mẫu, bản đủ ở máy ảo]\n    condition:\n[đã lược nhiều dòng mã của mẫu, bản đủ ở máy ảo]\n",
+  "yara_test": {
+    "tpr": 0.0,
+    "fpr": 0.0
+  },
+  "unknowns": [
+    "[đã lược 209 ký tự mã của mẫu, sha256 d5338ecb57e7]"
+  ],
+  "stats": {
+    "steps": 3,
+    "tool_calls": 6,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 7359,
+    "seconds": 16.99,
+    "ram_peak_mb": 461.0,
+    "ram_agent_peak_mb": 128.6,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "attack_added": 7,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "early_decision": "[đã lược 65 ký tự mã của mẫu, sha256 667ab7323fc0]",
+    "verify_targets": 1,
+    "verify": "scanner",
+    "model_verdict": "suspicious",
+    "floor_reasons": [
+      "rule_manh",
+      "hanh_vi_tinh"
+    ],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "verdict_promoted": true,
+    "evidence_items": 29,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 2,
+      "levels": [
+        1,
+        2
+      ],
+      "level": 1,
+      "tune": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "tpr_other": 0.0,
+      "other_total": 1,
+      "family_filter": "other",
+      "meets_target": false,
+      "ms": 592
+    },
+    "package_subdir": "[đã lược 39 ký tự mã của mẫu, sha256 5d45f7ef034b]"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261231_021227_570625_2023-05-17-pywhool-v1.0.0.jsonl"
+}

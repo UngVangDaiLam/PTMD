@@ -74,7 +74,7 @@
       "evidence": "embiggen/_index.js:101"
     }
   ],
-  "notes": "[MAL-2026-5314] Gói thật bị chiếm: file .pth tải Bun, chạy infostealer JavaScript | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); chưa có người đọc lại",
+  "notes": "[MAL-2026-5314] Gói thật bị chiếm: file .pth tải Bun, chạy infostealer JavaScript | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); nhóm đã duyệt phần IOC",
   "unknowns": [
     "Đã xác nhận file .pth tải Bun rồi chạy _index.js. Giải được lớp dịch chữ và lớp AES-128-GCM, phần bên trong (794 KB) vẫn bị làm rối bằng biến _0x nên chưa biết nơi nhận dữ liệu",
     "_index.js của embiggen và gpsea giống hệt nhau",

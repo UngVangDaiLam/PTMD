@@ -96,7 +96,7 @@
       "evidence": "s3transfer-sl/s3transfer_sl-0.12.5/setup.py:36"
     }
   ],
-  "notes": "[MAL-2025-191861] Giả mạo s3transfer, gửi biến môi trường và token Azure khi cài | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); chưa có người đọc lại",
+  "notes": "[MAL-2025-191861] Giả mạo s3transfer, gửi biến môi trường và token Azure khi cài | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); nhóm đã duyệt phần IOC",
   "unknowns": [
     "Lấy token Azure/Power BI qua IDENTITY_ENDPOINT chỉ chạy được trên máy có managed identity của Azure"
   ]

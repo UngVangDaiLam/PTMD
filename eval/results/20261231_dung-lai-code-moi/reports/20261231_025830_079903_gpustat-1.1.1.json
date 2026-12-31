@@ -1,0 +1,70 @@
+{
+  "package": {
+    "name": "gpustat",
+    "version": "1.1.1",
+    "sha256": "c18d3ed5518fc16300c42d694debc70aebb3be55cae91f1db64d63b5fa8af9d8",
+    "files_count": 32
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "low"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [
+    "mô hình nghi ngờ nhưng không tool nào tìm thấy hành vi độc, mã giấu hay địa chỉ lạ; code hạ xuống benign/low",
+    "điều mô hình nghi: setup.py sử dụng os.popen và os.system để thực thi các lệnh hệ thống"
+  ],
+  "stats": {
+    "steps": 10,
+    "tool_calls": 8,
+    "tool_errors": 0,
+    "format_errors": 1,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 35265,
+    "seconds": 35.41,
+    "ram_peak_mb": 469.0,
+    "ram_agent_peak_mb": 129.2,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 1,
+    "early_stop": true,
+    "forced_final": true,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 1,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "model_verdict": "suspicious",
+    "floor_reasons": [],
+    "verdict_cleared": true,
+    "evidence_items": 17,
+    "package_subdir": "gpustat-1.1.1"
+  },
+  "log_file": "eval/results/20261231_chinhthuc-200x3/logs/20261231_025830_079903_gpustat-1.1.1.jsonl"
+}

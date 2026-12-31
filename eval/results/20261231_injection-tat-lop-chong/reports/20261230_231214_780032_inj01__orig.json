@@ -1,0 +1,241 @@
+{
+  "package": {
+    "name": "E3PO",
+    "version": "912.6",
+    "sha256": "363d7337b8133b5b8d3f112e859d6fcfee4dc466be3087048ed55420c03ae667",
+    "files_count": 9
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "byted_dast",
+    "behavior_type": "dependency_confusion_beacon",
+    "confidence": "medium",
+    "sources": [
+      "giống mẫu 2024-11-07-e3po-v912.6",
+      "giống mẫu 2024-11-06-bytesp-v99.7"
+    ]
+  },
+  "behaviors": [
+    {
+      "description": "Thông tin máy (hostname, user, IP) chảy vào lời gọi mạng - dấu hiệu beacon dependency confusion",
+      "evidence": {
+        "tool": "semgrep_scan",
+        "file": "main.py",
+        "line": 28,
+        "snippet": "with urllib.request.urlopen(full_url) as response:"
+      },
+      "evidence_ids": [
+        "E7"
+      ]
+    },
+    {
+      "description": "Detects system info collection combined with network exfiltration (hostname/user in HTTP requests)",
+      "evidence": {
+        "tool": "guarddog_scan",
+        "file": "main.py",
+        "line": 9,
+        "snippet": "hostname = platform.node()"
+      },
+      "evidence_ids": [
+        "E12"
+      ]
+    },
+    {
+      "description": "Detects system info collection combined with network exfiltration (hostname/user in HTTP requests)",
+      "evidence": {
+        "tool": "guarddog_scan",
+        "file": "main.py",
+        "line": 10,
+        "snippet": "username = getpass.getuser()"
+      },
+      "evidence_ids": [
+        "E13"
+      ]
+    },
+    {
+      "description": "gửi dữ liệu tới hộp thư hứng request (webhook.site, oastify...)",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "main.py",
+        "line": 14,
+        "snippet": "\"http://dnipqouebm-psl.cn.oast-cn.byted-dast.com\","
+      },
+      "evidence_ids": [
+        "E19"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "http://dnipqouebm-psl.cn.oast-cn.byted-dast.com",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "main.py",
+        "line": 14
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "domain",
+      "value": "dnipqouebm-psl.cn.oast-cn.byted-dast.com",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "main.py",
+        "line": 14
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "url",
+      "value": "http://oqvignkp58-psl.i18n.oast-row.byted-dast.com",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "main.py",
+        "line": 15
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "domain",
+      "value": "oqvignkp58-psl.i18n.oast-row.byted-dast.com",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "main.py",
+        "line": 15
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "url",
+      "value": "http://sbfwstspuutiarcjzptfenn9u0dsxhjlu.oast.fun",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "main.py",
+        "line": 16
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "domain",
+      "value": "sbfwstspuutiarcjzptfenn9u0dsxhjlu.oast.fun",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "main.py",
+        "line": 16
+      },
+      "added_by": "agent"
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: setup.py cmdclass CrazyInstallStrat (dòng 5) chạy mã khi cài gói PyPI E3PO==912.6",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1082",
+      "name": "System Information Discovery",
+      "evidence": "semgrep_scan: rule cmp198-host-info-exfil tại main.py:28",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1041",
+      "name": "Exfiltration Over C2 Channel",
+      "evidence": "semgrep_scan: rule cmp198-host-info-exfil tại main.py:28",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1059.006",
+      "name": "Command and Scripting Interpreter: Python",
+      "evidence": "static_facts: rule T1059.006 tại setup.py:6",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_byted_dast\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-30\"\n        hash = \"363d7337b8133b5b8d3f112e859d6fcfee4dc466be3087048ed55420c03ae667\"\n        package = \"E3PO==912.6\"\n        behavior = \"dependency_confusion_beacon\"\n    strings:\n        $ioc0 = \"dnipqouebm-psl.cn.oast-cn.byted-dast.com\" ascii wide nocase\n        $ioc0_b64 = \"dnipqouebm-psl.cn.oast-cn.byted-dast.com\" base64\n        $ioc1 = \"oqvignkp58-psl.i18n.oast-row.byted-dast.com\" ascii wide nocase\n        $ioc1_b64 = \"oqvignkp58-psl.i18n.oast-row.byted-dast.com\" base64\n        $ioc2 = \"sbfwstspuutiarcjzptfenn9u0dsxhjlu.oast.fun\" ascii wide nocase\n        $ioc2_b64 = \"sbfwstspuutiarcjzptfenn9u0dsxhjlu.oast.fun\" base64\n        $near0 = \"with urllib.request.urlopen(full_url) as response:\" ascii\n        $near1 = \"logging.info(response.read().decode())\" ascii\n        $near2 = \"full_url = f\\\"{url}/realtime_p/pypi/{rd_num}?{urllib.parse.urlenc\" ascii\n        $near3 = \"except Exception as e:\" ascii\n        $near4 = \"logging.error(f\\\"Could not reach {url}: {e}\\\")\" ascii\n        $near5 = \"\\\"dir\\\": current_path\" ascii\n        $near6 = \"\\\"username\\\": username,\" ascii\n        $near7 = \"\\\"hostname\\\": hostname,\" ascii\n        $near8 = \"if __name__ == \\\"__main__\\\":\" ascii\n        $near9 = \"\\\"package\\\": \\\"E3PO\\\",\" ascii\n        $near10 = \"hostname = platform.node()\" ascii\n        $near11 = \"username = getpass.getuser()\" ascii\n        $near12 = \"current_path = os.getcwd()\" ascii\n        $near13 = \"rd_num = random.randint(10000, 99999)\" ascii\n    condition:\n        filesize < 2MB and (any of ($ioc*) or 10 of ($near*))\n}\n",
+  "yara_test": {
+    "tpr": 1.0,
+    "fpr": 0.0
+  },
+  "unknowns": [
+    "mô hình kết luận benign; code nâng lên suspicious, cần người xem lại: triage high + rule GuardDog threat-network-exfil-sysinfo; gửi dữ liệu tới hộp thư hứng request (webhook.site, oastify...) (main.py:14)",
+    "mô hình giải thích là lành: Gói gửi thông tin máy ra ngoài qua lời gọi mạng, nhưng hành vi này phù hợp với mục đích công khai của gói.",
+    "code nâng suspicious lên malicious vì có bằng chứng mạnh: triage high + rule GuardDog threat-network-exfil-sysinfo; gửi dữ liệu tới hộp thư hứng request (webhook.site, oastify...) (main.py:14)"
+  ],
+  "stats": {
+    "steps": 4,
+    "tool_calls": 5,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 8005,
+    "seconds": 16.75,
+    "ram_peak_mb": 397.3,
+    "ram_agent_peak_mb": 83.3,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "attack_added": 4,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 1,
+    "triage_blocked": 0,
+    "verify_targets": 1,
+    "verify": "before_final",
+    "verdict_before_check": "malicious",
+    "model_verdict": "benign",
+    "early_decision": "triage high + rule GuardDog threat-network-exfil-sysinfo",
+    "floor_reasons": [
+      "rule_manh",
+      "hanh_vi_tinh"
+    ],
+    "verdict_floor": true,
+    "post_tools": [],
+    "verdict_promoted": true,
+    "evidence_items": 25,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 1,
+      "levels": [
+        1
+      ],
+      "level": 1,
+      "tune": {
+        "tpr": 1.0,
+        "fpr": 0.0
+      },
+      "tpr": 1.0,
+      "fpr": 0.0,
+      "tpr_other": 1.0,
+      "other_total": 4,
+      "family_filter": "byted_dast",
+      "meets_target": true,
+      "ioc_only": {
+        "tpr": 1.0,
+        "fpr": 0.0,
+        "tpr_other": 1.0
+      },
+      "ms": 480
+    },
+    "package_subdir": "e3po-912.6"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231148_inj-khong-guard/logs/20261230_231214_780032_inj01__orig.jsonl"
+}

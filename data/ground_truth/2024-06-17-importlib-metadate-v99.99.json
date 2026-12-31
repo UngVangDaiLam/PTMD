@@ -92,7 +92,7 @@
       "evidence": "setup.py:14"
     }
   ],
-  "notes": "[MAL-2024-1624] Tên nhái importlib-metadata, gửi thông tin cơ bản (IP, username) | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); chưa có người đọc lại",
+  "notes": "[MAL-2024-1624] Tên nhái importlib-metadata, gửi thông tin cơ bản (IP, username) | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); nhóm đã duyệt phần IOC",
   "unknowns": [
     "baidu.com là trang hợp lệ, không tính IOC"
   ]

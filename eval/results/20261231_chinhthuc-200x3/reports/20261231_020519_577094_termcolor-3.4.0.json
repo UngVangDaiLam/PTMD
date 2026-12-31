@@ -1,0 +1,79 @@
+{
+  "package": {
+    "name": "termcolor",
+    "version": "3.4.0",
+    "sha256": "06089fbd67abe6b4b3547771a2119880ddec0da03b2649c4462d2b9a94b05af5",
+    "files_count": 34
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Kiểm tra tính toàn vẹn của đối tượng sau khi được giải mã pickle",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "tests/test_codes.py",
+        "line": 170,
+        "snippet": "assert pickle.loads(pickle.dumps(fg.red)) == fg.red # noqa: S301"
+      },
+      "evidence_ids": [
+        "E3"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 8,
+    "tool_calls": 8,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 20456,
+    "seconds": 24.7,
+    "ram_peak_mb": 445.8,
+    "ram_agent_peak_mb": 128.6,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "medium",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 1,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 8,
+    "package_subdir": "termcolor-3.4.0"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261231_020519_577094_termcolor-3.4.0.jsonl"
+}

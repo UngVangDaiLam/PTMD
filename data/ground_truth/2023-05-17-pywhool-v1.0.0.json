@@ -151,7 +151,7 @@
       "evidence": "setup.py:22"
     }
   ],
-  "notes": "[MAL-2023-8589] Payload giấu bằng steganography, gửi thông tin máy | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); chưa có người đọc lại",
+  "notes": "[MAL-2023-8589] Payload giấu bằng steganography, gửi thông tin máy | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); nhóm đã duyệt phần IOC",
   "unknowns": [
     "Đã giải hết các lớp: không thấy gửi thông tin máy hay giấu trong ảnh như OSV ghi; phần đó nếu có thì nằm trong file tải về"
   ]

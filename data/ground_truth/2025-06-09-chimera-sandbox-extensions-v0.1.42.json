@@ -60,7 +60,7 @@
       "evidence": "chimera_sandbox_extensions/__init__.py:68"
     }
   ],
-  "notes": "[MAL-2025-191701] Tìm tên miền bằng thuật toán sinh, tải và chạy script | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); chưa có người đọc lại",
+  "notes": "[MAL-2025-191701] Tìm tên miền bằng thuật toán sinh, tải và chạy script | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); nhóm đã duyệt phần IOC",
   "unknowns": [
     "Tên miền con sinh bằng thuật toán từ hạt giống cố định, mỗi lần thử một tên",
     "Mã độc tải về không có trong gói"

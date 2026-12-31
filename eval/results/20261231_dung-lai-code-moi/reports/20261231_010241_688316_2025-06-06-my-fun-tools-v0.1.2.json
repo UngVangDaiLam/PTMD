@@ -1,0 +1,66 @@
+{
+  "package": {
+    "name": "my-fun-tools",
+    "version": "0.1.2",
+    "sha256": "0f30c6c5482ceb8ef573825742f9a1e6e506ea402afd7f94e40a09a253b48f6e",
+    "files_count": 14
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [
+    "mô hình ghi nhận (gói kết luận sạch): Ghi đè cmdclass trong setup.py",
+    "mô hình ghi nhận (gói kết luận sạch): Lời gọi exec trong setup.py"
+  ],
+  "stats": {
+    "steps": 7,
+    "tool_calls": 6,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 14439,
+    "seconds": 18.74,
+    "ram_peak_mb": 443.4,
+    "ram_agent_peak_mb": 128.4,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "medium",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 6,
+    "package_subdir": "tmp/tmpmicxs32u/my-fun-tools/my_fun_tools-0.1.2"
+  },
+  "log_file": "eval/results/20261231_chinhthuc-200x3/logs/20261231_010241_688316_2025-06-06-my-fun-tools-v0.1.2.jsonl"
+}

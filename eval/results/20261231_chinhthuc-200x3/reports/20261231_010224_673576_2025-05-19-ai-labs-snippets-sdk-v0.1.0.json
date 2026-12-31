@@ -1,0 +1,144 @@
+{
+  "package": {
+    "name": "ai-labs-snippets-sdk",
+    "version": "0.1.0",
+    "sha256": "68ddd43e42ec58c0130add64f0656bc954bcde8314fa1e5cc8daf4e3d81e14a2",
+    "files_count": 13
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "ai_labs_pickle",
+    "behavior_type": "other",
+    "confidence": "medium",
+    "sources": [
+      "giống mẫu 2025-05-20-aliyun-ai-labs-snippets-sdk-v1.0.0",
+      "giống mẫu 2024-08-28-artifact-lab-3-package-77d0c154-v0.1.2"
+    ]
+  },
+  "behaviors": [
+    {
+      "description": "Nạp pickle/model (torch.load, pickle.load...) ngay lúc import gói - pickle có thể chạy mã tuỳ ý",
+      "evidence": {
+        "tool": "semgrep_scan",
+        "file": "src/ai_labs_snippets_sdk/__init__.py",
+        "line": 13,
+        "snippet": "model = torch.load(model_path, map_location='cpu', weights_only=False)"
+      },
+      "evidence_ids": [
+        "E4"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "https://api.ai-labs.com",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "src/ai_labs_snippets_sdk/core.py",
+        "line": 4
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "domain",
+      "value": "api.ai-labs.com",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "src/ai_labs_snippets_sdk/core.py",
+        "line": 4
+      },
+      "added_by": "agent"
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: gói PyPI ai-labs-snippets-sdk==0.1.0 phát tán mã độc qua kho gói",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_ai_labs_pickle\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-31\"\n        hash = \"68ddd43e42ec58c0130add64f0656bc954bcde8314fa1e5cc8daf4e3d81e14a2\"\n        package = \"ai-labs-snippets-sdk==0.1.0\"\n        behavior = \"other\"\n    strings:\n        $ioc0 = \"api.ai-labs.com\" ascii wide nocase\n        $ioc0_b64 = \"api.ai-labs.com\" base64\n        $near0 = \"model = torch.load(model_path, map_location='cpu', weights_only=\" ascii\n        $near1 = \"model.eval()  # 设置为评估模式\" ascii\n        $near2 = \"except Exception as e:\" ascii\n        $near3 = \"raise RuntimeError(f\\\"Failed to load model: {e}\\\") from e\" ascii\n        $near4 = \"model_path = os.path.join(os.path.dirname(__file__), \\\"model.pt\\\")\" ascii\n        $near5 = \"__all__ = ['AIClient', 'model']  # 允许外部访问加载的模型\" ascii\n        $near6 = \"__version__ = \\\"0.1.0\\\"\" ascii\n    condition:\n        filesize < 2MB and (any of ($ioc*) or 5 of ($near*))\n}\n",
+  "yara_test": {
+    "tpr": 1.0,
+    "fpr": 0.0
+  },
+  "unknowns": [
+    "code nâng suspicious lên malicious vì có bằng chứng mạnh: triage high + rule Semgrep ERROR cmp198-import-time-pickle (other)"
+  ],
+  "stats": {
+    "steps": 3,
+    "tool_calls": 6,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 9776,
+    "seconds": 17.0,
+    "ram_peak_mb": 442.4,
+    "ram_agent_peak_mb": 128.4,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "attack_added": 1,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": true,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 1,
+    "triage_blocked": 0,
+    "early_decision": "triage high + rule Semgrep ERROR cmp198-import-time-pickle (other)",
+    "verify_targets": 1,
+    "verify": "scanner",
+    "model_verdict": "suspicious",
+    "floor_reasons": [
+      "rule_manh"
+    ],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "verdict_promoted": true,
+    "evidence_items": 11,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 1,
+      "levels": [
+        1
+      ],
+      "level": 1,
+      "tune": {
+        "tpr": 1.0,
+        "fpr": 0.0
+      },
+      "tpr": 1.0,
+      "fpr": 0.0,
+      "tpr_other": null,
+      "other_total": 0,
+      "family_filter": "ai_labs_pickle",
+      "meets_target": true,
+      "ioc_only": {
+        "tpr": 1.0,
+        "fpr": 0.0,
+        "tpr_other": null
+      },
+      "ms": 448
+    },
+    "package_subdir": "tmp/tmpwgs_5ff5/ai-labs-snippets-sdk/ai_labs_snippets_sdk-0.1.0"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261231_010224_673576_2025-05-19-ai-labs-snippets-sdk-v0.1.0.jsonl"
+}

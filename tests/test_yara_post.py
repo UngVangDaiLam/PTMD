@@ -174,3 +174,11 @@ def test_long_discord_webhook_is_kept():
     assert len(hook) == 121
     rule = build_rule(_report(iocs=[{"type": "webhook", "value": hook}]))
     assert f'$ioc0 = "{hook}"' in rule and "$ioc0_b64" in rule
+
+
+def test_common_credential_paths_never_make_a_rule():
+    """Lượt chính thức 31/12: `.ssh/known_hosts` trong luật làm bắt nhầm paramiko, plumbum, execnet."""
+    common = [".ssh/known_hosts", ".ssh/id_rsa", "~/.ssh/id_ed25519.pub", ".aws/credentials", ".kube/config", ".git-credentials", "/root/.ssh/authorized_keys"]
+    rule = build_rule(_report(iocs=[{"type": "path", "value": v} for v in common] + [{"type": "url", "value": URL}]))
+    assert "c2-test.xyz" in rule and not any(v in rule for v in common)
+    assert "/tmp/.ssh/x9_loader" in build_rule(_report(iocs=[{"type": "path", "value": "/tmp/.ssh/x9_loader"}]))

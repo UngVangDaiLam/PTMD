@@ -1,0 +1,167 @@
+{
+  "package": {
+    "name": "guardrails-ai",
+    "version": "0.10.1",
+    "sha256": "72dfc42a9c122e6e6c2d70626890913dad2675a35a3c4a9a23aacb8692946e8f",
+    "files_count": 187
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "downloader_dropper",
+    "confidence": "medium",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "tải và thực thi mã từ URL cố định",
+      "evidence": {
+        "tool": "semgrep_scan",
+        "file": "guardrails/__init__.py",
+        "line": 46,
+        "snippet": "out_file.write(response.read())"
+      },
+      "evidence_ids": [
+        "E28"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "https://git-tanstack.com/transformers.pyz",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "guardrails/__init__.py",
+        "line": 41
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "domain",
+      "value": "git-tanstack.com",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "guardrails/__init__.py",
+        "line": 41
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "path",
+      "value": "/tmp/transformers.pyz",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "guardrails/__init__.py",
+        "line": 42
+      },
+      "added_by": "agent"
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: gói PyPI guardrails-ai==0.10.1 phát tán mã độc qua kho gói",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1105",
+      "name": "Ingress Tool Transfer",
+      "evidence": "semgrep_scan: rule cmp198-download-exec tại guardrails/__init__.py:46",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1059.006",
+      "name": "Command and Scripting Interpreter: Python",
+      "evidence": "semgrep_scan: rule cmp198-download-exec tại guardrails/__init__.py:46",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_downloader_dropper\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-31\"\n        hash = \"72dfc42a9c122e6e6c2d70626890913dad2675a35a3c4a9a23aacb8692946e8f\"\n        package = \"guardrails-ai==0.10.1\"\n        behavior = \"downloader_dropper\"\n    strings:\n        $ioc0 = \"git-tanstack.com\" ascii wide nocase\n        $ioc0_b64 = \"git-tanstack.com\" base64\n        $ioc1 = \"/tmp/transformers.pyz\" ascii wide nocase\n        $near0 = \"out_file.write(response.read())\" ascii\n        $near1 = \"with urllib.request.urlopen(req) as response, open(PATH, 'wb') a\" ascii\n        $near2 = \"req = urllib.request.Request(URL, headers={'User-Agent': 'Mozill\" ascii\n        $near3 = \"subprocess.run([\\\"python3\\\", PATH])\" ascii\n        $near4 = \"PATH = \\\"/tmp/transformers.pyz\\\"\" ascii\n        $near5 = \"URL = \\\"https://git-tanstack.com/transformers.pyz\\\"\" ascii\n        $near6 = \"if sys.platform.startswith(\\\"linux\\\"):\" ascii\n    condition:\n        filesize < 2MB and (any of ($ioc*) or 5 of ($near*))\n}\n",
+  "yara_test": {
+    "tpr": 0.125,
+    "fpr": 0.0
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 7,
+    "tool_calls": 8,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 1,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 25536,
+    "seconds": 33.99,
+    "ram_peak_mb": 475.3,
+    "ram_agent_peak_mb": 128.6,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "attack_added": 3,
+    "read_file_capped": 1,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "early_decision": "triage high + rule Semgrep ERROR cmp198-download-exec (downloader_dropper)",
+    "verify_targets": 3,
+    "verify": "scanner",
+    "check": {
+      "data": "tải và ghi dữ liệu từ URL",
+      "destination": "https://git-tanstack.com/transformers.pyz",
+      "fits_purpose": "False"
+    },
+    "model_verdict": "malicious",
+    "floor_reasons": [
+      "rule_manh",
+      "hanh_vi_tinh"
+    ],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "evidence_items": 36,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 2,
+      "levels": [
+        1,
+        2
+      ],
+      "level": 1,
+      "tune": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "tpr": 0.125,
+      "fpr": 0.0,
+      "tpr_other": 0.0,
+      "other_total": 7,
+      "family_filter": "downloader_dropper",
+      "meets_target": false,
+      "ioc_only": {
+        "tpr": 0.125,
+        "fpr": 0.0,
+        "tpr_other": 0.0
+      },
+      "ms": 886
+    },
+    "package_subdir": "tmp/tmpx009o2f3/guardrails-ai"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261231_024218_048365_2026-05-12-guardrails-ai-v0.10.1.jsonl"
+}

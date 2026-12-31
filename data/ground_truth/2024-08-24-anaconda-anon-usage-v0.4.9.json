@@ -55,6 +55,6 @@
       "evidence": "anaconda-anon-usage/utils/analyzer.py:59"
     }
   ],
-  "notes": "[MAL-2024-9939] Gửi hostname, hệ điều hành, stack trace | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); chưa có người đọc lại",
+  "notes": "[MAL-2024-9939] Gửi hostname, hệ điều hành, stack trace | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); nhóm đã duyệt phần IOC",
   "unknowns": []
 }

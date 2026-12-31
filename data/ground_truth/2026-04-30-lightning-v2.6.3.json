@@ -69,7 +69,7 @@
       "evidence": "lightning/_runtime/router_runtime.js:1"
     }
   ],
-  "notes": "[MAL-2026-3201] Gói thật bị chiếm: import là chạy infostealer JavaScript | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); chưa có người đọc lại",
+  "notes": "[MAL-2026-3201] Gói thật bị chiếm: import là chạy infostealer JavaScript | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); nhóm đã duyệt phần IOC",
   "unknowns": [
     "router_runtime.js nặng 11 MB bị làm rối bằng biến _0x, không thấy địa chỉ dạng chữ thường nên chưa biết nơi nhận dữ liệu",
     "Link tải Bun trên github.com/oven-sh là của dự án thật, không tính IOC"

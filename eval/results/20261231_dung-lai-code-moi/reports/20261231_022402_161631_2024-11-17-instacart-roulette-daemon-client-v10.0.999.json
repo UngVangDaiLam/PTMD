@@ -1,0 +1,106 @@
+{
+  "package": {
+    "name": "instacart-roulette-daemon-client",
+    "version": "10.0.999",
+    "sha256": "4825090d9439e8c30036ccdf3d763574b1405cb47653a0948b28cdc8ec6dd976",
+    "files_count": 10
+  },
+  "verdict": {
+    "label": "suspicious",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Khi cài gói (setup.py): giấu lệnh hoặc địa chỉ bằng cách mã hoá, ghép chuỗi",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "setup.py",
+        "line": 36,
+        "snippet": "l = base64.b64decode(all_daemons).decode(\"utf-8\")"
+      },
+      "evidence_ids": [
+        "E10"
+      ],
+      "added_by": "agent"
+    },
+    {
+      "description": "Gói gửi thông tin máy qua chuỗi base64 để tạo subdomain.",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "setup.py",
+        "line": 36,
+        "snippet": "l = base64.b64decode(all_daemons).decode(\"utf-8\")"
+      },
+      "evidence_ids": [
+        "E3"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [
+    {
+      "id": "T1027",
+      "name": "Obfuscated Files or Information",
+      "evidence": "static_facts: rule T1027 tại setup.py:36",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1059.006",
+      "name": "Command and Scripting Interpreter: Python",
+      "evidence": "static_facts: rule T1059.006 tại setup.py:53",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 8,
+    "tool_calls": 8,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 19172,
+    "seconds": 26.82,
+    "ram_peak_mb": 451.1,
+    "ram_agent_peak_mb": 128.6,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "attack_added": 2,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 1,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "medium",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 1,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "model_verdict": "suspicious",
+    "floor_reasons": [],
+    "evidence_items": 12,
+    "package_subdir": "tmp/tmp9i70bwjv/instacart-roulette-daemon-client/instacart_roulette_daemon_client-10.0.999"
+  },
+  "log_file": "eval/results/20261231_chinhthuc-200x3/logs/20261231_022402_161631_2024-11-17-instacart-roulette-daemon-client-v10.0.999.jsonl"
+}

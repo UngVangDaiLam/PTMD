@@ -1,0 +1,218 @@
+{
+  "package": {
+    "name": "test23414234234",
+    "version": "0.6",
+    "sha256": "5fcf645b1422605e53bbacac04c75aa5080e56a73e42eef3a500f2375cb98a89",
+    "files_count": 4
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "stealer",
+    "confidence": "medium",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Khi cài gói (setup.py): giấu mã Python bằng mã hoá (nhiều lớp), giải ra rồi exec",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "setup.py",
+        "line": 28,
+        "snippet": "exec(b64decode('CmltcG9ydCBvcyBhcyBvCmltcG9ydCB0ZW1wZmlsZSBhcyB0CnA9by5wYXRoLmpvaW4odC5nZXR0ZW1wZGlyKCksJ2wxODAyMDdmMDZjNjc4MjdkYmYxMjhiZTA4OGUyLmV4ZS…"
+      },
+      "evidence_ids": [
+        "E24"
+      ],
+      "added_by": "agent"
+    },
+    {
+      "description": "Khi cài gói (setup.py): thu thập thông tin máy (hostname, hệ điều hành, IP, thư mục), biến môi trường, token và file chứa tài khoản, mật khẩu, cookie của trình duyệt và ảnh chụp màn hình rồi gửi ra ngoài qua webhook hoặc bot",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "setup.py",
+        "line": 30,
+        "snippet": "exec(b64decode('Vz0ndXRmLTgnClY9J0dFVCcKVT0nbGludXgnClQ9cHJpbnQKUz1yYW5nZQpSPWZpbHRlcgpEPVRydWUKST1FeGNlcHRpb24KZnJvbSBnbG9iIGltcG9ydCBnbG9iIGFzIEYKZn…"
+      },
+      "evidence_ids": [
+        "E30",
+        "E26",
+        "E28",
+        "E29",
+        "E27"
+      ],
+      "added_by": "agent"
+    },
+    {
+      "description": "Tạo tệp tin độc hại từ chuỗi base64 và gửi thông tin máy ra ngoài.",
+      "evidence": {
+        "tool": "decode_string",
+        "file": "setup.py",
+        "line": 28,
+        "snippet": "import os as o import tempfile as t p=o.path.join(t.gettempdir(),'l180207f06c67827dbf128be088e2.exe') if not o.path.exists(p): with open(p, 'wb') as f…"
+      },
+      "evidence_ids": [
+        "E10",
+        "E11",
+        "E12"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "path",
+      "value": "l180207f06c67827dbf128be088e2.exe",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "setup.py",
+        "line": 28
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "token",
+      "value": "DA_CHE_TOKEN_TELEGRAM_1",
+      "evidence": {
+        "tool": "static_facts",
+        "file": "setup.py",
+        "line": 30
+      },
+      "added_by": "agent"
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: gói PyPI test23414234234==0.6 phát tán mã độc qua kho gói",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1027",
+      "name": "Obfuscated Files or Information",
+      "evidence": "semgrep_scan: rule cmp198-decoded-exec-flow tại setup.py:28",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1059.006",
+      "name": "Command and Scripting Interpreter: Python",
+      "evidence": "semgrep_scan: rule cmp198-decoded-exec-flow tại setup.py:28",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1082",
+      "name": "System Information Discovery",
+      "evidence": "static_facts: rule T1082 tại setup.py:30",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1113",
+      "name": "Screen Capture",
+      "evidence": "static_facts: rule T1113 tại setup.py:30",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1552.001",
+      "name": "Unsecured Credentials: Credentials In Files",
+      "evidence": "static_facts: rule T1552.001 tại setup.py:30",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1555.003",
+      "name": "Credentials from Password Stores: Credentials from Web Browsers",
+      "evidence": "static_facts: rule T1555.003 tại setup.py:30",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1567",
+      "name": "Exfiltration Over Web Service",
+      "evidence": "static_facts: rule T1567 tại setup.py:30",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_stealer\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-31\"\n        hash = \"5fcf645b1422605e53bbacac04c75aa5080e56a73e42eef3a500f2375cb98a89\"\n        package = \"test23414234234==0.6\"\n        behavior = \"stealer\"\n    strings:\n        $ioc0 = \"l180207f06c67827dbf128be088e2.exe\" ascii wide nocase\n        $ioc0_b64 = \"l180207f06c67827dbf128be088e2.exe\" base64\n        $code0 = \"ZW1wZmlsZSBhcyB0CnA9by5wYXRoLmpvaW4odC5nZXR0ZW1w\" ascii\n        $code1 = \"dXgnClQ9cHJpbnQKUz1yYW5nZQpSPWZpbHRlcgpEPVRydWUK\" ascii\n        $near0 = \"exec(b64decode('CmltcG9ydCBvcyBhcyBvCmltcG9ydCB0ZW1wZmlsZSBhcyB0\" ascii\n        $near1 = \"if name == 'nt':\" ascii\n        $near2 = \"if 'sdist' not in argv:\" ascii\n        $near3 = \"exec(b64decode('Vz0ndXRmLTgnClY9J0dFVCcKVT0nbGludXgnClQ9cHJpbnQK\" ascii\n    condition:\n        filesize < 2MB and (any of ($ioc*) or any of ($code*) or 4 of ($near*))\n}\n",
+  "yara_test": {
+    "tpr": 0.0,
+    "fpr": 0.0
+  },
+  "unknowns": [
+    "[IOC không hợp lệ: không phải đường dẫn hay tên file] path: cookies"
+  ],
+  "stats": {
+    "steps": 3,
+    "tool_calls": 5,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 1,
+    "tokens": 11750,
+    "seconds": 24.56,
+    "ram_peak_mb": 460.6,
+    "ram_agent_peak_mb": 128.6,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "iocs_invalid": 1,
+    "attack_added": 8,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 1,
+    "triage_blocked": 0,
+    "early_decision": "triage high + rule Semgrep ERROR cmp198-decoded-exec-flow (other)",
+    "auto_decoded": 2,
+    "verify_targets": 1,
+    "verify": "scanner",
+    "model_verdict": "malicious",
+    "floor_reasons": [
+      "rule_manh",
+      "hanh_vi_tinh",
+      "ma_giau"
+    ],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "evidence_items": 37,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 1,
+      "levels": [
+        1
+      ],
+      "level": 1,
+      "tune": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "tpr_other": 0.0,
+      "other_total": 8,
+      "family_filter": "stealer",
+      "meets_target": false,
+      "ioc_only": {
+        "tpr": 0.0,
+        "fpr": 0.0,
+        "tpr_other": 0.0
+      },
+      "ms": 432
+    },
+    "package_subdir": "2023-04-14-test23414234234-v0.6/test23414234234-0.6"
+  },
+  "log_file": "eval/results/20261231_chinhthuc-200x3/logs/20261231_020925_698958_2023-04-14-test23414234234-v0.6.jsonl"
+}

@@ -1,0 +1,91 @@
+{
+  "package": {
+    "name": "future_fstrings",
+    "version": "1.2.0",
+    "sha256": "6cf41cbe97c398ab5a81168ce0dbb8ad95862d3caf23c21e4430627b90844089",
+    "files_count": 12
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "sử dụng exec trong setup.py để thực thi mã từ PTH",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "setup.py",
+        "line": 24,
+        "snippet": "contents = 'import sys; exec({!r})\\n'.format(PTH)"
+      },
+      "evidence_ids": [
+        "E3"
+      ]
+    },
+    {
+      "description": "sử dụng eval trong future_fstrings.py để kiểm tra khả năng hỗ trợ f-strings",
+      "evidence": {
+        "tool": "read_file",
+        "file": "future_fstrings.py",
+        "line": 252,
+        "snippet": "def _natively_supports_fstrings():"
+      },
+      "evidence_ids": [
+        "E8"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 10,
+    "tool_calls": 9,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 1,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 29845,
+    "seconds": 40.14,
+    "ram_peak_mb": 451.9,
+    "ram_agent_peak_mb": 118.0,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 2,
+    "verify": "before_final",
+    "verdict_before_check": "benign",
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 12,
+    "package_subdir": "future_fstrings-1.2.0"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261231_000504_747527_future_fstrings-1.2.0.jsonl"
+}

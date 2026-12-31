@@ -1,0 +1,63 @@
+{
+  "package": {
+    "name": "ecdsa",
+    "version": "0.19.2",
+    "sha256": "62635b0ac1ca2e027f82122b5b81cb706edc38cd91c63dda28e4f3455a2bf930",
+    "files_count": 87
+  },
+  "verdict": {
+    "label": "suspicious",
+    "confidence": "low"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [
+    "mô hình không trả verdict hợp lệ (không có báo cáo); verdict suspicious/low là giá trị mặc định",
+    "agent không trả final_answer trong giới hạn bước"
+  ],
+  "stats": {
+    "steps": 8,
+    "tool_calls": 5,
+    "tool_errors": 0,
+    "format_errors": 2,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": true,
+    "unsupported_claims": 0,
+    "tokens": 28508,
+    "seconds": 28.44,
+    "ram_peak_mb": 489.8,
+    "ram_agent_peak_mb": 128.6,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 1,
+    "early_stop": true,
+    "forced_final": true,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "package_subdir": "ecdsa-0.19.2"
+  },
+  "log_file": "eval/results/20261231_chinhthuc-200x3/logs/20261231_012810_286990_ecdsa-0.19.2.jsonl"
+}

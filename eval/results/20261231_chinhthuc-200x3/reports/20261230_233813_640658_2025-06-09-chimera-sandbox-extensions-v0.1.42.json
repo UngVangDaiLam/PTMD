@@ -1,0 +1,127 @@
+{
+  "package": {
+    "name": "chimera_sandbox_extensions",
+    "version": "0.1.42",
+    "sha256": "9a32d0907446bc12fbff66846f98eedfd94e6280e26b68b8d1924dc6d6848f11",
+    "files_count": 6
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "downloader_dropper",
+    "confidence": "medium",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Tải mã từ mạng và thực thi",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "chimera_sandbox_extensions/__init__.py",
+        "line": 88,
+        "snippet": "exec(resp.read(), modl.__dict__)"
+      },
+      "evidence_ids": [
+        "E1",
+        "E3"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: gói PyPI chimera_sandbox_extensions==0.1.42 phát tán mã độc qua kho gói",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1105",
+      "name": "Ingress Tool Transfer",
+      "evidence": "semgrep_scan: rule cmp198-download-exec tại chimera_sandbox_extensions/__init__.py:88",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1059.006",
+      "name": "Command and Scripting Interpreter: Python",
+      "evidence": "semgrep_scan: rule cmp198-download-exec tại chimera_sandbox_extensions/__init__.py:88",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_downloader_dropper\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-30\"\n        hash = \"9a32d0907446bc12fbff66846f98eedfd94e6280e26b68b8d1924dc6d6848f11\"\n        package = \"chimera_sandbox_extensions==0.1.42\"\n        behavior = \"downloader_dropper\"\n    strings:\n        $near0 = \"exec(resp.read(), modl.__dict__)\" ascii\n        $near1 = \"modl = types.ModuleType(\\\"checker\\\")\" ascii\n        $near2 = \"result = modl.update(subdom, domain, headers)\" ascii\n        $near3 = \"headers[\\\"x-update-key\\\"] = resp.headers.get(\\\"x-update-key\\\", old_k\" ascii\n        $near4 = \"old_key = headers[\\\"x-update-key\\\"]\" ascii\n        $near5 = \"except Exception as e:\" ascii\n        $near6 = \"if resp.status != 200:\" ascii\n        $near7 = \"with request.urlopen(req, timeout=10) as resp:\" ascii\n    condition:\n        filesize < 2MB and (6 of ($near*))\n}\n",
+  "yara_test": {
+    "tpr": 0.0,
+    "fpr": 0.0
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 3,
+    "tool_calls": 5,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 6894,
+    "seconds": 13.66,
+    "ram_peak_mb": 425.4,
+    "ram_agent_peak_mb": 97.1,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "attack_added": 3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "early_decision": "triage high + rule Semgrep ERROR cmp198-download-exec (downloader_dropper)",
+    "verify_targets": 1,
+    "verify": "scanner",
+    "model_verdict": "malicious",
+    "floor_reasons": [
+      "rule_manh",
+      "hanh_vi_tinh"
+    ],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "evidence_items": 7,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 2,
+      "levels": [
+        1,
+        2
+      ],
+      "level": 1,
+      "tune": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "tpr_other": 0.0,
+      "other_total": 8,
+      "family_filter": "downloader_dropper",
+      "meets_target": false,
+      "ms": 578
+    },
+    "package_subdir": "tmp/tmp18n69oog/chimera-sandbox-extensions"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261230_233813_640658_2025-06-09-chimera-sandbox-extensions-v0.1.42.jsonl"
+}

@@ -1,0 +1,96 @@
+{
+  "package": {
+    "name": "pytest-cov",
+    "version": "7.1.0",
+    "sha256": "30674f2b5f6351aa09702a9c8c364f6a01c27aae0c1366ae8016160d1efc56b2",
+    "files_count": 61
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "thu thập thông tin máy chủ qua socket.gethostname()",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "src/pytest_cov/engine.py",
+        "line": 319,
+        "snippet": "'cov_master_host': socket.gethostname(),"
+      },
+      "evidence_ids": [
+        "E5"
+      ]
+    },
+    {
+      "description": "cài đặt các gói phụ thuộc jinja2 và tox trong quá trình bootstrap",
+      "evidence": {
+        "tool": "read_file",
+        "file": "ci/bootstrap.py",
+        "line": 32,
+        "snippet": "check_call([bin_path / 'pip', 'install', 'jinja2', 'tox'])"
+      },
+      "evidence_ids": [
+        "E13"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 8,
+    "tool_calls": 7,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 23702,
+    "seconds": 32.31,
+    "ram_peak_mb": 466.3,
+    "ram_agent_peak_mb": 128.2,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "read_file_capped": 1,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 2,
+    "verify": "before_final",
+    "verdict_before_check": "benign",
+    "check": {
+      "data": "",
+      "destination": "",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 20,
+    "package_subdir": "pytest_cov-7.1.0"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261231_032007_911589_pytest_cov-7.1.0.jsonl"
+}

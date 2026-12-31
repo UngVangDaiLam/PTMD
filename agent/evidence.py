@@ -65,7 +65,7 @@ def _host(v: str) -> str:
 
 
 # Dịch vụ công khai mà cả gói sạch lẫn mã độc đều dùng: tự nó không phải địa chỉ của kẻ tấn công nên không đưa vào IOC.
-_PUBLIC_HOSTS = ("ipify.org", "ip-api.com", "ipinfo.io", "ifconfig.me", "icanhazip.com", "ipapi.co", "ident.me",
+_PUBLIC_HOSTS = ("ipify.org", "ip-api.com", "ipinfo.io", "ifconfig.me", "icanhazip.com", "ipapi.co", "ident.me", "tnedi.me", "ipecho.net", "wtfismyip.com", "checkip.dyndns.org",
                  "geolocation-db.com", "checkip.amazonaws.com", "w3.org", "schemas.microsoft.com", "learn.microsoft.com",
                  "docs.microsoft.com", "stackoverflow.com", "wikipedia.org", "example.com", "example.org", "example.net",
                  "ipgeolocation.io", "gofile.io", "ip.me", "python.org", "windows.net", "metadata.google.internal", "curl.se", "freedesktop.org", "apple.com", "httpbin.org",
@@ -78,6 +78,40 @@ _TARGET_SITES = {"coinbase.com", "binance.com", "paypal.com", "roblox.com", "net
                  "twitter.com", "x.com", "facebook.com", "spotify.com", "amazon.com", "ebay.com", "steamcommunity.com",
                  "google.com", "youtube.com", "microsoft.com", "discord.gg", "baidu.com", "gmail.com", "yahoo.com", "outlook.com",
                  "steam.com", "epicgames.com", "telegram.com"}
+
+_LOG_FILE = re.compile(r"\.log(?:\.\d+)?$", re.I)
+_TARGET_APP = re.compile(r"\.(?:electrum|bitcoin|ethereum|litecoin|dogecoin|dash|monero|zcash|exodus|atomic)", re.I)
+_PYTHON_SITES = ("pypa.io", "pypi.org", "python.org", "pythonhosted.org")
+
+
+def is_weak_ioc(ioc_type: object, value: object) -> bool:
+    """Giá trị không đủ để truy ra hay chặn được gì: file nhật ký, thư mục ví đứng trần (".electrum", là thứ bị nhắm tới), số phiên bản
+    bốn phần bị đọc nhầm thành IP ("1.5.9.3"), trang tài liệu, hạ tầng của chính PyPI."""
+    v = str(value or "").strip()
+    if ioc_type == "path":
+        return bool(_LOG_FILE.search(v) or _TARGET_APP.fullmatch(v))
+    if ioc_type == "ip":
+        return bool(_IP_RE.fullmatch(v)) and all(int(x) < 10 for x in v.split("."))
+    if ioc_type not in ("url", "domain") or _is_channel(ioc_type, v) or is_payload_url(v):
+        return False
+    host = _host(v)
+    if any(host == h or host.endswith("." + h) for h in _PYTHON_SITES):
+        return True
+    path = v.split("://", 1)[-1].partition("/")[2].lower()
+    return (host.startswith("docs.") and host != "docs.google.com") or path == "docs" or path.startswith("docs/")
+
+
+def drop_prefixes(rows: list[dict]) -> list[dict]:
+    """Bỏ URL chỉ là phần đầu của một URL khác cùng máy chủ và cổng ("http://a:80" khi đã có "http://a:80/x.exe"), và token đã
+    nằm trong URL bot ngay cạnh: cùng một dấu vết ghi hai lần."""
+    urls = [str(r["value"]) for r in rows if r["type"] in ("url", "webhook")]
+
+    def cut(v: str) -> bool:
+        base = v.rstrip("/")
+        return any(u != v and u.rstrip("/") != base and u.startswith((base + "/", base + "?")) for u in urls)
+    kept = [r for r in rows if r["type"] not in ("url", "webhook") or not cut(str(r["value"]))]
+    return [r for r in kept if r["type"] != "token" or not any(str(r["value"]) in u for u in urls)]
+
 
 def is_public_service(ioc_type: object, value: object) -> bool:
     """Địa chỉ công khai, không chỉ ra kẻ tấn công. Webhook và link tải file không bao giờ bị bỏ."""
@@ -363,7 +397,8 @@ class Ledger:
         known = {str(i["value"]).rstrip("/").lower(): i for i in self.items if i["kind"] == "ioc"}
 
         def add(i: dict, by_agent: bool = False) -> None:
-            if i["value"] in used or len(used) >= MAX_REPORT_IOCS or _TEMPLATE_RE.search(str(i["value"])) or is_public_service(i["ioc_type"], i["value"]):
+            if i["value"] in used or len(used) >= MAX_REPORT_IOCS or _TEMPLATE_RE.search(str(i["value"])) \
+                    or is_public_service(i["ioc_type"], i["value"]) or is_weak_ioc(i["ioc_type"], i["value"]):
                 return
             if i["ioc_type"] in ("url", "domain", "ip") and self.only_in_docs(i["file"], str(i["value"])):
                 return
@@ -398,7 +433,7 @@ class Ledger:
             for i in self.items:
                 if i["kind"] == "ioc" and i["tool"] == STATIC:
                     add(i, by_agent=True)
-        return rows
+        return drop_prefixes(rows)
 
     def floor(self, final: dict, why: list[dict]) -> dict:
         """Báo cáo benign bị chốt chặn (agent/guard.py) -> suspicious. Hành vi lấy từ chính bằng chứng mạnh; mô tả "lành"

@@ -1,0 +1,97 @@
+{
+  "package": {
+    "name": "python-whois",
+    "version": "0.9.6",
+    "sha256": "2e6de7b6d70e305a85f4859cd17781ee3f0da3a02a8e94f23cb4cdcd2e400bfa",
+    "files_count": 22
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Gói có khả năng thực thi lệnh hệ thống thông qua subprocess.Popen()",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "whois/__init__.py",
+        "line": 66,
+        "snippet": "r = subprocess.Popen(whois_command, stdout=subprocess.PIPE)"
+      },
+      "evidence_ids": [
+        "E1"
+      ]
+    },
+    {
+      "description": "Gói có khả năng kết nối mạng để truy vấn địa chỉ IP và SOCKS",
+      "evidence": {
+        "tool": "read_file",
+        "file": "whois/__init__.py",
+        "line": 44,
+        "snippet": "timeout: timeout for WHOIS request (default 10 seconds)"
+      },
+      "evidence_ids": [
+        "E20",
+        "E21"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 8,
+    "tool_calls": 7,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 1,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 24627,
+    "seconds": 43.31,
+    "ram_peak_mb": 465.1,
+    "ram_agent_peak_mb": 128.2,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "read_file_capped": 1,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "medium",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "check": {
+      "data": "",
+      "destination": "",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "benign",
+    "floor_reasons": [],
+    "evidence_items": 22,
+    "package_subdir": "python_whois-0.9.6"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261231_032159_972970_python_whois-0.9.6.jsonl"
+}

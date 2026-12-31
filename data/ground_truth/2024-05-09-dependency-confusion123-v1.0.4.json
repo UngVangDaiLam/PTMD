@@ -78,7 +78,7 @@
       "evidence": "setup.py:15"
     }
   ],
-  "notes": "[MAL-2024-5041] Hook install gửi thông tin máy về máy chủ thử nghiệm | Claude soạn ngày 31/12/2026 từ đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi); chưa có người đọc lại",
+  "notes": "[MAL-2024-5041] Hook install gửi thông tin máy về máy chủ thử nghiệm | Claude soạn ngày 31/12/2026 từ đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi); nhóm đã duyệt phần IOC",
   "unknowns": [
     "Tác giả tự ghi trong mô tả là gói thử nghiệm, nhưng mã vẫn gửi thông tin máy khi cài"
   ]

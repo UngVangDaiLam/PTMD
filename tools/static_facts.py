@@ -36,6 +36,7 @@ MAX_BLOBS = 80
 MAX_SECONDS = 25.0
 MAX_LINE = 20_000
 NEAR_LINES = 12             # tải về rồi ghi/chạy phải nằm gần nhau mới tính là T1105
+BLOCK_ON_ONE_LINE = 5       # dòng chứa từ chừng này "\\n" trở lên là cả khối mã nằm trong một chuỗi
 PREVIEW = 160
 MAX_IOCS = 40
 
@@ -48,7 +49,7 @@ _RULES: list[tuple[str, str, str]] = [
     ("T1059.006", "chạy mã Python bằng tiến trình riêng", r"\b(?:Popen|run|call|check_call|check_output)\s*\(\s*\[?\s*(?:sys\.executable|[\"']python3?(?:\.exe)?\b)"),
     ("T1059.007", "chạy JavaScript", r"[\"'](?:node|bun|deno)[\"']\s*,|\b(?:node|bun)\s+(?:-e|run)\b"),
     ("T1105", "tải file hoặc mã từ mạng về", r"\burlretrieve\s*\(|\bDownloadFile\b|\bDownloadString\b|\bInvoke-WebRequest\b|\biwr\b|\bwget\s+(?:-|http)|"
-              r"\bcurl\b[^\n]{0,200}(?:\s-[a-zA-Z]*[oO]\b(?!\s*/dev/null)|\|\s*(?:ba)?sh)|\bbitsadmin\b"),
+              r"\bcurl\b(?:(?!\$\()[^\n|]){0,200}\s-[a-zA-Z]*[oO]\b(?!\s*/dev/null)|\bcurl\b[^\n]{0,200}\|\s*(?:ba)?sh|\bbitsadmin\b"),
     ("T1197", "tải bằng BITS", r"\bbitsadmin\b|\bStart-BitsTransfer\b"),
     ("T1082", "lấy thông tin máy", r"\b(?:socket\.)?gethostname\s*\(|\bplatform\.(?:node|system|platform|uname|release|version|machine)\s*\(|"
               r"\bfrom platform import\b|\bCOMPUTERNAME\b|\buuid\.getnode\s*\(|\bpsutil\.(?:virtual_memory|cpu_count|disk_usage)\b|\bos\.uname\s*\(|\buname\b(?=\s+-|[\"'])|/proc/version\b|/etc/os-release\b|\bsysteminfo\b|\bgetfqdn\s*\(|\bwmic\s+(?:csproduct|cpu|os)\b"),
@@ -59,7 +60,7 @@ _RULES: list[tuple[str, str, str]] = [
     ("T1552.003", "đọc lịch sử lệnh", r"\.(?:bash|zsh|python|mysql|psql)_history"),
     ("T1552.004", "đọc khoá riêng", r"\bid_(?:rsa|ed25519|ecdsa|dsa)\b|\.ssh[\\/]"),
     ("T1552.005", "đọc tài khoản từ metadata của máy chủ đám mây", r"169\.254\.169\.254|169\.254\.170\.2|metadata\.google\.internal"),
-    ("T1555.003", "đọc mật khẩu, cookie của trình duyệt", r"\bLogin Data\b|\bCryptUnprotectData\b|\bbrowser_cookie3\b|\bos_crypt\b|cookies\.sqlite|logins\.json"),
+    ("T1555.003", "đọc mật khẩu, cookie của trình duyệt", r"\bLogin Data\b|\bCryptUnprotectData\b|\b(?:import|from) browser_cookie3\b|\bbrowser_cookie3\.\w|\bos_crypt\b|cookies\.sqlite|logins\.json"),
     ("T1005", "đọc file dữ liệu trên máy", r"\bopen\s*\(\s*[\"']/(?:flag|etc/(?:passwd|shadow))|\bcat\s+/(?:flag|etc/(?:passwd|shadow))"),
     ("T1113", "chụp màn hình", r"\bImageGrab\b|\bpyautogui\.screenshot\b|\bmss\.mss\b|\bscreencapture\b"),
     ("T1115", "đọc clipboard", r"\bGetClipboardData\b|\bpyperclip\.paste\b|\bGet-Clipboard\b|\bpbpaste\b"),
@@ -85,7 +86,8 @@ _CHMOD = re.compile(r"\bchmod\s*\([^\n]*0o?[0-7]*[1357]|\bchmod\s+(?:\+x|[0-7]*[
 _SHELL_TRUE = re.compile(r"\bshell\s*=\s*True\b|\bos\.(?:system|popen)\s*\(")
 _START = re.compile(r"\b(?:Popen|startfile|check_call|check_output)\s*\(|\bsubprocess\.(?:run|call)\s*\(|\bos\.(?:system|popen|exec\w+|spawn\w+)\s*\(")
 _RUN = re.compile(r"(?<![\w.])(?:exec|eval)\s*\(")
-_SEND = re.compile(r"\b(?:get|urlopen|Request)\s*\([^\n]*[?&]\w+=(?:\{|%s|[\"']\s*[+%])|\.post\s*\(|\.put\s*\(|\bdata\s*=|\bparams\s*=|\bmethod\s*=\s*[\"'](?:POST|PUT)|\bcurl\b[^\n]*(?:-d\b|--data|-F\b|-X\s*POST|-T\b)|"
+# "data=" chỉ là gửi đi khi là tham số của lời gọi; "data = {}" là phép gán thường.
+_SEND = re.compile(r"\b(?:get|urlopen|Request)\s*\([^\n]*[?&]\w+=(?:\{|%s|[\"']\s*[+%])|\.post\s*\(|\.put\s*\(|[(,]\s*(?:data|params)\s*=(?!=)|^\s*(?:data|params)=(?!=)|\bmethod\s*=\s*[\"'](?:POST|PUT)|\bcurl\b[^\n]*(?:-d\b|--data|-F\b|-X\s*POST|-T\b)|"
                    r"\.send(?:all)?\s*\(|\burlencode\s*\(")
 _NET = re.compile(r"\burlopen\s*\(|\brequests\.\w+\s*\(|\bhttpx\.\w+\s*\(|\bHTTPS?Connection\s*\(|\bsocket\.socket\s*\(|\bcurl\b|\baiohttp\b|\burllib3\b|\.post\s*\(")
 _DNS = re.compile(r"\b(?:gethostbyname|getaddrinfo)\s*\(\s*(?:f[\"']|[^\n]*[\"')\]\w]\s*\+)|\bnslookup\b|\bdns\.resolver\b")
@@ -279,11 +281,12 @@ def _powershell_layers(text: str) -> list[tuple[int, str]]:
 def _uses_fetched(lines: list[str]) -> bool:
     """Nội dung vừa tải có được ghi ra file hoặc exec không: cùng dòng, hoặc qua biến nhận kết quả trong vài dòng sau."""
     for n, ln in enumerate(lines):
-        if not _FETCH.search(ln):
+        # Cả khối mã nằm trong một dòng exec('...\\n...'): lớp trong đã được gỡ và xét riêng, ở đây "cùng dòng" không nói lên gì.
+        if not _FETCH.search(ln) or ln.count("\\n") >= BLOCK_ON_ONE_LINE:
             continue
         names = re.findall(r"^\s*(\w+)\s*=(?!=)|\bas\s+(\w+)\s*:", ln)
         got = {x for pair in names for x in pair if x}
-        for later in lines[n:n + NEAR_LINES]:
+        for later in (x for x in lines[n:n + NEAR_LINES] if x.count("\\n") < BLOCK_ON_ONE_LINE):
             if _EXEC_REMOTE.search(later) or _SAVE.search(later):
                 return True
             words = set(re.findall(r"\w+", later))

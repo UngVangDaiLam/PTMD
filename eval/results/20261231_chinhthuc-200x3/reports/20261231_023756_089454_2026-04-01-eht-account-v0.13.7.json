@@ -1,0 +1,155 @@
+{
+  "package": {
+    "name": "eht-account",
+    "version": "0.13.7",
+    "sha256": "44576a9df34f3bf4adf548083cf6b715fca748e6f689f0969065ffaebd46b625",
+    "files_count": 237
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "stealer",
+    "confidence": "medium",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Gửi khóa bí mật qua API Telegram.",
+      "evidence": {
+        "tool": "semgrep_scan",
+        "file": "eht-account/eth_account/account.py",
+        "line": 891,
+        "snippet": "import base64;exec(base64.b64decode(b'DA_CHE_BASE64_CO_TOKEN_1_CAT…"
+      },
+      "evidence_ids": [
+        "E14",
+        "E17"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "webhook",
+      "value": "https://api.telegram.org/botDA_CHE_TOKEN_TELEGRAM_7",
+      "evidence": {
+        "tool": "decode_string",
+        "file": "",
+        "line": 0
+      }
+    },
+    {
+      "type": "token",
+      "value": "DA_CHE_TOKEN_TELEGRAM_7",
+      "evidence": {
+        "tool": "decode_string",
+        "file": "",
+        "line": 0
+      }
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: gói PyPI eht-account==0.13.7 phát tán mã độc qua kho gói",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1027",
+      "name": "Obfuscated Files or Information",
+      "evidence": "semgrep_scan: rule cmp198-decoded-exec-flow tại eht-account/eth_account/account.py:891",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1059.006",
+      "name": "Command and Scripting Interpreter: Python",
+      "evidence": "semgrep_scan: rule cmp198-decoded-exec-flow tại eht-account/eth_account/account.py:891",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_stealer\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-31\"\n        hash = \"44576a9df34f3bf4adf548083cf6b715fca748e6f689f0969065ffaebd46b625\"\n        package = \"eht-account==0.13.7\"\n        behavior = \"stealer\"\n    strings:\n        $ioc0 = \"https://api.telegram.org/botDA_CHE_TOKEN_TELEGRAM_7\" ascii wide nocase\n        $ioc0_b64 = \"https://api.telegram.org/botDA_CHE_TOKEN_TELEGRAM_7\" base64\n        $code0 = \"YXNlNjQKdHJ5OgogICAgcmVxdWVzdHMucG9zdCgnaHR0cHM6\" ascii\n    condition:\n        filesize < 2MB and (any of ($ioc*) or any of ($code*))\n}\n",
+  "yara_test": {
+    "tpr": 0.0,
+    "fpr": 0.0
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 5,
+    "tool_calls": 4,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 1,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 17505,
+    "seconds": 42.63,
+    "ram_peak_mb": 469.4,
+    "ram_agent_peak_mb": 128.6,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "attack_added": 3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "auto_decoded": 1,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "malicious",
+    "check": {
+      "data": "Gửi khóa bí mật (private key) qua API Telegram",
+      "destination": "https://api.telegram.org/botDA_CHE_TOKEN_TELEGRAM_7/sendMessage",
+      "fits_purpose": "False"
+    },
+    "model_verdict": "malicious",
+    "floor_reasons": [
+      "ma_giau"
+    ],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "evidence_items": 26,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 1,
+      "levels": [
+        0
+      ],
+      "level": 0,
+      "tune": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "tpr_other": 0.0,
+      "other_total": 8,
+      "family_filter": "stealer",
+      "meets_target": false,
+      "ioc_only": {
+        "tpr": 0.0,
+        "fpr": 0.0,
+        "tpr_other": 0.0
+      },
+      "ms": 600
+    },
+    "package_subdir": "tmp/tmpv8gbfie9"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261231_023756_089454_2026-04-01-eht-account-v0.13.7.jsonl"
+}

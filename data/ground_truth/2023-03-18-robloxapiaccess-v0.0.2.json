@@ -83,7 +83,7 @@
       "evidence": "libname/RobloxAPIACCESS.py:313"
     }
   ],
-  "notes": "[MAL-2026-20112] Trộm token Discord, mật khẩu Chrome; nằm trong hàm được export | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); chưa có người đọc lại",
+  "notes": "[MAL-2026-20112] Trộm token Discord, mật khẩu Chrome; nằm trong hàm được export | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); nhóm đã duyệt phần IOC",
   "unknowns": [
     "Mã nằm trong hàm robloxmessage; gói chỉ import hàm, không chỗ nào tự gọi nên chỉ chạy khi người dùng gọi",
     "ipify, ipapi.co, ip-api.com là dịch vụ hợp lệ, không tính IOC"

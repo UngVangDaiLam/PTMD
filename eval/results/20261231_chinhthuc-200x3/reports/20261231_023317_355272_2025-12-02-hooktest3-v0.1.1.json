@@ -1,0 +1,122 @@
+{
+  "package": {
+    "name": "hooktest3",
+    "version": "0.1.1",
+    "sha256": "0785183fb7116b3cc203ff6ef453db2e6c6c4832a8c07a8aed710805cddd25a7",
+    "files_count": 11
+  },
+  "verdict": {
+    "label": "suspicious",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "stealer",
+    "confidence": "medium",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "ghi log thông tin máy",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "src/hooktest3/main.py",
+        "line": 345,
+        "snippet": "platform.node() +"
+      },
+      "evidence_ids": [
+        "E7"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [
+    {
+      "id": "T1041",
+      "name": "Exfiltration Over C2 Channel",
+      "evidence": "static_facts: rule T1041 tại src/hooktest3/main.py:763",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1059.004",
+      "name": "Command and Scripting Interpreter: Unix Shell",
+      "evidence": "static_facts: rule T1059.004 tại src/hooktest3/main.py:809",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1059.006",
+      "name": "Command and Scripting Interpreter: Python",
+      "evidence": "static_facts: rule T1059.006 tại setup.py:14",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1082",
+      "name": "System Information Discovery",
+      "evidence": "static_facts: rule T1082 tại src/hooktest3/main.py:42",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1102",
+      "name": "Web Service",
+      "evidence": "static_facts: rule T1102 tại src/hooktest3/main.py:750",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1543.001",
+      "name": "Create or Modify System Process: Launch Agent",
+      "evidence": "static_facts: rule T1543.001 tại src/hooktest3/main.py:980",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 9,
+    "tool_calls": 7,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 1,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 27508,
+    "seconds": 34.95,
+    "ram_peak_mb": 464.5,
+    "ram_agent_peak_mb": 128.6,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "attack_added": 6,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 1,
+    "final_revisions": 1,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "check": {
+      "data": "thông tin máy",
+      "destination": "",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "suspicious",
+    "floor_reasons": [],
+    "evidence_items": 37,
+    "package_subdir": "tmp/tmpdrkamwfq/hooktest3/hooktest3-0.1.1"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261231_023317_355272_2025-12-02-hooktest3-v0.1.1.jsonl"
+}

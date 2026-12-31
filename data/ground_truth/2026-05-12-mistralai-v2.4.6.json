@@ -68,7 +68,7 @@
       "evidence": "mistralai/mistralai/client/__init__.py:37"
     }
   ],
-  "notes": "[MAL-2026-3608] Gói thật bị chiếm: trộm credential rồi tự lây | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); chưa có người đọc lại",
+  "notes": "[MAL-2026-3608] Gói thật bị chiếm: trộm credential rồi tự lây | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); nhóm đã duyệt phần IOC",
   "unknowns": [
     "Trộm credential và tự lây (theo OSV) nằm trong transformers.pyz tải về, không có trong gói nên loại hành vi là downloader_dropper"
   ]

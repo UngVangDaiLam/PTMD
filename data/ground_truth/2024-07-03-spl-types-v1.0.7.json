@@ -64,7 +64,7 @@
       "evidence": "spl_types/__init__.py:171"
     }
   ],
-  "notes": "[MAL-2024-12349] Infostealer nhắm người dùng tiền số | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); chưa có người đọc lại",
+  "notes": "[MAL-2024-12349] Infostealer nhắm người dùng tiền số | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); nhóm đã duyệt phần IOC",
   "unknowns": [
     "Hành vi trộm ví theo OSV nằm trong mã trên rentry.co, không có trong gói nên loại hành vi là downloader_dropper",
     "api.dexscreener.com là API hợp lệ, không tính IOC"

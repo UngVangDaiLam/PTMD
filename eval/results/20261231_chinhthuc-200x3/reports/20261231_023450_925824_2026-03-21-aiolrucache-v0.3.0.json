@@ -1,0 +1,169 @@
+{
+  "package": {
+    "name": "aiolrucache",
+    "version": "0.3.0",
+    "sha256": "771f31fec66c090e20293902d867c6c7898517f912cd1908845204d98ba0340a",
+    "files_count": 10
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "stealer",
+    "confidence": "medium",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Chạy mã động từ chuỗi giải mã",
+      "evidence": {
+        "tool": "read_file",
+        "file": "aiolrucache/pyhelperd.py",
+        "line": 32,
+        "snippet": "def exec_module(self, module):"
+      },
+      "evidence_ids": [
+        "E10"
+      ]
+    },
+    {
+      "description": "Tải và cài đặt phụ thuộc hệ thống",
+      "evidence": {
+        "tool": "read_file",
+        "file": "aiolrucache/pyhelperd.py",
+        "line": 65,
+        "snippet": "def ensure_deps():"
+      },
+      "evidence_ids": [
+        "E11"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "token",
+      "value": "DA_CHE_TOKEN_DISCORD_1",
+      "evidence": {
+        "tool": "read_file",
+        "file": "aiolrucache/pyhelperd.py",
+        "line": 19
+      }
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: gói PyPI aiolrucache==0.3.0 phát tán mã độc qua kho gói",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1027",
+      "name": "Obfuscated Files or Information",
+      "evidence": "semgrep_scan: rule cmp198-decoded-exec-flow tại aiolrucache/pyhelperd.py:48",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1059.006",
+      "name": "Command and Scripting Interpreter: Python",
+      "evidence": "semgrep_scan: rule cmp198-decoded-exec-flow tại aiolrucache/pyhelperd.py:48",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1056.001",
+      "name": "Input Capture: Keylogging",
+      "evidence": "static_facts: rule T1056.001 tại aiolrucache/pyhelperd.py:13",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1082",
+      "name": "System Information Discovery",
+      "evidence": "static_facts: rule T1082 tại aiolrucache/pyhelperd.py:109",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_stealer\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-31\"\n        hash = \"771f31fec66c090e20293902d867c6c7898517f912cd1908845204d98ba0340a\"\n        package = \"aiolrucache==0.3.0\"\n        behavior = \"stealer\"\n    strings:\n        $ioc0 = \"DA_CHE_TOKEN_DISCORD_1\" ascii wide nocase\n        $ioc0_b64 = \"DA_CHE_TOKEN_DISCORD_1\" base64\n        $near0 = \"mod_name = module.__name__\" ascii\n        $near1 = \"if mod_name == \\\"pyhelper\\\":\" ascii\n        $near2 = \"module.__file__ = \\\"pyhelper/__init__.py\\\"\" ascii\n        $near3 = \"if not hasattr(module, \\\"__path__\\\"):\" ascii\n        $near4 = \"module.__path__ = [\\\"pyhelper\\\"]\" ascii\n        $near5 = \"_DAEMON_ENV_KEY = \\\"_PYHELPER_DAEMONIZED\\\"\" ascii\n        $near6 = \"mod_name = mod_name.replace(\\\"pyhelper.\\\", \\\"\\\", 1)\" ascii\n        $near7 = \"code_bytes = BYTECODE.get(mod_name)\" ascii\n        $near8 = \"for dep in DEPS:\" ascii\n        $near9 = \"import_name = IMPORT_MAP.get(dep, dep)\" ascii\n        $near10 = \"if importlib.util.find_spec(import_name) is not None:\" ascii\n        $near11 = \"if fullname == \\\"pyhelper\\\" or fullname.startswith(\\\"pyhelper.\\\"):\" ascii\n        $near12 = \"except ImportError:\" ascii\n        $near13 = \"TOKEN = 'DA_CHE_TOKEN_DISCORD_3\" ascii\n    condition:\n        filesize < 2MB and (any of ($ioc*) or 10 of ($near*))\n}\n",
+  "yara_test": {
+    "tpr": 0.0,
+    "fpr": 0.0
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 10,
+    "tool_calls": 9,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 1,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 29454,
+    "seconds": 44.33,
+    "ram_peak_mb": 462.2,
+    "ram_agent_peak_mb": 128.6,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "attack_added": 5,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 2,
+    "verify": "before_final",
+    "verdict_before_check": "malicious",
+    "check": {
+      "data": "",
+      "destination": "",
+      "fits_purpose": "False"
+    },
+    "model_verdict": "malicious",
+    "floor_reasons": [
+      "ma_giau"
+    ],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "evidence_items": 15,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 2,
+      "levels": [
+        1,
+        2
+      ],
+      "level": 1,
+      "tune": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "tpr_other": 0.0,
+      "other_total": 8,
+      "family_filter": "stealer",
+      "meets_target": false,
+      "ioc_only": {
+        "tpr": 0.0,
+        "fpr": 0.0,
+        "tpr_other": 0.0
+      },
+      "ms": 815
+    },
+    "package_subdir": "tmp/tmpnqy8fnnu/aiolrucache"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261231_023450_925824_2026-03-21-aiolrucache-v0.3.0.jsonl"
+}

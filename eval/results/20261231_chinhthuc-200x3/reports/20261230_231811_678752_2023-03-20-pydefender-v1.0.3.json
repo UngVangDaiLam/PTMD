@@ -1,0 +1,137 @@
+{
+  "package": {
+    "name": "pydefender",
+    "version": "1.0.3",
+    "sha256": "9a5bf89b6aeaf54b100631f6f7643533b3b972de7c7cd72a78246fd8027f914a",
+    "files_count": 14
+  },
+  "verdict": {
+    "label": "malicious",
+    "confidence": "high"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "stealer",
+    "confidence": "medium",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Mã sử dụng exec/eval để thực thi chuỗi mã đã được giải mã, có thể tải và chạy mã độc hại.",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "pydefender/__main__.py",
+        "line": 3,
+        "snippet": "_____=eval(\"\\x65\\x76\\141\\x6c\");_______=_____(\"\\x63\\157\\155\\160\\151\\154\\x65\");______,____=_____(_______(\"\\137\\x5f\\151\\x6d\\160\\x6f\\162\\x74\\x5f\\x5f\\x28\\4…"
+      },
+      "evidence_ids": [
+        "E1",
+        "E2"
+      ]
+    }
+  ],
+  "iocs": [],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "read_metadata: gói PyPI pydefender==1.0.3 phát tán mã độc qua kho gói",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1027",
+      "name": "Obfuscated Files or Information",
+      "evidence": "guarddog_scan: rule threat-runtime-obfuscation-chr tại pydefender/__main__.py:3",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1059.006",
+      "name": "Command and Scripting Interpreter: Python",
+      "evidence": "guarddog_scan: rule threat-runtime-obfuscation-chr tại pydefender/__main__.py:3",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1555.003",
+      "name": "Credentials from Password Stores: Credentials from Web Browsers",
+      "evidence": "static_facts: rule T1555.003 tại setup.py:26",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "rule CMP198_PyPI_stealer\n{\n    meta:\n        description = \"Sinh tu dong tu bao cao agent CMP198 (IOC va ma co bang chung)\"\n        author = \"agent\"\n        date = \"2026-12-30\"\n        hash = \"9a5bf89b6aeaf54b100631f6f7643533b3b972de7c7cd72a78246fd8027f914a\"\n        package = \"pydefender==1.0.3\"\n        behavior = \"stealer\"\n    strings:\n        $code0 = \"_____=eval(\\\"\\\\x65\\\\x76\\\\141\\\\x6c\\\");_______=_____(\\\"\\\\x63\\\\157\\\\155\\\\160\\\\1\" ascii\n        $near0 = \"_____=eval(\\\"\\\\x65\\\\x76\\\\141\\\\x6c\\\");_______=_____(\\\"\\\\x63\\\\157\\\\155\\\\160\\\\1\" ascii\n        $near1 = \"__________=__________.decode()\" ascii\n        $near2 = \"_________=\\\"\\\"\" ascii\n        $near3 = \"if not ___________[False]==\\\"\\\\40\\\":\" ascii\n        $near4 = \"___________=\\\"\\\\40\\\"+___________\" ascii\n        $near5 = \"for _ in range(_____(\\\"\\\\154\\\\145\\\\x6e\\\\x28\\\\137\\\\x5f\\\\x5f\\\\x5f\\\\137\\\\137\\\\x\" ascii\n        $near6 = \"_________+=_____(\\\"\\\\143\\\\150\\\\x72\\\\50\\\\x6f\\\\162\\\\144\\\\50\\\\x5f\\\\x5f\\\\x5f\\\\137\" ascii\n    condition:\n        filesize < 2MB and (any of ($code*) or 5 of ($near*))\n}\n",
+  "yara_test": {
+    "tpr": 0.0,
+    "fpr": 0.0
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 3,
+    "tool_calls": 5,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 0,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 9056,
+    "seconds": 17.28,
+    "ram_peak_mb": 412.8,
+    "ram_agent_peak_mb": 85.3,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "attack_added": 4,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 0,
+    "final_revisions": 0,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "early_decision": "triage high + rule GuardDog threat-runtime-obfuscation-chr",
+    "verify_targets": 3,
+    "verify": "scanner",
+    "check": {
+      "data": "exec/eval động, mã được giải mã và thực thi",
+      "destination": "",
+      "fits_purpose": "False"
+    },
+    "model_verdict": "malicious",
+    "floor_reasons": [
+      "rule_manh"
+    ],
+    "post_tools": [
+      "fuzzy_similarity"
+    ],
+    "evidence_items": 11,
+    "yara_post": {
+      "status": "ok",
+      "tuned_on": "tune",
+      "tries": 2,
+      "levels": [
+        1,
+        2
+      ],
+      "level": 1,
+      "tune": {
+        "tpr": 0.0,
+        "fpr": 0.0
+      },
+      "tpr": 0.0,
+      "fpr": 0.0,
+      "tpr_other": 0.0,
+      "other_total": 8,
+      "family_filter": "stealer",
+      "meets_target": false,
+      "ms": 497
+    },
+    "package_subdir": "2023-03-20-pydefender-v1.0.3/pydefender-1.0.3"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261230_231811_678752_2023-03-20-pydefender-v1.0.3.jsonl"
+}

@@ -1,0 +1,140 @@
+{
+  "package": {
+    "name": "pyngrok",
+    "version": "9.1.5",
+    "sha256": "4919f15bb73630a7d5637c0c50ca0d2a7900912d2116cf7cd5a446a1e42a4a87",
+    "files_count": 29
+  },
+  "verdict": {
+    "label": "suspicious",
+    "confidence": "medium"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "downloader_dropper",
+    "confidence": "medium",
+    "sources": []
+  },
+  "behaviors": [
+    {
+      "description": "Tải xuống và thực thi file từ mạng",
+      "evidence": {
+        "tool": "semgrep_scan",
+        "file": "pyngrok/installer.py",
+        "line": 388,
+        "snippet": "f.write(buffer)"
+      },
+      "evidence_ids": [
+        "E33"
+      ]
+    },
+    {
+      "description": "Gửi yêu cầu ra ngoài",
+      "evidence": {
+        "tool": "guarddog_scan",
+        "file": "pyngrok/ngrok.py",
+        "line": 673,
+        "snippet": "response_data = response.read().decode(\"utf-8\")"
+      },
+      "evidence_ids": [
+        "E28",
+        "E30",
+        "E31"
+      ]
+    }
+  ],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "https://bin.ngrok.com/c/bNyj1mQVY4c/",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "pyngrok/installer.py",
+        "line": 25
+      },
+      "added_by": "agent"
+    },
+    {
+      "type": "domain",
+      "value": "bin.ngrok.com",
+      "evidence": {
+        "tool": "read_metadata",
+        "file": "pyngrok/installer.py",
+        "line": 25
+      },
+      "added_by": "agent"
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1105",
+      "name": "Ingress Tool Transfer",
+      "evidence": "semgrep_scan: rule cmp198-download-exec tại pyngrok/installer.py:388",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1059.006",
+      "name": "Command and Scripting Interpreter: Python",
+      "evidence": "semgrep_scan: rule cmp198-download-exec tại pyngrok/installer.py:388",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1041",
+      "name": "Exfiltration Over C2 Channel",
+      "evidence": "static_facts: rule T1041 tại pyngrok/installer.py:281",
+      "added_by": "agent"
+    },
+    {
+      "id": "T1082",
+      "name": "System Information Discovery",
+      "evidence": "static_facts: rule T1082 tại pyngrok/installer.py:77",
+      "added_by": "agent"
+    }
+  ],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [],
+  "stats": {
+    "steps": 12,
+    "tool_calls": 8,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 2,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 50484,
+    "seconds": 56.76,
+    "ram_peak_mb": 471.9,
+    "ram_agent_peak_mb": 128.2,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "attack_added": 4,
+    "read_file_capped": 2,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 1,
+    "final_revisions": 1,
+    "early_stop": false,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "model_verdict": "suspicious",
+    "floor_reasons": [],
+    "evidence_items": 54,
+    "package_subdir": "pyngrok-9.1.5"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261231_031553_370783_pyngrok-9.1.5.jsonl"
+}

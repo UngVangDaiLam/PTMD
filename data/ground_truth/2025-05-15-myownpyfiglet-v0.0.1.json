@@ -92,6 +92,6 @@
       "evidence": "pyfiglets/__init__.py:373"
     }
   ],
-  "notes": "[MAL-2025-5119] Giả mạo pyfiglet, import là tải và chạy chuỗi script | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); chưa có người đọc lại",
+  "notes": "[MAL-2025-5119] Giả mạo pyfiglet, import là tải và chạy chuỗi script | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); nhóm đã duyệt phần IOC",
   "unknowns": []
 }

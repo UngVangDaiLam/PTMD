@@ -1,0 +1,76 @@
+{
+  "package": {
+    "name": "ptyprocess",
+    "version": "0.7.0",
+    "sha256": "5c5d0a3b48ceee0b48485e0c26037c0acd7d29765ca3fbb5cb3831d347423220",
+    "files_count": 24
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "low"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [
+    "mô hình nghi ngờ nhưng không tool nào tìm thấy hành vi độc, mã giấu hay địa chỉ lạ; code hạ xuống benign/low",
+    "điều mô hình nghi: 执行外部命令，可能存在安全风险。",
+    "điều mô hình nghi: 获取环境变量信息，可能用于泄露敏感数据。"
+  ],
+  "stats": {
+    "steps": 8,
+    "tool_calls": 7,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 1,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 22108,
+    "seconds": 35.9,
+    "ram_peak_mb": 468.4,
+    "ram_agent_peak_mb": 129.6,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 0,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "check": {
+      "data": "",
+      "destination": "",
+      "fits_purpose": "False"
+    },
+    "model_verdict": "suspicious",
+    "floor_reasons": [],
+    "verdict_cleared": true,
+    "evidence_items": 14,
+    "package_subdir": "ptyprocess-0.7.0"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261231_014540_564902_ptyprocess-0.7.0.jsonl"
+}

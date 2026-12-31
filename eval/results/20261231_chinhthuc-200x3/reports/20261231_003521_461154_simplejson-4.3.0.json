@@ -1,0 +1,76 @@
+{
+  "package": {
+    "name": "simplejson",
+    "version": "4.3.0",
+    "sha256": "ffe34ab51a0d37e6d1c661a5672df00d2d5e18804e38eac07abffb83fa5ec3d7",
+    "files_count": 63
+  },
+  "verdict": {
+    "label": "benign",
+    "confidence": "low"
+  },
+  "family": {
+    "name": "",
+    "behavior_type": "",
+    "confidence": "",
+    "sources": []
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [],
+  "yara_rule": "",
+  "yara_test": {
+    "tpr": null,
+    "fpr": null
+  },
+  "unknowns": [
+    "mô hình nghi ngờ nhưng không tool nào tìm thấy hành vi độc, mã giấu hay địa chỉ lạ; code hạ xuống benign/low",
+    "điều mô hình nghi: Lời gọi subprocess.call tại setup.py có thể được sử dụng để chạy lệnh hệ thống.",
+    "điều mô hình nghi: Đoạn mã tại simplejson/tests/test_decode.py và test_unicode.py thực thi code động, nhưng chưa đủ bằng chứng về hành vi độc hại."
+  ],
+  "stats": {
+    "steps": 10,
+    "tool_calls": 7,
+    "tool_errors": 0,
+    "format_errors": 0,
+    "final_retries": 0,
+    "unavailable_calls": 0,
+    "context_trims": 1,
+    "tools_unavailable": [],
+    "verdict_missing": false,
+    "unsupported_claims": 0,
+    "tokens": 30339,
+    "seconds": 41.35,
+    "ram_peak_mb": 464.3,
+    "ram_agent_peak_mb": 124.7,
+    "ram_source": "psutil",
+    "llm_ram_mb": 0.0,
+    "llm_vram_mb": 4541.3,
+    "read_file_capped": 0,
+    "yara_capped": 0,
+    "scan_nudges": 0,
+    "duplicate_calls": 2,
+    "final_revisions": 1,
+    "early_stop": true,
+    "forced_final": false,
+    "llm_errors": 0,
+    "degenerate_replies": 0,
+    "triage_level": "high",
+    "triage_escalations": 0,
+    "triage_blocked": 0,
+    "verify_targets": 3,
+    "verify": "before_final",
+    "verdict_before_check": "suspicious",
+    "check": {
+      "data": "",
+      "destination": "",
+      "fits_purpose": "True"
+    },
+    "model_verdict": "suspicious",
+    "floor_reasons": [],
+    "verdict_cleared": true,
+    "evidence_items": 22,
+    "package_subdir": "simplejson-4.3.0"
+  },
+  "log_file": "/home/kali/kq-chinhthuc/20261230_231702_200x3/logs/20261231_003521_461154_simplejson-4.3.0.jsonl"
+}

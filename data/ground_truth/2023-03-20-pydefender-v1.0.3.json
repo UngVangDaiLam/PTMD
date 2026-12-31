@@ -69,7 +69,7 @@
       "evidence": "pydefender/__main__.py:3"
     }
   ],
-  "notes": "[MAL-2025-191833] setup.py ghi đè install, tải và chạy script batch làm rối | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); chưa có người đọc lại",
+  "notes": "[MAL-2025-191833] setup.py ghi đè install, tải và chạy script batch làm rối | Claude soạn, rồi soát lại ngày 31/12/2026 bằng đặc trưng trích từ mã thật trong VM (tên hàm, số dòng, chuỗi đã giải mã); nhóm đã duyệt phần IOC",
   "unknowns": [
     "Chỉ chạy khi gõ python -m pydefender; setup.py bản này không ghi đè install và không thấy script batch như OSV ghi"
   ]

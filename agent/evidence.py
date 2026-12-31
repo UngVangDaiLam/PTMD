@@ -16,12 +16,13 @@ from __future__ import annotations
 
 import json
 import re
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from urllib.parse import urlparse
 
 from agent.triage import STRONG_GUARDDOG, _osv_malicious
 from agent.verify import as_bool
 from tools.common import SHARED_HOSTS, is_payload_url
+from tools.static_facts import live_code
 
 MAX_TEXT = 150                  # độ dài đoạn mã / mô tả trong một dòng bằng chứng
 MAX_PER_TOOL = 10
@@ -120,6 +121,7 @@ class Ledger:
         self.items: list[dict] = []
         self._seen: dict[tuple, dict] = {}
         self._lines: dict[str, list[str]] = {}
+        self._live: dict[str, str] = {}
 
     # ----- ghi bằng chứng -----
 
@@ -151,6 +153,15 @@ class Ledger:
                 pass
         ls = self._lines[file]
         return ls[line - 1].strip() if line <= len(ls) else ""
+
+    def only_in_docs(self, file: str, value: str) -> bool:
+        """Địa chỉ chỉ nằm trong comment, docstring hoặc link trang chủ của file: tài liệu của gói, không phải IOC."""
+        raw = "\n".join(self.source_lines(file))
+        if not value or value not in raw:       # không đọc được file, hoặc giá trị lấy từ lớp mã đã giải: không kết luận
+            return False
+        if file not in self._live:
+            self._live[file] = live_code(raw, PurePosixPath(file).suffix.lower())
+        return value not in self._live[file]
 
     def _add(self, tool: str, kind: str, label: str, file: object = "", line: object = 0, text: object = "",
              strong: bool = False, **extra: object) -> dict:
@@ -353,6 +364,8 @@ class Ledger:
 
         def add(i: dict, by_agent: bool = False) -> None:
             if i["value"] in used or len(used) >= MAX_REPORT_IOCS or _TEMPLATE_RE.search(str(i["value"])) or is_public_service(i["ioc_type"], i["value"]):
+                return
+            if i["ioc_type"] in ("url", "domain", "ip") and self.only_in_docs(i["file"], str(i["value"])):
                 return
             used.add(i["value"])
             row = {"type": i["ioc_type"], "value": i["value"],

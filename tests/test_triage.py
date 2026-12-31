@@ -185,14 +185,14 @@ def test_build_rule_from_report(tmp_path):
                                      "snippet": "s = base64.b64decode('cHJpbnQoMSk=')"}}]}
     tri = triage(metadata.run({"path": str(root)}), root)
     g = collect(r, root, tri)
-    assert g["ioc"] == ["198.51.100.7"] and g["code"] and {"exec(", "requests.post("} <= set(g["api"])
+    assert g["ioc"] == ["198.51.100.7"] and "api" not in g
     rule = build_rule(r, root, tri, level=1)
-    assert rule.startswith("rule CMP198_PyPI_w4sp") and "filesize < 2MB" in rule and "$api" in rule
+    assert rule.startswith("rule CMP198_PyPI_w4sp") and "filesize < 2MB" in rule and "any of ($ioc*)" in rule
     assert 'package = "x==1"' in rule
     assert build_rule({"iocs": [], "behaviors": []}) == ""
 
 
-def test_post_yara_tightens_on_false_positive():
+def test_post_yara_tightens_on_false_positive(tmp_path):
     from agent.yara_post import run_post_yara
 
     class Reg:
@@ -202,16 +202,18 @@ def test_post_yara_tightens_on_false_positive():
         def call(self, name, inp):
             from tools.registry import ToolResult
             self.rules.append(inp["rule"])
-            strict = "and 2 of ($api*)" in inp["rule"]
+            strict = "$near" not in inp["rule"]
             out = {"tpr": 1.0, "fpr": 0.0, "meets_target": True} if strict else {"tpr": 1.0, "fpr": 0.1}
             return ToolResult(True, out, 1)
 
     r = {"iocs": [{"value": "http://198.51.100.7/c"}],
-         "behaviors": [{"evidence": {"snippet": "exec(base64.b64decode(payload))"}}]}
+         "behaviors": [{"evidence": {"file": "a.py", "line": 3}}]}
+    (tmp_path / "a.py").write_text("dich = 'http://198.51.100.7/c'\ndu_lieu = thu_thap(may)\ngui_di(dich, du_lieu)\n"
+                                   "xoa_dau_vet(du_lieu)\nngu_dong(thoi_gian)\n", encoding="utf-8")
     reg = Reg()
-    st = run_post_yara(reg, r)
+    st = run_post_yara(reg, r, tmp_path)
     assert st["status"] == "ok" and st["levels"] == [1, 0] and st["fpr"] == 0.0
-    assert "and 2 of ($api*)" in r["yara_rule"]
+    assert "$near" not in r["yara_rule"]
 
 
 def test_post_yara_runs_after_malicious_report(tmp_path, cfg):

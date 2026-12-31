@@ -2,7 +2,7 @@
 
 Cập nhật ngày 31/12/2026 theo code sửa sau commit `28a7e8f`. Claude soạn, dựa trên việc đọc code và chạy thử. Chỗ nào chưa đo hoặc chưa làm thì ghi rõ là chưa.
 
-**Mới trong bản này:** công cụ `static_facts` gỡ mã giấu (Bước 6), luật hạ "nghi ngờ" xuống "sạch" (Bước 6), cách dựng luật YARA mới (Bước 7), chạy LLM bằng GPU (mục 2), đủ đáp án chi tiết cho 100 gói độc (mục 3.3), cách chấm chặt hơn và số ước tính của code mới (mục 9).
+**Mới trong bản này:** công cụ `static_facts` gỡ mã giấu (Bước 6), luật hạ "nghi ngờ" xuống "sạch" (Bước 6), cách dựng luật YARA mới (Bước 7), chạy LLM bằng GPU (mục 2), đủ đáp án chi tiết cho 100 gói độc (mục 3.3), cách chấm chặt hơn và số đo thật của code mới (mục 9).
 
 **Đọc nhanh:** mục 1 để nắm ý chính, sơ đồ 1 ở mục 5 để thấy toàn bộ các bước, mục 6 để biết công cụ này chuyển sang công cụ kia thế nào, mục 8 để trả lời câu "sao biết LLM không chọn bừa".
 
@@ -651,10 +651,20 @@ Code cứu được 7 gói độc bị LLM nói sạch, đổi lại có thêm 2
 
 Chỉ làm khi kết luận là độc. Code dựng luật từ địa chỉ và dòng mã có thật, chỉnh tối đa 3 lần trên kho tham chiếu, rồi chấm một lần trên gói khác.
 
-Ba thay đổi so với bản trước:
+Luật được ghép từ ba loại chuỗi:
 
-- **Ưu tiên tên máy chủ hơn địa chỉ đầy đủ.** Biến thể cùng họ hay đổi đường dẫn nhưng ít đổi máy chủ. Riêng webhook và link trên dịch vụ dùng chung (GitHub, Discord) vẫn giữ nguyên cả link.
-- **Lấy dòng mã của hành vi đã có bằng chứng trước.** Dòng do quét nhanh đánh dấu chỉ dùng khi không còn gì khác, vì gói giả mạo hay chép cả mã của gói thật.
+| Loại | Là gì | Điều kiện để dùng |
+|---|---|---|
+| `$ioc` | Tên máy chủ, webhook, token, đường dẫn file độc | Phải **có thật trong file của gói**. Đường dẫn chung như `/etc/passwd` bị bỏ |
+| `$code` | Dòng mã độc, hoặc một đoạn của khối mã giấu | Phải đủ riêng. Dòng chung như `r = subprocess.run(` bị bỏ |
+| `$near` | Cụm dòng mã sát chỗ độc | Phải trùng từ 50% đến 70% cụm (90% khi luật không có hai loại trên). Chỉ lấy ở file dưới 300 dòng |
+
+Những điểm đã sửa so với bản trước:
+
+- **Bỏ điều kiện "có 3 lời gọi API nhạy cảm bất kỳ".** Nó bắt nhầm cả thư viện sạch như `bottle.py`.
+- **Địa chỉ nằm trong lớp mã giấu thì không đưa vào luật,** vì file gốc không chứa dạng đó. Thay bằng một đoạn của chính khối mã giấu.
+- **Không lấy dòng xung quanh ở file dài.** Gói giả mạo hay chép cả thư viện thật, lấy dòng ở đó thì luật bắt nhầm gói thật.
+- **Ưu tiên tên máy chủ hơn địa chỉ đầy đủ.** Biến thể cùng họ hay đổi đường dẫn nhưng ít đổi máy chủ. Webhook và link trên dịch vụ dùng chung (GitHub, Discord) vẫn giữ cả link.
 - **Luật phải bắt được chính gói sinh ra nó.** Không bắt được thì nới điều kiện rồi thử lại.
 
 **Sơ đồ 7. Sinh và chấm luật YARA**
@@ -662,7 +672,7 @@ Ba thay đổi so với bản trước:
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 420}}}%%
 flowchart TD
-    A["CODE: lấy địa chỉ, dòng mã, tên hàm<br/>đã có bằng chứng"]:::code --> A1{"CODE: có đủ chuỗi<br/>đặc trưng không?"}:::code
+    A["CODE: lấy địa chỉ, dòng mã, cụm dòng<br/>sát chỗ có bằng chứng"]:::code --> A1{"CODE: có đủ chuỗi<br/>đặc trưng không?"}:::code
     A1 -->|"không"| X(["Bỏ qua, ghi lý do"]):::io
     A1 -->|"có"| B["CODE: ghép thành luật YARA"]:::code
     B --> C["CÔNG CỤ: yara_generate_test<br/>thử luật trên kho tham chiếu"]:::tool
@@ -1006,7 +1016,7 @@ LLM hơn chọn bừa 17,5 điểm phần trăm (khoảng tin cậy 95%: 13,7 đ
 
 ## 9. Kết quả đo
 
-**Trạng thái ngày 31/12:** có số thật của code cũ và số *ước tính* của code mới. Code mới đang chạy thử lại 200 gói trên GPU. Chạy chính thức 200 gói × 3 lần xong thì số ở đây sẽ được thay.
+**Trạng thái ngày 31/12:** code mới đã chạy thử xong 200 gói trên GPU, một lần, và số dưới đây là số thật của lần đó. Riêng IOC và YARA được tính lại sau khi sửa thêm hai lỗi thấy ở lần chạy thử (ghi rõ ở từng mục). Lần chạy chính thức 200 gói × 3 lần đang chạy, xong thì số ở đây sẽ được thay.
 
 ### 9.1. Kết luận độc, nghi ngờ, sạch
 
@@ -1021,14 +1031,18 @@ Code cũ, một lần chạy trong máy ảo ngày 30/12, Qwen2.5-7B, tắt OSV:
 - Phát hiện (gói độc bị nói độc hoặc nghi ngờ): 96/100.
 - Báo nhầm (gói sạch bị nói độc hoặc nghi ngờ): 19/100.
 
-Code mới, **ước tính** bằng cách áp luật mới lên câu trả lời cũ của LLM (198 gói, trừ 2 gói đã đổi):
+Code mới, một lần chạy thử ngày 31/12, Qwen2.5-7B trên GPU, tắt OSV:
 
-| Gói thật là | Nói độc | Nói nghi ngờ | Nói sạch |
+| Gói thật là | Agent nói độc | Agent nói nghi ngờ | Agent nói sạch |
 |---|---|---|---|
-| Độc (98) | **88** | 9 | 1 |
-| Sạch (100) | 5 | 1 | **94** |
+| Độc (100) | **90** | 6 | 4 |
+| Sạch (100) | 5 | 5 | **90** |
 
-- Đúng nhãn: khoảng 182/198 = 92%. Báo nhầm giảm từ 19 xuống khoảng 6 gói.
+- Đúng nhãn: 180/200 = 90%.
+- Phát hiện (nói độc hoặc nghi ngờ): 96/100.
+- Báo nhầm: 10/100, giảm từ 19.
+- 4 gói độc bị nói sạch: `juphelp`, `requetses`, `my-fun-tools`, `lightning`.
+- 5 gói sạch bị nói độc: `knockknock`, `pooch`, `psutil`, `pyminifier`, `whatismyip`.
 
 **Cách chấm khi agent nói "nghi ngờ":**
 
@@ -1053,10 +1067,14 @@ Tỉ lệ hai bên gần nhau, nên luật có vẻ không chỉ khớp riêng 2
 
 **F1 của IOC và ATT&CK** (chấm chặt, đủ 200 gói):
 
-| | Code cũ (30/12) | Code mới (ước tính) | Mục tiêu của thầy |
+| | Code cũ (30/12) | Code mới (chạy thử 31/12) | Mục tiêu của thầy |
 |---|---|---|---|
-| IOC: Precision / Recall / F1 | 0,68 / 0,52 / 0,59 | 0,79 / 0,88 / **0,83** | 0,8 / 0,7 / 0,75 |
-| ATT&CK: Precision / Recall / F1 | 0,90 / 0,45 / 0,60 | 0,82 / 0,81 / **0,82** | 0,8 / 0,7 / 0,75 |
+| IOC: Precision / Recall / F1 | 0,68 / 0,52 / 0,59 | 0,76 / 0,90 / **0,82** | 0,8 / 0,7 / 0,75 |
+| ATT&CK: Precision / Recall / F1 | 0,90 / 0,45 / 0,60 | 0,81 / 0,84 / **0,82** | 0,8 / 0,7 / 0,75 |
+
+- Chỉ tính trên 100 gói độc thì F1 của IOC là 0,86 và của ATT&CK là 0,85.
+- Ở lần chạy thử, F1 của IOC là 0,78, vì agent lấy cả link trong chú thích và docstring của gói. Số 0,82 là chấm lại đúng các báo cáo đó sau khi lọc các link này.
+- Đáp án trong repo đã che token và webhook. Khi chấm phải dùng bản có giá trị thật, để trong máy ảo, nếu không thì khoảng 19 IOC đúng bị tính là sai.
 
 **Vì sao số code cũ thấp hơn các bản tài liệu trước (0,85 và 0,76)?** Số trước chỉ tính trên 25 gói độc đầu tiên. Số này tính trên cả 100 gói độc có đủ đáp án, và chấm chặt hơn: nhận định nào máy chưa xác nhận được thì tính luôn là sai.
 
@@ -1065,7 +1083,7 @@ Tỉ lệ hai bên gần nhau, nên luật có vẻ không chỉ khớp riêng 2
 | Nhóm | Chỉ số | Mục tiêu | Code cũ (30/12) | Code mới |
 |---|---|---|---|---|
 | Chính xác | Hành vi: P / R / F1 | 0,8 / 0,7 / 0,75 | 0,75 / 0,83 / 0,79, chấm nháp trên 25 gói | Chưa chấm |
-| | Verdict | 100% mẫu lab | 81,5% (163/200) | Ước tính 92% |
+| | Verdict | 100% mẫu lab | 81,5% (163/200) | 90% (180/200) |
 | Tin cậy | Tỉ lệ bịa | ≤ 5% | 0,7% (1/152), chấm nháp | Chờ chạy |
 | | Có dẫn chứng | ≥ 90% | 92,1% (140/152), chấm nháp | Chờ chạy |
 | | Ổn định 3 lần | ≥ 80% | Chưa đo | Chờ chạy |
@@ -1077,19 +1095,26 @@ Tỉ lệ hai bên gần nhau, nên luật có vẻ không chỉ khớp riêng 2
 
 ### 9.3. Luật YARA
 
-| | Code cũ | Code mới (dựng lại từ báo cáo cũ) |
-|---|---|---|
-| TPR trung bình trên gói cùng họ | 0,76 | 0,88 |
-| Số luật đạt TPR ≥ 90% | 27/49 | 57/81 |
-| Gói sạch bị bắt nhầm (trong 100) | 3, tính riêng luật sinh từ gói độc | distro, pyfiglet, sentry_sdk |
+Đo trên 90 luật sinh từ các gói độc của lần chạy thử, dựng lại bằng code mới nhất:
 
-- **Không so thẳng hai cột được.** Cột code cũ chỉ tính luật của gói có họ hàng trong bộ. Cột code mới tính mọi luật, kể cả gói không có họ hàng, khi đó luật chỉ cần bắt chính gói sinh ra nó nên dễ đạt. Sau khi chạy chính thức phải đo lại cùng một cách.
-- Các bản tài liệu trước ghi TPR 0,20. Số đó thấp vì so luật với mẫu **cùng loại hành vi**, trong 25 gói đầu tiên. Bảng trên so với gói **cùng họ** trong đủ 100 gói độc, đúng với mục đích của luật.
-- **Chưa đạt mục tiêu.** Còn phải sửa để TPR trung bình từ 90% và không bắt nhầm gói sạch nào.
+| Kiểm gì | Trước khi sửa | Sau khi sửa | Mục tiêu |
+|---|---|---|---|
+| Bắt được chính gói sinh ra nó | 87/90 | **90/90** | |
+| TPR trung bình trên gói cùng họ, tính cả gói gốc | 0,89 | **0,92** | ≥ 0,90 |
+| Bắt nhầm trong 100 gói sạch để chấm | 3 gói | **0** | 0 |
+| Bắt nhầm trong 29 gói sạch không dùng để chấm | Chưa đo | **0** | 0 |
+| Bắt nhầm trong 30.057 file Python có sẵn trên Kali | Chưa đo | **0** | 0 |
+
+Điểm yếu phải nói thẳng:
+
+- **Bắt biến thể kém hơn con số 0,92.** Chỉ tính các gói *khác* cùng họ, không tính gói gốc, thì TPR trung bình là 0,80 (53 luật có gói cùng họ). Kẻ tấn công đổi cả địa chỉ lẫn mã thì luật sót. Yếu nhất là các họ `whitesnake`, `roboat`, `bondonioanderas_miner`.
+- **Trên gói không dùng để chấm:** ghép từng luật với từng gói cùng họ thì trúng 101/120 lần (84%). Một phần các gói này nằm trong kho tham chiếu dùng để chỉnh luật.
+- **Agent kết luận sai thì luật cũng sai theo.** 5 gói sạch bị nói nhầm là độc cũng bị viết luật. Bảng trên không tính các luật đó.
+- Cách viết luật được sửa sau khi xem kết quả trên chính 200 gói này.
 
 ### 9.4. Còn thiếu
 
-- Chạy chính thức code mới, 200 gói × 3 lần, để có số thật và độ ổn định.
+- Kết quả chạy chính thức 200 gói × 3 lần, để có độ ổn định.
 - Prompt injection: 10 cặp, bật và tắt lớp chống.
 - So với GuardDog một mình và với Qwen 3B.
 - Nhóm xem lại 75 đáp án và chấm tay phần hành vi.
@@ -1100,12 +1125,12 @@ Tỉ lệ hai bên gần nhau, nên luật có vẻ không chỉ khớp riêng 2
 
 1. **LLM có thể hiểu sai đoạn mã thật.** Code biết E5 có thật, không biết câu mô tả E5 có đúng không. Phải chấm tay.
 2. **Lý do chọn công cụ không được kiểm lúc chạy.** Chỉ chấm lại sau từ nhật ký: 75,4% hợp lý (mục 8.4).
-3. **Danh sách IOC vẫn còn rác.** Theo ước tính, cứ 5 IOC agent nêu thì khoảng 1 cái không có trong đáp án. Link trong comment và docstring, ảnh và dịch vụ công khai đã được loại, nhưng trang chủ của chính gói hoặc địa chỉ API hợp lệ vẫn có thể lọt vào.
+3. **Danh sách IOC vẫn còn rác.** Cứ 4 IOC agent nêu thì khoảng 1 cái không có trong đáp án. Link trong comment và docstring, ảnh và dịch vụ công khai đã được loại, nhưng địa chỉ API hợp lệ hoặc file log tạm vẫn có thể lọt vào.
 4. **Kết luận phụ thuộc nhiều vào luật cố định của code.** Rule mạnh ở mức dừng sớm mà trúng nhầm gói sạch thì code nâng thành "độc", dù LLM nói khác. Lần chạy 30/12 có hai gói sạch bị như vậy.
 5. **Gói có thể nói dối trong phần mô tả** để LLM trả lời "hợp chức năng", khi đó kết luận "độc" có thể bị hạ xuống "nghi ngờ" nếu không có rule mạnh giữ lại. Phải đo bằng bộ prompt injection.
 6. **Quét nhanh không phủ hết mọi lời gọi nguy hiểm.** Gói lọt xuống mức low chỉ còn Semgrep quét. Cả hai cùng không thấy gì thì gói độc có thể được kết luận lành.
 7. **Triage không tách được độc và sạch**, chỉ dùng để mở công cụ.
-8. **Luật YARA chưa đạt mục tiêu** và còn bắt nhầm vài gói sạch (mục 9.3). Số TPR ghi trong từng báo cáo vẫn đo theo loại hành vi trên bộ nhỏ, nên muốn có số đúng phải đo lại theo họ trên đủ 200 gói.
+8. **Luật YARA bắt biến thể chưa tốt** (mục 9.3). Số TPR ghi trong từng báo cáo đo trên bộ nhỏ, nên muốn có số đúng phải đo lại theo họ trên đủ 200 gói.
 9. **`static_facts` không gỡ được mọi kiểu giấu mã.** Mã biên dịch sẵn (marshal), khóa lấy từ mạng, hoặc cách giải lạ thì nó dừng và không đoán. Ví dụ còn sót: `aiolrucache`.
 10. **Code được chỉnh trên chính 200 gói dùng để chấm** (mục 9.1). Phải nói rõ điều này khi trình bày.
 

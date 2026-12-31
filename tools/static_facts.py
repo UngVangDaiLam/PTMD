@@ -156,6 +156,26 @@ def _blank_docstrings(text: str) -> str:
     return "\n".join(lines)
 
 
+_SETUP_LINKS = {"url", "author_url", "maintainer_url", "download_url", "project_urls"}
+
+
+def live_code(text: str, suffix: str = ".py") -> str:
+    """Phần mã thật sự chạy: bỏ comment, docstring và link gói tự khai trong `setup(url=..., project_urls=...)`.
+    Dùng để biết một địa chỉ có nằm trong mã hay chỉ nằm trong tài liệu. Mã có đọc `__doc__` thì giữ docstring."""
+    if suffix in (".py", ".pyw"):
+        if "__doc__" not in text:
+            text = _blank_docstrings(text)
+        links = [k.value for n in ast.walk(parse(text) or ast.Module([], [])) if isinstance(n, ast.Call)
+                 and (n.func.attr if isinstance(n.func, ast.Attribute) else getattr(n.func, "id", "")) == "setup"
+                 for k in n.keywords if k.arg in _SETUP_LINKS]
+        lines = text.split("\n")
+        for c in (c for v in links for c in ast.walk(v) if isinstance(c, ast.Constant) and isinstance(c.value, str) and c.value):
+            for i in range(c.lineno - 1, min(c.end_lineno or c.lineno, len(lines))):
+                lines[i] = lines[i].replace(c.value, "")
+        text = "\n".join(lines)
+    return "\n".join(code_lines(text, suffix))
+
+
 def _bodies(tree: ast.Module) -> list[tuple[ast.AST, list[ast.stmt]]]:
     """[(lời gọi, thân hàm hoặc module chứa nó)]."""
     out = []

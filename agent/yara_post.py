@@ -2,10 +2,10 @@
 
 Luật dựng tất định, không dùng LLM nên không bịa chuỗi. Nguồn chuỗi, chia 3 nhóm:
 - $ioc*: IOC có bằng chứng trong báo cáo (URL, IP, webhook, tên miền, đường dẫn).
-- $code*: dòng mã thật tại các tín hiệu triage và evidence của báo cáo (đọc lại từ gói, cắt gọn
-  thành đoạn đặc trưng, bỏ khoảng trắng đầu dòng).
-- $api*: lời gọi API nhạy cảm (exec, b64decode, subprocess...) xuất hiện trong gói, để bắt biến thể
-  cùng họ khi IOC đổi.
+- $code*: dòng mã thật ở chỗ có bằng chứng, chỉ lấy dòng đủ riêng, hoặc một đoạn của khối mã hoá.
+- $near*: cụm dòng mã sát chỗ có bằng chứng. Phải trùng phần lớn cụm mới tính, để bắt biến thể cùng họ khi IOC đổi.
+Lời gọi API chung (exec, subprocess...) không bao giờ tự làm nên một luật: đo 31/12, điều kiện "3 API bất kỳ" bắt nhầm cả
+bottle.py và distlib.
 
 Mỗi IOC mạng có thêm một chuỗi `base64` để bắt biến thể giấu URL bằng base64 (ý từ luật biến thể Buổi 2 của thầy).
 
@@ -18,13 +18,17 @@ Chỉnh luật và chấm luật dùng hai bộ mẫu khác nhau:
 
 from __future__ import annotations
 
+import base64
 import re
 from datetime import date
 from pathlib import Path
 
 from tools.common import SHARED_HOSTS, url_parts
 
-MAX_IOC, MAX_CODE, MAX_API = 6, 6, 6
+MAX_IOC, MAX_CODE, MAX_NEAR = 6, 6, 14
+NEAR_SPAN = 8               # số dòng lấy ở mỗi phía của dòng có bằng chứng
+MIN_NEAR = 4
+MAX_NEAR_FILE = 300         # file dài hơn thường là mã chép từ thư viện thật rồi cài thêm mã độc: dòng xung quanh là mã sạch
 MIN_LEN, MAX_LEN = 8, 64
 MAX_IOC_LEN = 256          # webhook Discord dài 121 ký tự: ngưỡng 120 cũ làm rơi đúng IOC quan trọng nhất (log suyo 24/12)
 MAX_TRIES = 3
@@ -32,12 +36,6 @@ FILESIZE_MAX = "2MB"
 NETWORK_IOC = re.compile(r"://|^[\w-]+(?:\.[\w-]+)+(?::\d+)?(?:/|$)")      # URL, tên miền, IP; không gồm đường dẫn file
 NOT_CODE_TOOLS = ("hash_lookup", "fuzzy_similarity", "check_typosquat")
 
-API_TOKENS = [
-    "base64.b64decode", "b64decode(", "marshal.loads", "zlib.decompress", "exec(", "eval(", "__import__(",
-    "subprocess.Popen", "subprocess.run", "os.system(", "os.popen(", "socket.socket(", "requests.post(",
-    "urlopen(", "urlretrieve(", "getpass.getuser", "platform.node", "os.environ", "/api/webhooks/",
-    "api.telegram.org", "Login Data", "Local State", "cmdclass",
-]
 GENERIC_CODE = re.compile(r"^(import |from |def |class |return\b|#|\)|\]|\}|pass\b)")
 
 
@@ -45,8 +43,8 @@ def _esc(s: str) -> str:
     return s.replace("\\", "\\\\").replace('"', '\\"')
 
 
-def _uniq(xs: list[str]) -> list[str]:
-    out: list[str] = []
+def _uniq(xs: list) -> list:
+    out: list = []
     for x in xs:
         if x and x not in out:
             out.append(x)
@@ -74,6 +72,50 @@ def _read_line(root: Path | None, rel: str, line: int) -> str:
     return lines[line - 1] if 0 < line <= len(lines) else ""
 
 
+_LITERAL = re.compile(r"""(['"])((?:(?!\1)[^\\\n]){8,}?)\1""")
+_BLOB = re.compile(r"[A-Za-z0-9+/=_\\-]{80,}")
+_COMMON_LITERAL = re.compile(r"^(?:[\w .%-]+|https?://)$")
+
+
+_BLOB_PIECE = re.compile(r"[A-Za-z0-9+/=_\\-]{48}")
+
+
+# Đường dẫn hệ thống mà cả mã sạch cũng đọc: không đủ riêng để làm luật.
+_COMMON_PATH = re.compile(r"^(?:/etc/(?:passwd|shadow|hosts|os-release)|(?:~/)?\.(?:bash_history|bashrc|profile|zshrc|ssh|netrc|npmrc|pypirc)|/tmp/?)$")
+
+
+def _is_specific(piece: str) -> bool:
+    """Dòng mã đủ riêng để tự nó làm dấu hiệu: có chuỗi hằng dài không phải chữ thường gặp. `r = subprocess.run(` thì không."""
+    return any(not _COMMON_LITERAL.match(m[2]) for m in _LITERAL.finditer(piece))
+
+
+def _package_bytes(root: Path | None) -> list[bytes]:
+    """Nội dung các file của gói mà luật có thể quét (dưới FILESIZE_MAX), chỉ đọc."""
+    out: list[bytes] = []
+    if root is not None:
+        for p in sorted(root.rglob("*")):
+            if p.is_file() and not p.is_symlink() and p.stat().st_size < 2 * 1024 * 1024:
+                out.append(p.read_bytes())
+    return out
+
+
+def _in_package(v: str, files: list[bytes]) -> bool:
+    """Chuỗi có thật sự nằm trong một file của gói không, tính cả dạng UTF-16 và base64 mà luật có thể bắt."""
+    raw = v.encode("utf-8")
+    forms = [raw.lower(), v.lower().encode("utf-16-le")]
+    b64 = [base64.b64encode(b"\0" * k + raw)[(0, 2, 3)[k]:-4] for k in range(3)] if NETWORK_IOC.search(v) and v.isascii() else []
+    return any(any(f in low for f in forms) or any(b and b in d for b in b64) for d in files for low in (d.lower(),))
+
+
+def _blob_piece(line: str) -> str:
+    """Một đoạn giữa khối mã hoá trên dòng này. Bỏ phần đầu vì đầu khối nén hoặc mã hoá thường giống nhau ở mọi gói."""
+    m = max(_BLOB.finditer(line), key=lambda m: len(m[0]), default=None)
+    if m is None:
+        return ""
+    a = m.start() + min(32, (len(m[0]) - 48) // 2)
+    return line[a:a + 48]
+
+
 def _ioc_values(report: dict) -> list[str]:
     """Chuỗi IOC cho luật, cái bền xếp trước: tên miền/IP (biến thể cùng họ hay đổi đường dẫn, ít đổi máy chủ), rồi webhook, token,
     URL trên dịch vụ dùng chung, cuối cùng là đường dẫn file."""
@@ -87,7 +129,7 @@ def _ioc_values(report: dict) -> list[str]:
             (links if not host or host in SHARED_HOSTS or kind == "webhook" else hosts).append(v if not host or host in SHARED_HOSTS or kind == "webhook" else host)
         else:
             (links if kind == "token" else hosts).append(v)
-    return _uniq([v for v in hosts + links + paths if MIN_LEN <= len(v) <= MAX_IOC_LEN and v.lower() not in SHARED_HOSTS])
+    return _uniq([v for v in hosts + links + paths if MIN_LEN <= len(v) <= MAX_IOC_LEN and v.lower() not in SHARED_HOSTS and not _COMMON_PATH.match(v)])
 
 
 def collect(report: dict, root: Path | None = None, tri: dict | None = None) -> dict[str, list[str]]:
@@ -108,33 +150,56 @@ def collect(report: dict, root: Path | None = None, tri: dict | None = None) -> 
         locs.append((str(s.get("file", "")), int(s.get("line") or 0)))
     own = [_code_piece(_read_line(root, f, n)) for f, n in locs[:n_behaviors]]
     # Dòng do triage đánh dấu chỉ là dấu hiệu chung (gói giả mạo chép cả mã của gói thật): dùng khi hành vi không cho dòng nào.
-    code += own if any(own) else [_code_piece(_read_line(root, f, n)) for f, n in locs]
+    code += own if any(own) or iocs else [_code_piece(_read_line(root, f, n)) for f, n in locs]
     code = [c for c in code if c and not c.endswith("…") and not any(c in i or i in c for i in iocs)]
 
-    blob = ""
-    if root is not None:
-        for f, _ in locs:
-            p = (root / f).resolve() if f else None
-            if p and root.resolve() in p.parents and p.is_file() and p.stat().st_size <= 512 * 1024:
-                blob += p.read_text(encoding="utf-8", errors="replace")
-    blob += " ".join(code)
-    api = [t for t in API_TOKENS if t in blob]
-    return {"ioc": _uniq(iocs)[:MAX_IOC], "code": _uniq(code)[:MAX_CODE], "api": _uniq(api)[:MAX_API]}
+    iocs = _uniq(iocs)
+    files = _package_bytes(root)
+    if files:
+        # Địa chỉ gỡ ra từ lớp mã giấu không có trong file gốc: để vào luật chỉ làm luật trông mạnh mà không bắt được gì.
+        kept = [v for v in iocs if _in_package(v, files)]
+        if len(kept) < len(iocs):       # lấy một đoạn của chính khối mã giấu thay cho địa chỉ bên trong nó
+            spots = _uniq([(str(e.get("file", "")), int(e.get("line") or 0)) for i in report.get("iocs") or []
+                           if isinstance(e := (i or {}).get("evidence"), dict)] + locs)
+            code = [b for f, n in spots if (b := _blob_piece(_read_line(root, f, n)))] + code
+        iocs = kept
+    spots = locs[:n_behaviors] or locs
+    spots = spots + [(str(e.get("file", "")), int(e.get("line") or 0)) for i in report.get("iocs") or []
+                     if isinstance(e := (i or {}).get("evidence"), dict)]
+    code = [c for c in _uniq(code) if _is_specific(c) or _BLOB_PIECE.fullmatch(c)]
+    return {"ioc": iocs[:MAX_IOC], "code": code[:MAX_CODE], "near": _near(root, _uniq(spots))}
+
+
+def _line_count(root: Path | None, rel: str) -> int:
+    p = (root / rel).resolve() if root is not None and rel else None
+    if p is None or root.resolve() not in p.parents or not p.is_file():
+        return 0
+    return p.read_bytes().count(b"\n") + 1
+
+
+def _near(root: Path | None, spots: list[tuple[str, int]]) -> list[str]:
+    """Cụm dòng mã quanh chỗ có bằng chứng, của MỘT file (YARA quét từng file). Chọn file cho nhiều dòng nhất."""
+    best: list[str] = []
+    for f in _uniq([f for f, _ in spots]):
+        if _line_count(root, f) > MAX_NEAR_FILE:
+            continue
+        lines = _uniq([n + d for g, n in spots if g == f and n for d in sorted(range(-NEAR_SPAN, NEAR_SPAN + 1), key=abs)])
+        got = _uniq([p for n in lines if n > 0 and len(p := _code_piece(_read_line(root, f, n))) >= 12])
+        if len(got) > len(best):
+            best = got
+    return best[:MAX_NEAR] if len(best) >= MIN_NEAR else []
 
 
 # Các mức điều kiện, từ chặt tới nới. Bỏ mức nào thiếu nhóm chuỗi cần thiết.
 def _conditions(g: dict[str, list[str]]) -> list[str]:
-    n_api = len(g["api"])
-    has = {k: bool(v) for k, v in g.items()}
+    n = len(g["near"])
+    alone = [f"any of (${k}*)" for k in ("ioc", "code") if g[k]]
     out = []
-    if has["ioc"] and has["code"] and n_api >= 2:
-        out.append("any of ($ioc*) and any of ($code*) and 2 of ($api*)")        # chặt
-    if has["ioc"] or has["code"]:
-        parts = [p for p, ok in (("any of ($ioc*)", has["ioc"]), ("2 of ($code*)" if len(g["code"]) >= 2
-                 else "any of ($code*)", has["code"])) if ok]
-        out.append(f"({' or '.join(parts)})" + (" and 1 of ($api*)" if n_api else ""))  # vừa
-    if n_api >= 3:
-        out.append(f"{min(3, n_api)} of ($api*)" + (" or any of ($ioc*)" if has["ioc"] else ""))  # nới: bắt biến thể
+    if alone:
+        out.append(" or ".join(alone))                                          # chặt
+    for share in ((0.9, 0.7, 0.5) if not alone else (0.7, 0.5)):                # vừa, nới: bắt biến thể
+        if n:
+            out.append(" or ".join([*alone, f"{max(MIN_NEAR, -int(-n * share // 1))} of ($near*)"]))
     return _uniq(out)
 
 

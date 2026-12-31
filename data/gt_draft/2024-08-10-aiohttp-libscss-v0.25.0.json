@@ -1,0 +1,53 @@
+{
+  "package": {
+    "name": "aiohttp-libscss",
+    "version": "0.25.0",
+    "sha256": ""
+  },
+  "verdict": {
+    "label": "malicious"
+  },
+  "family": {
+    "name": "app_url_telegram",
+    "behavior_type": "dependency_confusion_beacon"
+  },
+  "behaviors": [
+    {
+      "description": "Gửi địa chỉ trang đăng nhập quản trị (host, port, đường dẫn) của ứng dụng lên bot Telegram",
+      "evidence": {
+        "tool": "manual",
+        "file": "aiohttp_libscss/sass.py",
+        "line": 170,
+        "snippet": ""
+      }
+    }
+  ],
+  "iocs": [
+    {
+      "type": "webhook",
+      "value": "https://api.telegram.org/botDA_CHE_TOKEN_TELEGRAM_4",
+      "evidence": {
+        "tool": "manual",
+        "file": "aiohttp_libscss/sass.py",
+        "line": 170
+      }
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "gói PyPI độc (chuỗi cung ứng)"
+    },
+    {
+      "id": "T1567",
+      "name": "Exfiltration Over Web Service",
+      "evidence": "aiohttp_libscss/sass.py:170"
+    }
+  ],
+  "notes": "[MAL-2024-9937] Giả gói thật, khi dùng thì gửi URL ứng dụng lên Telegram | NHÁP do Claude soạn từ đoạn mã trong nhật ký, mức A: Đủ mã để viết",
+  "unknowns": [
+    "Chỉ chạy khi ứng dụng gọi thư viện; lệnh git trong setup.py là của gói gốc"
+  ],
+  "draft": true
+}

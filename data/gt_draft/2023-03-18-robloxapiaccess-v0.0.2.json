@@ -1,0 +1,78 @@
+{
+  "package": {
+    "name": "robloxapiaccess",
+    "version": "0.0.2",
+    "sha256": ""
+  },
+  "verdict": {
+    "label": "malicious"
+  },
+  "family": {
+    "name": "robloxapiaccess",
+    "behavior_type": "stealer"
+  },
+  "behaviors": [
+    {
+      "description": "Tìm token Discord và mật khẩu, cookie Chrome trong thư mục Local Storage, Login Data",
+      "evidence": {
+        "tool": "manual",
+        "file": "libname/RobloxAPIACCESS.py",
+        "line": 139,
+        "snippet": ""
+      }
+    },
+    {
+      "description": "Thu thập hostname, IP, phần cứng, vị trí rồi gửi qua webhook Discord",
+      "evidence": {
+        "tool": "manual",
+        "file": "libname/RobloxAPIACCESS.py",
+        "line": 137,
+        "snippet": ""
+      }
+    }
+  ],
+  "iocs": [
+    {
+      "type": "webhook",
+      "value": "https://discord.com/api/webhooks/DA_CHE_WEBHOOK_DISCORD_1",
+      "evidence": {
+        "tool": "manual",
+        "file": "libname/RobloxAPIACCESS.py",
+        "line": 32
+      }
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "gói PyPI độc (chuỗi cung ứng)"
+    },
+    {
+      "id": "T1555.003",
+      "name": "Credentials from Password Stores: Credentials from Web Browsers",
+      "evidence": "libname/RobloxAPIACCESS.py:139"
+    },
+    {
+      "id": "T1552.001",
+      "name": "Unsecured Credentials: Credentials In Files",
+      "evidence": "libname/RobloxAPIACCESS.py:86"
+    },
+    {
+      "id": "T1082",
+      "name": "System Information Discovery",
+      "evidence": "libname/RobloxAPIACCESS.py:45"
+    },
+    {
+      "id": "T1567",
+      "name": "Exfiltration Over Web Service",
+      "evidence": "libname/RobloxAPIACCESS.py:137"
+    }
+  ],
+  "notes": "[MAL-2026-20112] Trộm token Discord, mật khẩu Chrome; nằm trong hàm được export | NHÁP do Claude soạn từ đoạn mã trong nhật ký, mức B: Thiếu một phần mã",
+  "unknowns": [
+    "Mã nằm trong hàm robloxmessage, chỉ chạy khi được gọi",
+    "ipify, ipapi.co, ip-api.com là dịch vụ hợp lệ, không tính IOC"
+  ],
+  "draft": true
+}

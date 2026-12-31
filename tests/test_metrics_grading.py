@@ -125,6 +125,23 @@ def test_attack():
     ]
 
 
+def test_attack_evidence_checked_against_log():
+    from eval.metrics import verify_attack_evidence as v
+    out = {"semgrep_scan": ["E4 [cmp198-webhook-url ERROR] a/b.py:12 | gửi webhook\nE5 [cmp198-setup-network ERROR] setup.py:3 | x"],
+           "read_metadata": ['"signals": [{"signal":"setup.py ghi đè lệnh cài đặt (cmdclass)"}]'],
+           "decode_string": ["E9 [giải mã base64] http://evil.test/x"]}
+    assert v("semgrep_scan: rule cmp198-webhook-url tại a/b.py:12", out) == "co"
+    assert v("semgrep_scan: rule cmp198-webhook-url tại setup.py:3", out) == "khong"     # đúng rule, sai chỗ
+    assert v("semgrep_scan: rule cmp198-webhook tại a/b.py:12", out) == "khong"          # tên rule chỉ khớp một phần
+    assert v("guarddog_scan: rule cmp198-webhook-url tại a/b.py:12", out) == "tool_khac"
+    assert v("decode_string: giải base64 ra IOC http://evil.test/x", out) == "co"
+    assert v("read_metadata: setup.py cmdclass Post (dòng 5) chạy mã khi cài gói PyPI x==1", out) == "co"
+    assert v("read_metadata: gói PyPI x==1 phát tán mã độc qua kho gói", out) == "chua_ro"   # suy từ kết luận
+    assert v("semgrep_scan: rule a tại b.py:1", None) == "chua_ro"
+    rows = grade_attack([{"id": "T1567", "evidence": "semgrep_scan: rule cmp198-webhook-url tại a/b.py:12"}], [{"id": "T1567"}], out)
+    assert rows[0]["evidence_check"] == "co"
+
+
 # ---------- verdict ----------
 
 def test_verdict_strict_and_package_level():

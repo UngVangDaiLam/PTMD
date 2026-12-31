@@ -1,0 +1,38 @@
+{
+  "package": {
+    "name": "my-fun-tools",
+    "version": "0.1.2",
+    "sha256": ""
+  },
+  "verdict": {
+    "label": "malicious"
+  },
+  "family": {
+    "name": "my_fun_tools",
+    "behavior_type": "other"
+  },
+  "behaviors": [],
+  "iocs": [
+    {
+      "type": "path",
+      "value": "configs/python313.dll",
+      "evidence": {
+        "tool": "manual",
+        "file": "setup.py",
+        "line": 0
+      }
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "gói PyPI độc (chuỗi cung ứng)"
+    }
+  ],
+  "notes": "[MAL-2025-6552] Khi cài, mã làm rối chèn một DLL Python đã sửa rồi chạy | NHÁP do Claude soạn từ đoạn mã trong nhật ký, mức C: Chưa thấy payload, phải đọc trong VM",
+  "unknowns": [
+    "Chỉ biết setup.py có cmdclass + exec và gói kèm configs/python313.dll (tên file, chưa có số dòng). Đọc setup.py để ghi hành vi, dòng, ATT&CK (dự kiến T1059.006, T1027, T1574)"
+  ],
+  "draft": true
+}

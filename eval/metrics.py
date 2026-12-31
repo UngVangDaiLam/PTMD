@@ -226,9 +226,37 @@ def grade_iocs(agent_iocs: list, gt_iocs: list, outputs: dict[str, list[str]] | 
     return rows
 
 
-def grade_attack(agent_attack: list, gt_attack: list) -> list[dict]:
-    """ATT&CK: khớp đúng mã -> Đúng. Không khớp -> chấm tay, vì evidence là câu tự do,
-    không tự xác minh được đó là Sai hay Bịa."""
+_EV_RULE = re.compile(r"(\w+): rule ([\w.-]+)(?: tại (.+:\d+))?")
+_EV_DECODE = re.compile(r"(decode_string): giải \S+ ra IOC (.+)")
+_EV_CMDCLASS = re.compile(r"(read_metadata): setup\.py cmdclass (.+?) \(dòng \d+\)")
+
+
+def verify_attack_evidence(evidence: object, outputs: dict[str, list[str]] | None) -> str:
+    """Evidence của ATT&CK là câu do code dựng (agent/attack.py, react_loop): "<tool>: rule X tại file:dòng", ... Tách ra rồi
+    tìm trong log. Câu chỉ nêu tên gói ("gói PyPI X phát tán mã độc qua kho gói") là suy từ kết luận, không trích phát hiện
+    nào của tool nên để "chua_ro"; câu tự do của mô hình cũng vậy."""
+    ev = str(evidence or "").strip()
+    if outputs is None:
+        return EV_CHUA_RO
+    if m := _EV_RULE.fullmatch(ev):
+        tool, rule, loc = m.groups()
+        # Tên rule và vị trí phải nằm trên cùng một dòng của output.
+        def hit(texts: list[str]) -> bool:
+            return any(re.search(rf"(?<![\w-]){re.escape(rule)}(?![\w-])", ln) and (not loc or loc in ln) for t in texts for ln in t.splitlines())
+        if hit(outputs.get(tool, [])):
+            return EV_CO
+        return EV_TOOL_KHAC if hit([t for ts in outputs.values() for t in ts]) else verify_evidence(f"{rule} {loc}", tool, outputs)
+    if m := _EV_DECODE.fullmatch(ev):
+        return verify_evidence(m[2], m[1], outputs)
+    if m := _EV_CMDCLASS.match(ev):
+        # Nhật ký bước 0 ghi tín hiệu "(cmdclass)", không phải lúc nào cũng ghi tên lớp.
+        return EV_CO if any("cmdclass" in t for t in outputs.get(m[1], [])) else verify_evidence(m[2], m[1], outputs)
+    return EV_CHUA_RO
+
+
+def grade_attack(agent_attack: list, gt_attack: list, outputs: dict[str, list[str]] | None = None) -> list[dict]:
+    """ATT&CK: khớp đúng mã -> Đúng. Không khớp -> chấm tay: bằng chứng có thật cũng chưa nói được
+    kỹ thuật đó là đúng nhưng đáp án thiếu, hay là Sai."""
     gt = {normalize_attack(g.get("id") if isinstance(g, dict) else g) for g in gt_attack}
     gt.discard("")
     rows, seen, matched = [], set(), set()
@@ -236,18 +264,19 @@ def grade_attack(agent_attack: list, gt_attack: list) -> list[dict]:
         it = it if isinstance(it, dict) else {"id": it}
         tid = normalize_attack(it.get("id"))
         ev = str(it.get("evidence", ""))[:200]
+        check = verify_attack_evidence(it.get("evidence"), outputs)
         if tid in seen:
-            rows.append(_row("attack", tid, "", TRUNG_LAP, ev, EV_CHUA_RO, "lặp lại nhận định trước, không tính"))
+            rows.append(_row("attack", tid, "", TRUNG_LAP, ev, check, "lặp lại nhận định trước, không tính"))
             continue
         seen.add(tid)
         if tid in gt:
             matched.add(tid)
-            rows.append(_row("attack", tid, tid, DUNG, ev, EV_CHUA_RO))
+            rows.append(_row("attack", tid, tid, DUNG, ev, check))
             continue
         rel = [g for g in gt if g.split(".")[0] == tid.split(".")[0]]
         note = (f"cùng kỹ thuật cha với đáp án {rel[0]}, chấm tay" if rel
                 else "không có trong đáp án; xem log để chọn Sai hay Bịa")
-        rows.append(_row("attack", tid, rel[0] if rel else "", CHO_CHAM_TAY, ev, EV_CHUA_RO, note))
+        rows.append(_row("attack", tid, rel[0] if rel else "", CHO_CHAM_TAY, ev, check, note))
     rows += [_row("attack", "", g, BO_SOT) for g in sorted(gt - matched)]
     return rows
 
@@ -301,7 +330,7 @@ def grade_run(report: dict, gt: dict, log_steps: list[dict] | None = None) -> di
     stats = report.get("stats") or {}
     gv = gt.get("verdict") or {}
     rows = (grade_iocs(report.get("iocs") or [], gt.get("iocs") or [], outputs)
-            + grade_attack(report.get("attack") or [], gt.get("attack") or [])
+            + grade_attack(report.get("attack") or [], gt.get("attack") or [], outputs)
             + grade_behaviors(report.get("behaviors") or [], gt.get("behaviors") or [], outputs))
     return {"verdict": grade_verdict(v.get("label"), gv.get("label"), bool(stats.get("verdict_missing"))),
             "claims": rows,

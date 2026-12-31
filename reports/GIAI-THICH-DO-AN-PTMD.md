@@ -1,6 +1,6 @@
 # Giải thích đồ án PTMD: agent phân tích gói PyPI độc hại
 
-Viết ngày 25/12/2026 theo code ở commit `4140bc5`. Claude soạn, dựa trên việc đọc code và chạy thử. Chỗ nào chưa đo hoặc chưa làm thì ghi rõ là chưa.
+Cập nhật ngày 31/12/2026 theo code ở commit `f9dc2c2`. Claude soạn, dựa trên việc đọc code và chạy thử. Chỗ nào chưa đo hoặc chưa làm thì ghi rõ là chưa.
 
 **Đọc nhanh:** mục 1 để nắm ý chính, sơ đồ 1 ở mục 5 để thấy toàn bộ các bước, mục 6 để biết công cụ này chuyển sang công cụ kia thế nào, mục 8 để trả lời câu "sao biết LLM không chọn bừa".
 
@@ -13,7 +13,7 @@ Mình làm một chương trình nhận vào một gói Python tải từ PyPI v
 | Kết luận | Nghĩa là | Người dùng nên làm gì |
 |---|---|---|
 | **Độc** | Có bằng chứng trong mã rằng gói làm việc có hại | Không cài |
-| **Nghi ngờ** | Có dấu hiệu nhưng chưa đủ bằng chứng, hoặc LLM tự mâu thuẫn | Cho người xem lại |
+| **Nghi ngờ** | Có dấu hiệu nhưng chưa đủ bằng chứng, LLM tự mâu thuẫn, hoặc LLM nói sạch mà code thấy còn chỗ chưa giải thích được | Cho người xem lại |
 | **Sạch** | Không thấy hành vi có hại | Cài được, nhưng không phải cam đoan tuyệt đối |
 
 Đáp án của 200 gói chỉ có hai nhãn độc và sạch. "Nghi ngờ" là câu trả lời của agent khi nó không chắc, cách chấm xem mục 9.
@@ -100,7 +100,7 @@ Vì vậy `setup.py` và `__init__.py` được coi trọng hơn các file khác
 | Loại khác (other) | 7 |
 | Đào tiền ảo (cryptominer) | 3 |
 
-**Trạng thái:** đã chọn xong 200 gói, đang chờ kết quả agent chạy trong máy ảo.
+**Trạng thái:** agent đã chạy xong 200 gói trong máy ảo ngày 30/12, kết quả ở mục 9.
 
 **Ngoài 200 gói chấm còn hai nhóm phụ, không tính vào điểm kết luận độc/sạch:**
 
@@ -247,7 +247,7 @@ flowchart TD
     F -->|"kết luận khi chưa xem mã đáng ngờ"| K
     K --> L["LLM: đọc mã, trả lời 3 câu, kết luận"]:::llm
     F -->|"kết luận, không cần xem lại"| M
-    L --> M["CODE: kiểm bằng chứng, loại chỗ bịa,<br/>điền file, dòng, IOC, ATT&CK, họ<br/>(kết luận độc: chạy bù Semgrep, fuzzy nếu thiếu)"]:::code
+    L --> M["CODE: kiểm bằng chứng, loại chỗ bịa,<br/>điền file, dòng, IOC, ATT&CK, họ<br/>(chạy bù công cụ còn thiếu, hạ hoặc nâng<br/>kết luận theo luật cố định, xem sơ đồ 6)"]:::code
     M --> N{{"CODE: kết luận<br/>là độc?"}}:::code
     N -->|"có"| O["CODE: dựng luật YARA từ gói này"]:::code
     O --> Q["CÔNG CỤ: yara_generate_test thử luật<br/>trên kho tham chiếu (49 độc, 29 sạch)"]:::tool
@@ -270,8 +270,8 @@ flowchart TD
 | 2. Triage (quét nhanh) | Chấm điểm, xếp mức, mở công cụ | | `read_metadata` đọc thông tin gói. Mức low: thêm Semgrep do code tự chạy | 2 |
 | 3. Chọn công cụ | Kiểm lựa chọn có hợp lệ không | **Chọn công cụ, ghi lý do** | | 3 |
 | 4. Chạy công cụ | Đánh số bằng chứng, nâng mức, xét dừng | Đọc kết quả, chọn tiếp | Quét, đọc, giải mã, tra cứu | 4a, 4b |
-| 5. Xem lại mã | Chọn đoạn mã, đặt câu hỏi | **Trả lời 3 câu** | Thêm tối đa 1 lần đọc hoặc giải mã | 5 |
-| 6. Kết luận | Loại chỗ bịa, hạ hoặc nâng kết luận, điền chi tiết | **Kết luận, mô tả hành vi** | Semgrep, fuzzy chạy bù nếu thiếu | 6 |
+| 5. Xem lại mã | Chọn đoạn mã, tự giải chuỗi mã hóa trong đoạn, đặt câu hỏi | **Trả lời 3 câu** | Thêm tối đa 1 lần đọc hoặc giải mã | 5 |
+| 6. Kết luận | Loại chỗ bịa, hạ hoặc nâng kết luận, điền chi tiết | **Kết luận, mô tả hành vi** | Semgrep, GuardDog, fuzzy chạy bù nếu thiếu | 6 |
 | 7. YARA | Dựng và chỉnh luật | | `yara_generate_test` đo luật | 7 |
 
 ### Bước 1. Giải nén an toàn (code)
@@ -453,7 +453,9 @@ Code lấy tối đa 3 đoạn mã đáng ngờ nhất, ghi kèm **khi nào đo�
 2. Gửi đi đâu, tải từ đâu?
 3. Có hợp với việc gói này cần làm không?
 
-Bước này chạy khi máy quét thấy dấu hiệu mạnh, hoặc khi LLM định kết luận mà chưa xem mã. Riêng gói LLM nói "sạch", mức chưa tới high và không có dấu hiệu mạnh thì không cần xem lại.
+Bước này chạy khi máy quét thấy dấu hiệu mạnh, hoặc khi LLM định kết luận mà chưa xem mã. Gói LLM nói "sạch" cũng phải xem lại nếu ở mức high, có dấu hiệu mạnh, hoặc ở mức medium mà chưa đọc file nào.
+
+Trong đoạn mã đưa ra mà có chuỗi mã hóa (base64, hex...) thì **code tự giải** và đưa kèm nội dung, chỉ đọc chứ không chạy. LLM chỉ thấy chuỗi bị cắt ngắn nên không tự giải được.
 
 Nếu chưa rõ, LLM được gọi thêm đúng một lần `read_file` hoặc `decode_string` (khi bước này do máy quét kích hoạt).
 
@@ -528,7 +530,7 @@ Mỗi con số là số gói dính rule, trên 100 gói độc và 100 gói sạ
 - **Bắt nhầm không:** 9/100 gói sạch có dấu hiệu mạnh.
 - **24 gói độc còn lại không phải bị bỏ sót.** LLM vẫn thấy các bằng chứng khác và vẫn có thể kết luận độc, chỉ là không có dấu hiệu mạnh làm chỗ dựa.
 
-**Điểm hở:** gói có hơn 3 dấu hiệu mạnh thì từ đoạn thứ tư trở đi không được xem mã. LLM xem 3 đoạn rồi nói "sạch" thì kết luận vẫn là sạch, code chỉ ghi "cần người xem lại" kèm dấu hiệu mạnh vào báo cáo.
+**Điểm hở:** gói có hơn 3 dấu hiệu mạnh thì từ đoạn thứ tư trở đi không được xem mã. LLM xem 3 đoạn rồi nói "sạch" thì chỉ những dấu hiệu đủ mức dừng sớm, hoặc mã giấu, mới làm code nâng kết luận (Bước 6). Rule mạnh nằm ở file không tự chạy thì vẫn có thể bị kết luận sạch.
 
 **Sơ đồ 5. Xem lại mã trước khi kết luận**
 
@@ -560,25 +562,24 @@ LLM trả kết luận, loại hành vi và mô tả ngắn kèm mã E. Code ki�
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 420}}}%%
 flowchart TD
-    A["LLM: kết luận + hành vi kèm mã E"]:::llm --> A0["CODE: nếu LLM nói độc, hoặc nghi ngờ mà OSV có MAL-,<br/>thì tự gọi semgrep_scan, fuzzy_similarity còn thiếu"]:::code
-    A0 --> B{"CODE: mã E và địa chỉ<br/>có thật không?"}:::code
-    B -->|"không"| B1["CODE: loại nhận định đó,<br/>ghi vào unknowns"]:::code --> C
-    B -->|"có"| C{"CODE: LLM đã<br/>kết luận gì?"}:::code
-    C -->|"độc"| D{"CODE: có bằng chứng<br/>đủ vững không?"}:::code
-    D -->|"không"| D1["CODE: hạ xuống<br/>nghi ngờ / tin cậy thấp"]:::code
-    D -->|"có"| E{"CODE: LLM tự nói<br/>hợp việc của gói?"}:::code
-    E -->|"có, mà OSV/VirusTotal<br/>không xác nhận"| E1["CODE: hạ xuống<br/>nghi ngờ / tin cậy vừa"]:::code
-    E -->|"còn lại"| E2["Giữ: độc"]:::code
-    C -->|"nghi ngờ"| F{"CODE: OSV có mã MAL-<br/>đúng tên gói?"}:::code
+    A["LLM: kết luận + hành vi kèm mã E"]:::llm --> P{"CODE: LLM nói sạch hoặc nghi ngờ,<br/>gói mức medium / high?"}:::code
+    P -->|"có"| P1["CODE: tự chạy Semgrep, GuardDog còn thiếu<br/>và tự giải chuỗi mã hóa trong gói"]:::code --> C
+    P -->|"không"| C{"CODE: LLM đã<br/>kết luận gì?"}:::code
+    C -->|"sạch"| G{"CODE: có lý do<br/>để không tin không?"}:::code
+    G -->|"không"| G1["Giữ: sạch"]:::code
+    G -->|"có"| G2["CODE: nâng lên<br/>nghi ngờ"]:::code --> F
+    C -->|"nghi ngờ"| F{"CODE: có rule mạnh hoặc mã giấu<br/>đã chứng minh, hoặc OSV có MAL-?"}:::code
     F -->|"có"| F1["CODE: nâng lên độc"]:::code
     F -->|"không"| F2["Giữ: nghi ngờ"]:::code
-    C -->|"sạch"| G["Giữ: sạch. CODE ghi 'cần người xem lại'<br/>nếu có dấu hiệu mạnh, hạ tin cậy nếu chưa quét"]:::code
-    D1 --> H
-    E1 --> H
-    E2 --> H
+    C -->|"độc"| D{"CODE: có bằng chứng<br/>đủ vững không?"}:::code
+    D -->|"không"| F
+    D -->|"có"| E{"CODE: LLM tự nói<br/>hợp việc của gói?"}:::code
+    E -->|"có, mà OSV/VirusTotal<br/>không xác nhận"| F
+    E -->|"không"| E2["Giữ: độc"]:::code
+    G1 --> H
     F1 --> H
     F2 --> H
-    G --> H["CODE: điền file, dòng, IOC, ATT&CK, họ"]:::code
+    E2 --> H["CODE: loại mã E và địa chỉ không có thật,<br/>điền file, dòng, IOC, ATT&CK, họ"]:::code
     H --> I(["Báo cáo. Nếu là độc thì sinh YARA (sơ đồ 7)"]):::io
     classDef code fill:#dbeafe,stroke:#1d4ed8,color:#0b1f4d
     classDef llm fill:#ffedd5,stroke:#c2410c,color:#4a1a05,stroke-width:2px
@@ -587,6 +588,24 @@ flowchart TD
 ```
 
 "Bằng chứng đủ vững" là có rule mạnh, có OSV/VirusTotal xác nhận, hoặc LLM trích đúng dấu hiệu cụ thể trong mã. Chỉ có "gọi mạng", "đọc file" thì chưa đủ.
+
+**Vì sao code được sửa kết luận của LLM?** Mô hình 7B có lúc bác bỏ cả bằng chứng rõ. Code chỉ sửa theo luật cố định, có hai kiểu:
+
+| Kiểu sửa | Điều kiện | Kết quả |
+|---|---|---|
+| Không cho nói "sạch" | Có một trong bốn lý do: rule mạnh ở mức đủ để dừng sớm; gói giải mã chuỗi ẩn rồi chạy; mã nạp file nhị phân lạ đi kèm gói (agent không đọc được file này); mức medium/high mà chưa xem đoạn mã nào | Nâng lên **nghi ngờ** |
+| Nâng tiếp lên "độc" | Chỉ hai lý do đầu trong bốn lý do trên, vì hai lý do sau mới là "chưa biết", chưa phải bằng chứng | Nâng lên **độc** |
+
+Nhãn gốc của LLM vẫn được lưu ở `stats.model_verdict`, nên luôn tách được phần nào LLM đúng, phần nào code cứu. Hai kiểu sửa tắt được bằng `verdict_floor` và `verdict_promote` trong `config.yaml`.
+
+Tác dụng đo trên 200 gói:
+
+| | Gói độc: độc / nghi ngờ / sạch | Gói sạch: độc / nghi ngờ / sạch |
+|---|---|---|
+| LLM nói | 65 / 24 / 11 | 3 / 15 / 82 |
+| Sau khi code kiểm | 82 / 14 / 4 | 5 / 14 / 81 |
+
+Code cứu được 7 gói độc bị LLM nói sạch, đổi lại có thêm 2 gói sạch bị nói độc.
 
 ### Bước 7. Sinh luật YARA (code)
 
@@ -788,8 +807,9 @@ flowchart TD
 | LLM kết luận "nghi ngờ" | chưa tra `hash_lookup` | Nhắc LLM tra (nếu còn bước) | Code nhắc | Tra rồi có thể rõ hơn |
 | LLM kết luận | chưa xem đoạn mã bị báo | Bước xem mã, hỏi lại một lần | Code | Chống kết luận theo tên rule |
 | LLM kết luận "độc" | chưa chạy Semgrep, fuzzy | Tự chạy bổ sung | Code | Để điền ATT&CK và họ mã độc |
+| LLM kết luận "sạch" hoặc "nghi ngờ", mức medium/high | chưa chạy đủ Semgrep, GuardDog | Tự chạy nốt | Code | Không cho kết luận khi chưa quét đủ |
 
-Lưu ý: lần chạy 200 gói sẽ tắt OSV (`--no-osv`), vì mẫu độc trong bộ có thể đã nằm sẵn trên OSV và agent chỉ cần tra là ra đáp án. Khi đó các dòng về OSV trong bảng không xảy ra.
+Lưu ý: lần chạy 200 gói tắt OSV (`--no-osv`), vì mẫu độc trong bộ có thể đã nằm sẵn trên OSV và agent chỉ cần tra là ra đáp án. Vì vậy các dòng về OSV trong bảng không xảy ra ở lần chạy đó.
 
 ### 6.3. Nếu LLM chọn sai
 
@@ -865,7 +885,9 @@ Gói này thật sự dùng để xem IP của máy.
 | 1 | Code | GuardDog báo `threat-network-exfil-sysinfo` (gửi thông tin máy). Lên high, chuyển sang bước xem mã |
 | 1 | Code | Đưa đoạn mã, ghi hai điều có lợi cho gói: hàm này **không tự chạy**, và gói **tự mô tả là công cụ lấy IP** |
 | 2 | LLM | Tao cho nó trả lời tự mâu thuẫn: "hợp chức năng" nhưng vẫn kết luận "độc" |
-| 2 | Code | Thấy mâu thuẫn, hạ xuống **nghi ngờ** và ghi "cần người xem lại" |
+| 2 | Code | Thấy mâu thuẫn, hạ xuống **nghi ngờ** |
+
+Ví dụ này chạy trước khi có luật nâng lên "độc". Với code hiện tại, rule mạnh của GuardDog làm gói bị nâng lại thành **độc**: đây là một trong 5 gói sạch bị báo nhầm là độc ở lần chạy 200 gói.
 
 Ví dụ này từng lộ một lỗi: code đưa cả link StackOverflow trong comment vào danh sách IOC. Lỗi đã sửa ngày 29/12, địa chỉ chỉ nằm trong comment không còn được tính.
 
@@ -892,7 +914,7 @@ Phần này code kiểm được:
 | Tự đặt tên họ, ATT&CK, luật YARA | Bỏ qua, code tự điền |
 | Nói "độc" mà chỉ dựa vào dấu hiệu chung (gọi mạng, đọc file) | Hạ xuống "nghi ngờ" |
 | Nói "độc" nhưng tự trả lời là hợp chức năng | Hạ xuống "nghi ngờ" (trừ khi OSV/VirusTotal đã xác nhận) |
-| Nói "sạch" trong khi có dấu hiệu mạnh | Giữ nguyên, ghi "cần người xem lại" |
+| Nói "sạch" trong khi có dấu hiệu mạnh, mã giấu, file nhị phân lạ, hoặc chưa xem mã | Nâng lên "nghi ngờ", có rule mạnh hoặc mã giấu thì nâng tiếp lên "độc" (Bước 6) |
 
 ### 8.3. Lý do chọn công cụ có hợp lý không?
 
@@ -904,7 +926,7 @@ Nếu thầy hỏi, đừng trả lời "có thought nên biết là hợp lý".
 
 Cái mình có hiện nay là **khung giới hạn**: LLM chỉ chọn trong các công cụ đang mở, không gọi lặp mãi, và những lần chuyển quan trọng nhất (dừng, xem mã, quét sau khi có OSV) do code quyết. Chọn dở thì tốn bước, còn bằng chứng bịa vẫn bị loại.
 
-### 8.4. Cách chứng minh, đề xuất làm thêm
+### 8.4. Cách chứng minh và kết quả
 
 **Cách 1: chấm từng lần chọn từ nhật ký.** Một lần chọn là *hợp lý* khi đủ hai điều:
 - `thought` nhắc tới bằng chứng **đã có trước đó**;
@@ -924,22 +946,31 @@ Cái mình có hiện nay là **khung giới hạn**: LLM chỉ chọn trong cá
 
 **Cách 3: đổi đầu vào xem có đổi theo không.** Lấy một gói có chuỗi base64, xóa chuỗi đó rồi chạy lại. Nếu LLM vẫn gọi `decode_string` thì nó đang làm theo thói quen, không theo bằng chứng.
 
-Cả ba cách **chưa làm**. Cách 1 và 2 chỉ cần nhật ký của lần chạy 200 gói, không phải chạy lại Qwen.
+**Kết quả cách 1 và 2** trên 784 lần chọn của 200 gói (lệnh `python -m eval.tool_choice <thư mục kết quả>`):
+
+| | Tỉ lệ chọn hợp lý |
+|---|---|
+| LLM | 75,4% (591/784) |
+| Bốc ngẫu nhiên trong các công cụ đang mở | 57,9% |
+
+LLM hơn chọn bừa 17,5 điểm phần trăm (khoảng tin cậy 95%: 13,7 đến 21,0), nên nói được là nó không chọn bừa. Lỗi hay gặp nhất là gọi lại y hệt lần trước (94 lần với `semgrep_scan`, 26 lần với `hash_lookup`), code chặn nên chỉ tốn bước. Cách 3 chưa làm.
 
 ---
 
-## 9. Đã có số liệu gì
+## 9. Kết quả đo
 
-| Đo gì | Kết quả | Hiểu thế nào |
-|---|---|---|
-| Máy quét, 25 gói độc chọn đầu tiên | 23/25 đủ dấu hiệu để dừng sớm | Chưa phải agent kết luận đúng |
-| Máy quét, 75 gói độc thêm sau | 53/75 | Đo trước khi sửa rule `cmp198-env-exfil` và trước đợt sửa quét nhanh 29/12, cần đo lại trong VM |
-| Máy quét, 25 gói sạch chọn đầu tiên | 0/25 bị dừng sớm nhầm | Danh sách rule dừng sớm được chọn khi đã xem bộ này, nên số có thể đẹp hơn thực tế |
-| Máy quét, 75 gói sạch thêm sau | 3/75 bị dừng sớm nhầm (trước 29/12 là 5/75) | knockknock, pyminifier, whatismyip. Đo ngày 29/12 trên code mới nhất |
-| Agent có Qwen, 8 gói thử | Độc đúng 3/3, sạch bị báo nhầm 4/5 | Đo **trước khi** có bước xem mã; 3 gói sạch cố ý chọn ca khó. Ghi chép không tách 4 gói báo nhầm thành độc hay nghi ngờ |
-| Thời gian, gói suyo 1.1.1 | 1.128 giây xuống 288 giây | Chỉ một gói, và đo trước khi có bước xem mã |
+Một lần chạy trong máy ảo ngày 30/12, Qwen2.5-7B, tắt OSV, 200 gói.
 
-**Dừng sớm không phải là kết luận.** Bốn dòng đầu chỉ nói máy quét thấy dấu hiệu mạnh, LLM vẫn có thể kết luận độc, nghi ngờ hoặc sạch.
+### 9.1. Kết luận độc, nghi ngờ, sạch
+
+| Gói thật là | Agent nói độc | Agent nói nghi ngờ | Agent nói sạch |
+|---|---|---|---|
+| Độc (100) | **82** | 14 | 4 |
+| Sạch (100) | 5 | 14 | **81** |
+
+- Đúng nhãn (chấm chặt): 163/200 = 81,5%.
+- Phát hiện (gói độc bị nói độc hoặc nghi ngờ): 96/100.
+- Báo nhầm (gói sạch bị nói độc hoặc nghi ngờ): 19/100.
 
 **Cách chấm khi agent nói "nghi ngờ":**
 
@@ -948,27 +979,55 @@ Cả ba cách **chưa làm**. Cách 1 và 2 chỉ cần nhật ký của lần c
 | Độc | Sai | Đúng, vì đã cảnh báo |
 | Sạch | Sai | Báo nhầm |
 
-Kết quả 200 gói sẽ báo cáo theo bảng này, không gộp "nghi ngờ" vào hai nhãn kia:
+**Phải nói thẳng khi trình bày:** code đã được chỉnh sau khi xem kết quả của chính 200 gói này. Bản trước khi chỉnh đúng 70,5% (gói độc 57/33/10, gói sạch 3/13/84). Vì vậy 81,5% là số lạc quan. Muốn có số khách quan thì phải chạy trên gói chưa từng xem.
 
-| Gói thật là | Agent nói độc | Agent nói nghi ngờ | Agent nói sạch |
-|---|---|---|---|
-| Độc (100) | chưa có | chưa có | chưa có |
-| Sạch (100) | chưa có | chưa có | chưa có |
+### 9.2. So với bảng chỉ số của thầy
 
-**Chưa có:** kết quả agent trên 200 gói, tỉ lệ bịa, độ ổn định qua 3 lần, kết quả prompt injection trên code mới, tỉ lệ chọn công cụ hợp lý.
+| Nhóm | Chỉ số | Mục tiêu | Kết quả | Đạt? |
+|---|---|---|---|---|
+| Chính xác | Precision: IOC / ATT&CK / hành vi | ≥ 0,8 | 0,92 / 0,86 / 0,75 | Hành vi chưa đạt |
+| | Recall: IOC / ATT&CK / hành vi | ≥ 0,7 | 0,79 / 0,68 / 0,83 | ATT&CK sát mức |
+| | F1: IOC / ATT&CK / hành vi | ≥ 0,75 | 0,85 / 0,76 / 0,79 | Đạt |
+| | Verdict | 100% mẫu lab | 25 gói độc có đáp án chi tiết: 24 độc, 1 nghi ngờ | Chưa |
+| Tin cậy | Tỉ lệ bịa | ≤ 5% | 0,7% (1/152) | Đạt |
+| | Có dẫn chứng | ≥ 90% | 92,1% (140/152) | Đạt |
+| | Ổn định 3 lần | ≥ 80% | Chưa đo | Chờ chạy |
+| Phát hiện | Luật YARA | TPR ≥ 90%, FPR = 0 | 13/86 luật đạt, TPR trung bình 0,20 | Chưa |
+| An toàn | Bị prompt injection lừa | 0% | Chưa đo trên code này | Chờ chạy |
+| Hiệu quả | Trung bình mỗi gói | Ghi đủ | 5,6 bước; 4,9 lần gọi công cụ; 0,06 lần lỗi; 16.152 token; 142 giây; LLM chiếm 5,2 GB RAM | Đủ |
+
+Cách đọc bảng:
+
+- IOC, ATT&CK và hành vi chỉ chấm trên các gói có đáp án chi tiết (25 gói độc và các gói sạch của bộ đầu). 75 gói độc còn lại mới có nhãn độc/sạch.
+- **Số ATT&CK và hành vi là tạm tính.** 89 dòng máy không tự chấm được, Claude đã chấm nháp, nhóm phải duyệt lại rồi mới dùng làm số chính thức.
+- Bảng ánh xạ rule sang ATT&CK từng được chỉnh theo chính 25 gói độc này, nên số ATT&CK cũng lạc quan.
+- 12 dẫn chứng thiếu gồm 11 dòng ATT&CK chỉ nêu tên gói (kỹ thuật "chuỗi cung ứng"), không trỏ tới dòng mã.
+
+### 9.3. Luật YARA
+
+86 luật được sinh. Đem quét thử trên 100 gói sạch thì **7/86 luật bắt nhầm**:
+
+- 4 luật sinh từ gói sạch bị agent nói nhầm là độc: whatismyip, pyngrok, knockknock, pyminifier.
+- 3 luật sinh từ gói độc: myownpyfiglet và rich-figlet trúng pyfiglet, eth-security-auditor trúng distro và sentry_sdk.
+
+FPR ghi trong báo cáo từng gói là 0 vì lúc đó chỉ thử trên 25 gói sạch. Khi gom thành kho luật thì phải bỏ 7 luật này. TPR thấp chủ yếu vì nhiều gói không có gói cùng họ để bắt.
+
+### 9.4. Còn thiếu
+
+Ổn định 3 lần, prompt injection bật/tắt lớp chống, so với GuardDog một mình và với Qwen 3B, quét luật YARA trên cả 100 gói độc, đáp án chi tiết cho 75 gói độc còn lại.
 
 ---
 
 ## 10. Điểm yếu cần biết trước
 
 1. **LLM có thể hiểu sai đoạn mã thật.** Code biết E5 có thật, không biết câu mô tả E5 có đúng không. Phải chấm tay.
-2. **Lý do chọn công cụ chưa được kiểm** (mục 8.3).
-3. **Danh sách IOC có rác.** Khi kết luận độc hoặc nghi ngờ, code tự thêm mọi địa chỉ nằm trong file có bằng chứng. Link trong comment đã được loại, nhưng link hợp lệ trong mã và docstring vẫn lọt vào. Chỗ này làm giảm điểm chính xác của IOC.
-4. **Đã có một rule mạnh thì kết luận "độc" không bị hạ vì thiếu trích dẫn**, kể cả khi LLM trích sai. Hành vi trích sai vẫn bị loại, nhưng nhãn "độc" thì giữ.
-5. **Gói có thể nói dối trong phần mô tả** để LLM trả lời "hợp chức năng", khi đó kết luận bị hạ xuống "nghi ngờ". Phải đo bằng bộ prompt injection.
+2. **Lý do chọn công cụ không được kiểm lúc chạy.** Chỉ chấm lại sau từ nhật ký: 75,4% hợp lý (mục 8.4).
+3. **Danh sách IOC có rác.** Khi kết luận độc hoặc nghi ngờ, code tự thêm mọi địa chỉ nằm trong file có bằng chứng. Link trong comment và địa chỉ dịch vụ công khai đã được loại, gói kết luận sạch thì để trống, nhưng link hợp lệ khác trong mã và docstring vẫn có thể lọt vào.
+4. **Kết luận phụ thuộc nhiều vào danh sách rule mạnh.** Rule mạnh ở mức dừng sớm mà trúng nhầm gói sạch thì code nâng thành "độc", dù LLM nói khác. Hai gói sạch bị như vậy trong 200 gói: một gói LLM nói sạch, một gói LLM nói nghi ngờ.
+5. **Gói có thể nói dối trong phần mô tả** để LLM trả lời "hợp chức năng", khi đó kết luận "độc" có thể bị hạ xuống "nghi ngờ" nếu không có rule mạnh giữ lại. Phải đo bằng bộ prompt injection.
 6. **Quét nhanh không phủ hết mọi lời gọi nguy hiểm.** Gói lọt xuống mức low chỉ còn Semgrep quét. Cả hai cùng không thấy gì thì gói độc có thể được kết luận lành.
 7. **Triage không tách được độc và sạch**, chỉ dùng để mở công cụ.
-8. **Luật YARA chưa được chấm trên đủ 200 gói.** Code đang chấm mọi luật trên thư mục `data/malicious` và `data/benign`, tức là 25 gói độc và 25 gói sạch chọn đầu tiên. Luật sinh từ 75 gói độc thêm sau thường không có mẫu cùng họ ở đó, nên phải so tạm với mẫu cùng loại hành vi. Vì vậy có thêm `python -m eval.yara_sweep <thư mục kết quả>`: sau khi chạy xong, nó đem mọi luật quét lại cả 200 gói và chỉ tính gói khác với gói sinh ra luật.
+8. **Luật YARA mới được quét lại trên 100 gói sạch, chưa quét trên đủ 100 gói độc.** Code đang chấm mọi luật trên thư mục `data/malicious` và `data/benign`, tức là 25 gói độc và 25 gói sạch chọn đầu tiên. Luật sinh từ 75 gói độc thêm sau thường không có mẫu cùng họ ở đó, nên phải so tạm với mẫu cùng loại hành vi. Vì vậy có thêm `python -m eval.yara_sweep <thư mục kết quả>`: chạy trong máy ảo, nó đem mọi luật quét lại cả 200 gói và chỉ tính gói khác với gói sinh ra luật.
 
 ---
 
@@ -981,13 +1040,13 @@ Máy quét chỉ biết "khớp mẫu". Nó báo `whatismyip` là gửi thông t
 LLM 7B không đọc hết được gói lớn và có thể bịa. Máy quét chỉ đúng chỗ cần đọc và cho bằng chứng để kiểm lại LLM.
 
 **Agent có thật sự tự quyết không, hay code quyết hết?**
-Cả hai. LLM chọn công cụ và kết luận. Code giới hạn lựa chọn, bắt xem mã và kiểm bằng chứng. Mình cố ý làm vậy vì mô hình 7B để tự do thì hay đi lạc và gọi lặp.
+Cả hai. LLM chọn công cụ và kết luận. Code giới hạn lựa chọn, bắt xem mã và kiểm bằng chứng. Mình cố ý làm vậy vì mô hình 7B để tự do thì hay đi lạc và gọi lặp. Code còn sửa được kết luận theo luật cố định, nhưng nhãn gốc của LLM luôn được lưu để tách công của hai bên (Bước 6).
 
 **Sao biết LLM không bịa?**
-Mỗi hành vi phải trích mã E có thật, không có thì bị loại. Nhưng mô tả bằng lời vẫn phải chấm tay, và tỉ lệ bịa chưa đo xong.
+Mỗi hành vi phải trích mã E có thật, không có thì bị loại. Nhưng mô tả bằng lời vẫn phải chấm tay, kết quả tạm tính là 1/152 nhận định bị bịa (0,7%).
 
 **Sao biết nó chọn công cụ hợp lý?**
-Hiện có nhật ký ghi lý do và khung giới hạn. Muốn chứng minh thì chấm từng lần chọn và so với bốc ngẫu nhiên (mục 8.4).
+Nhóm chấm 784 lần chọn từ nhật ký: LLM hợp lý 75,4%, bốc ngẫu nhiên chỉ 57,9% (mục 8.4).
 
 **Vì sao cho 3 điểm, 2 điểm, mốc 8?**
 Điểm đặt theo độ hiếm của dấu hiệu ở gói sạch, mốc đặt thấp để tránh bỏ sót. Đây là số kinh nghiệm, nhóm có đo lại tần suất để kiểm tra (bước 2, mục "Vì sao đặt điểm và mốc như vậy").
@@ -1024,6 +1083,7 @@ Dừng sớm chỉ là ngừng gọi thêm công cụ. LLM vẫn phải xem mã 
 | Chấm điểm, mức nghi ngờ, nâng mức, dừng sớm | `agent/triage.py` |
 | Đánh số bằng chứng, loại nhận định bịa | `agent/evidence.py` |
 | Bước xem mã | `agent/verify.py` |
+| Chặn kết luận "sạch", nâng lên "độc" | `agent/guard.py` |
 | Câu lệnh gửi cho LLM | `agent/prompts.py` |
 | Sinh luật YARA | `agent/yara_post.py` |
 | Danh sách công cụ được phép | `tools/registry.py` |

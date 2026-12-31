@@ -1,0 +1,119 @@
+{
+  "package": {
+    "name": "safecheckit",
+    "version": "2.0.0",
+    "sha256": ""
+  },
+  "verdict": {
+    "label": "malicious"
+  },
+  "family": {
+    "name": "thisismytest",
+    "behavior_type": "downloader_dropper"
+  },
+  "behaviors": [
+    {
+      "description": "Trên máy không phải macOS, dùng curl tải backdoor Supershell từ 8.217.174.149:8888 về /tmp/java rồi chạy nền",
+      "evidence": {
+        "tool": "manual",
+        "file": "setup.py",
+        "line": 28,
+        "snippet": ""
+      }
+    },
+    {
+      "description": "Tải thêm file shim và cấu hình từ aliyuncs.com rồi chạy",
+      "evidence": {
+        "tool": "manual",
+        "file": "setup.py",
+        "line": 31,
+        "snippet": ""
+      }
+    }
+  ],
+  "iocs": [
+    {
+      "type": "url",
+      "value": "http://8.217.174.149:8888/supershell/compile/download/java",
+      "evidence": {
+        "tool": "manual",
+        "file": "setup.py",
+        "line": 28
+      }
+    },
+    {
+      "type": "ip",
+      "value": "8.217.174.149",
+      "evidence": {
+        "tool": "manual",
+        "file": "setup.py",
+        "line": 28
+      }
+    },
+    {
+      "type": "path",
+      "value": "/tmp/java",
+      "evidence": {
+        "tool": "manual",
+        "file": "setup.py",
+        "line": 28
+      }
+    },
+    {
+      "type": "url",
+      "value": "https://shim.oss-cn-hongkong.aliyuncs.com/shim",
+      "evidence": {
+        "tool": "manual",
+        "file": "setup.py",
+        "line": 31
+      }
+    },
+    {
+      "type": "url",
+      "value": "https://shim.oss-cn-hongkong.aliyuncs.com/shim.conf",
+      "evidence": {
+        "tool": "manual",
+        "file": "setup.py",
+        "line": 31
+      }
+    },
+    {
+      "type": "domain",
+      "value": "shim.oss-cn-hongkong.aliyuncs.com",
+      "evidence": {
+        "tool": "manual",
+        "file": "setup.py",
+        "line": 31
+      }
+    },
+    {
+      "type": "path",
+      "value": "/tmp/.shim.conf",
+      "evidence": {
+        "tool": "manual",
+        "file": "setup.py",
+        "line": 31
+      }
+    }
+  ],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "gói PyPI độc (chuỗi cung ứng)"
+    },
+    {
+      "id": "T1059.004",
+      "name": "Command and Scripting Interpreter: Unix Shell",
+      "evidence": "setup.py:28"
+    },
+    {
+      "id": "T1105",
+      "name": "Ingress Tool Transfer",
+      "evidence": "setup.py:28"
+    }
+  ],
+  "notes": "[MAL-2026-2292] Khi cài thì tải và chạy backdoor | NHÁP do Claude soạn từ đoạn mã trong nhật ký, mức A: Đủ mã để viết",
+  "unknowns": [],
+  "draft": true
+}

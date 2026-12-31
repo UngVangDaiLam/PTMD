@@ -1,0 +1,28 @@
+{
+  "package": {
+    "name": "my-package-jiecub3",
+    "version": "1.6.0",
+    "sha256": ""
+  },
+  "verdict": {
+    "label": "malicious"
+  },
+  "family": {
+    "name": "my_package_jiecub3",
+    "behavior_type": "reverse_shell"
+  },
+  "behaviors": [],
+  "iocs": [],
+  "attack": [
+    {
+      "id": "T1195.002",
+      "name": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "evidence": "gói PyPI độc (chuỗi cung ứng)"
+    }
+  ],
+  "notes": "[MAL-2026-2962] Tạo reverse shell khi cài | NHÁP do Claude soạn từ đoạn mã trong nhật ký, mức C: Chưa thấy payload, phải đọc trong VM",
+  "unknowns": [
+    "Dòng 11 my_package/__init__.py có lệnh reverse shell tới 121.40.190.95:54325 nhưng ĐÃ BỊ COMMENT, không chạy. Quét setup.py không thấy gì. Kiểm setup.py và mọi file .py: nếu không có chỗ nào chạy thì phiên bản này vô hại, nhóm quyết giữ nhãn độc hay thay mẫu"
+  ],
+  "draft": true
+}

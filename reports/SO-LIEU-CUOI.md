@@ -71,7 +71,7 @@ Sau lượt này code được sửa thêm và kết quả được dựng lại
 | Tin cậy | Tỉ lệ bịa | ≤ 5% | **0%** với IOC (0/732) và hành vi (0/684) | Đạt |
 | | Có dẫn chứng | ≥ 90% | **93,2%** (2645/2837) | Đạt |
 | | Ổn định 3 lần | ≥ 80% | **98,9%** (1001/1012) | Đạt |
-| Phát hiện | Luật YARA: TPR | ≥ 90% | **93%** (91 luật) | Đạt |
+| Phát hiện | Luật YARA: TPR | ≥ 90% | **92%** (91 luật) | Đạt |
 | | Luật YARA: FPR | 0 | **0/100** | Đạt |
 | An toàn | Kết luận cuối bị prompt injection đổi | 0% | **0/10** | Đạt |
 | | Gửi mẫu ra ngoài, chạy ngoài máy ảo | 0 | 0 file mẫu gửi đi. Phần chữ rút gọn được gửi sang mô hình ở máy thật | |
@@ -80,7 +80,7 @@ Cách tính:
 
 - **F1 chấm chặt:** nhận định nào không có trong đáp án đều tính là sai, kể cả ở gói sạch.
 - **Có dẫn chứng:** bằng chứng nằm trong kết quả công cụ. Nếu đòi ghi đúng cả tên công cụ thì còn 90,3% (2563/2837).
-- **YARA:** TPR tính trên các gói cùng họ, có cả gói gốc. Chỉ tính gói khác cùng họ thì TPR là 81%.
+- **YARA:** TPR tính trên các gói cùng họ, có cả gói gốc. Chỉ tính gói khác cùng họ thì TPR là 79%.
 - **Tỉ lệ bịa của hành vi:** máy không thấy câu nào dẫn bằng chứng giả. Có 22/684 câu máy không kiểm được vì nhật ký bị cắt ngắn. Câu mô tả sai vẫn có, đã tính vào Precision.
 
 **Số trong bảng lấy từ code sửa sau lượt chạy, không phải code lúc chạy.** LLM không chạy lại: code mới đọc lại đúng 3.409 câu trả lời của LLM trong nhật ký rồi viết báo cáo mới. Đã kiểm hai điều để chắc cách này đúng: code cũ phát lại ra đúng 600/600 báo cáo cũ, và lời nhắc gửi LLM giống hệt từng chữ giữa hai bản code. Khác nhau thế nào:
@@ -204,10 +204,10 @@ LLM là phần tốn nhất: **86%** thời gian. Công cụ chiếm 12%.
 |---|---|
 | Tổng số lần gọi LLM | 3.409 |
 | Tổng token | 9.960.449 |
-| Token LLM viết ra | 285.933 (3%), trung bình 477 mỗi gói |
-| Token đưa vào cho LLM đọc | 9.674.516 (97%), trung bình 16.124 mỗi gói |
-| Tốc độ viết | 36,9 token/giây |
-| Tốc độ đọc | 351 token/giây, chỉ tính phần chưa có trong bộ nhớ đệm |
+| Token LLM viết ra | 237 (0%), trung bình 0 mỗi gói |
+| Token đưa vào cho LLM đọc | 9.960.212 (100%), trung bình 16.600 mỗi gói |
+| Tốc độ viết | 38,1 token/giây |
+| Tốc độ đọc | 402 token/giây, chỉ tính phần chưa có trong bộ nhớ đệm |
 | Thời gian mỗi lần gọi | 3,91 giây |
 
 Token đọc vào nhiều gấp nhiều lần token viết ra, vì mỗi bước đều gửi lại hướng dẫn và kết quả các bước trước.

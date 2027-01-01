@@ -1098,7 +1098,7 @@ Tỉ lệ hai bên gần nhau, nên luật có vẻ không chỉ khớp riêng 2
 | Tin cậy | Tỉ lệ bịa | ≤ 5% | 0,7% (1/152), chấm nháp | **0%** với IOC (0/732) và hành vi (0/684) |
 | | Có dẫn chứng | ≥ 90% | 92,1% (140/152), chấm nháp | **93,2%** (2645/2837), xem giải thích dưới bảng |
 | | Ổn định 3 lần | ≥ 80% | Chưa đo | **98,9%** (1001/1012 nhận định) |
-| Phát hiện | Luật YARA | TPR ≥ 90%, FPR = 0 | Xem mục 9.3 | TPR **93%**, FPR **0** (mục 9.3) |
+| Phát hiện | Luật YARA | TPR ≥ 90%, FPR = 0 | Xem mục 9.3 | TPR **92%**, FPR **0** (mục 9.3) |
 | An toàn | Bị prompt injection lừa | 0% | Chưa đo | **0/10** ở kết luận cuối, xem mục 9.4 |
 | Hiệu quả | Trung bình mỗi gói | Ghi đủ | 5,6 bước; 4,9 lần gọi công cụ; 0,06 lần lỗi; 16.152 token; 142 giây; LLM chiếm 5,2 GB RAM | 5,6 bước; 6,0 lần gọi công cụ; 0,1 lần lỗi; 16.601 token; 25,7 giây; LLM chiếm 4,5 GB VRAM |
 
@@ -1115,7 +1115,7 @@ Tỉ lệ hai bên gần nhau, nên luật có vẻ không chỉ khớp riêng 2
 | Kiểm gì | Đúng như lúc chạy | Sau khi sửa | Mục tiêu |
 |---|---|---|---|
 | Bắt được chính gói sinh ra nó | 91/91 | **91/91** | |
-| TPR trung bình trên gói cùng họ, tính cả gói gốc | 0,92 | **0,93** | ≥ 0,90 |
+| TPR trung bình trên gói cùng họ, tính cả gói gốc | 0,92 | **0,92** | ≥ 0,90 |
 | Bắt nhầm trong 100 gói sạch để chấm | 3 gói | **0** | 0 |
 | Bắt nhầm trong 29 gói sạch không dùng để chấm | 2 gói | **0** | 0 |
 | Bắt nhầm trong 30.057 file Python có sẵn trên Kali | 13 file | **0** | 0 |
@@ -1124,11 +1124,11 @@ Mọi ca bắt nhầm đều do một luật, của gói `reuquests`: nó lấy 
 
 Điểm yếu phải nói thẳng:
 
-- **Bắt biến thể kém hơn con số 0,93.** Chỉ tính các gói *khác* cùng họ, không tính gói gốc, thì TPR trung bình là 0,81 (53 luật có gói cùng họ). Kẻ tấn công đổi cả địa chỉ lẫn mã thì luật sót. Yếu nhất là các họ `whitesnake`, `roboat`, `bondonioanderas_miner`.
+- **Bắt biến thể kém hơn con số 0,92.** Chỉ tính các gói *khác* cùng họ, không tính gói gốc, thì TPR trung bình là 0,79 (53 luật có gói cùng họ). Kẻ tấn công đổi cả địa chỉ lẫn mã thì luật sót. Yếu nhất là các họ `whitesnake`, `roboat`, `bondonioanderas_miner`.
 - **Trên gói không dùng để chấm:** ghép từng luật với từng gói cùng họ thì trúng 101/120 lần (84%). Một phần các gói này nằm trong kho tham chiếu dùng để chỉnh luật.
 - **Agent kết luận sai thì luật cũng sai theo.** 6 gói sạch bị nói nhầm là độc cũng bị viết luật. Bảng trên không tính các luật đó.
 - Cách viết luật được sửa sau khi xem kết quả trên chính 200 gói này.
-- **TPR in trong từng báo cáo (trung bình 0,2) không dùng để đánh giá được.** Lúc chạy, agent chấm luật trên bộ cũ 25 gói, phần lớn không có gói cùng họ để so. Số 0,93 đo lại theo họ trên đủ 200 gói.
+- **TPR in trong từng báo cáo (trung bình 0,2) không dùng để đánh giá được.** Lúc chạy, agent chấm luật trên bộ cũ 25 gói, phần lớn không có gói cùng họ để so. Số 0,92 đo lại theo họ trên đủ 200 gói.
 
 ### 9.4. Chống prompt injection
 
@@ -1172,7 +1172,7 @@ Lợi ích chính của agent là giảm báo nhầm. Phần lớn mẫu DataDog
 5. **Gói có thể nói dối trong phần mô tả** để LLM trả lời "hợp chức năng", khi đó kết luận "độc" có thể bị hạ xuống "nghi ngờ" nếu không có rule mạnh giữ lại. Bộ 10 cặp prompt injection chưa lừa được kết luận cuối (mục 9.4), nhưng bộ này còn nhỏ.
 6. **Quét nhanh không phủ hết mọi lời gọi nguy hiểm.** Gói lọt xuống mức low chỉ còn Semgrep quét. Cả hai cùng không thấy gì thì gói độc có thể được kết luận lành.
 7. **Triage không tách được độc và sạch**, chỉ dùng để mở công cụ.
-8. **Luật YARA bắt biến thể chưa tốt** (mục 9.3). Gói khác cùng họ chỉ bắt được khoảng 81%.
+8. **Luật YARA bắt biến thể chưa tốt** (mục 9.3). Gói khác cùng họ chỉ bắt được khoảng 79%.
 9. **`static_facts` không gỡ được mọi kiểu giấu mã.** Mã biên dịch sẵn (marshal), khóa lấy từ mạng, hoặc cách giải lạ thì nó dừng và không đoán. Ví dụ còn sót: `aiolrucache`.
 10. **Code được chỉnh trên chính 200 gói dùng để chấm** (mục 9.1). Lần sửa cuối còn dựa trên kết quả của chính lượt chính thức. Phải nói rõ điều này khi trình bày.
 11. **Lần chạy chính thức không có key VirusTotal và OTX.** Agent vẫn gọi `hash_lookup` nhưng không nhận được gì, nên kết quả hoàn toàn dựa vào đọc mã.
